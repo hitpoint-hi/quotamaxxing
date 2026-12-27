@@ -296,6 +296,7 @@ try {
       await page.evaluate(() => {
         window.open = (...args) => {
           window.openArgs = args;
+          return null;
         };
         navigator.clipboard.writeText = (text) =>
           new Promise((resolve) => {
@@ -314,6 +315,10 @@ try {
         "_blank",
         "noopener,noreferrer",
       ]);
+      const fallback = page.getByRole("status").filter({ hasText: "JSON copied" })
+        .getByRole("link");
+      assert.equal(await fallback.getAttribute("href"), await link.getAttribute("href"));
+      assert.equal(await fallback.getAttribute("rel"), "noopener noreferrer");
       assert.equal(
         JSON.parse(await page.evaluate(() => window.copied)).prompt,
         "Long draft ".repeat(500),

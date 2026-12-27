@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { catalog } from "../src/catalog.ts";
 import { validateEntry, toPlaybook, type Submission } from "../src/schema.ts";
-import { prepareSubmission, slugify } from "../src/submission.ts";
+import { copyForPaste, prepareSubmission, slugify } from "../src/submission.ts";
 import { wrap, wrappers } from "../src/engine.ts";
 import { REPO_URL } from "../src/config.ts";
 const taken = new Set(catalog.map((p) => p.slug));
@@ -146,6 +146,21 @@ test("oversize submissions keep complete JSON for pasting into short GitHub URLs
   assert.equal(new URL(output.pr).searchParams.get("value"), null);
   assert.equal(new URL(output.issue).searchParams.get("body"), null);
   assert.ok(output.pr.length <= 2000 && output.issue.length <= 2000);
+});
+
+test("manual GitHub links survive both clipboard outcomes", async () => {
+  const { output } = prepareSubmission({ ...draft, prompt: "a".repeat(5000) }, taken);
+  assert.ok(output?.pastePR && output.pasteIssue);
+  for (const href of [output.pr, output.issue]) {
+    let copied = "";
+    const success = await copyForPaste(href, output.json, async (text) => {
+      copied = text;
+    });
+    assert.equal(copied, output.json);
+    assert.deepEqual(success, { href, copied: true });
+    const failure = await copyForPaste(href, output.json, () => Promise.reject());
+    assert.deepEqual(failure, { href, copied: false });
+  }
 });
 
 test("community PRs may add one playbook only", () => {

@@ -43,11 +43,10 @@ function save(key: string, value: string) {
 }
 const media = matchMedia("(prefers-color-scheme: dark)");
 function Theme() {
-  const [dark, set] = useState(() =>
-    document.documentElement.dataset.theme
-      ? document.documentElement.dataset.theme === "dark"
-      : media.matches,
-  );
+  const [dark, set] = useState(() => {
+    const saved = document.documentElement.dataset.theme || local("theme");
+    return saved ? saved === "dark" : media.matches;
+  });
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     const change = () => {

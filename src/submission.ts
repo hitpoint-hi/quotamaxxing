@@ -44,3 +44,16 @@ export function prepareSubmission(
     },
   };
 }
+
+export async function copyForPaste(
+  href: string,
+  json: string,
+  copy: (text: string) => Promise<void>,
+) {
+  try {
+    await copy(json);
+    return { href, copied: true };
+  } catch {
+    return { href, copied: false };
+  }
+}

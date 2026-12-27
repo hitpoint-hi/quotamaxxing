@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { catalog } from "./catalog.ts";
 import { dimensions, toPlaybook, type Submission } from "./schema.ts";
-import { prepareSubmission, slugify } from "./submission.ts";
+import { copyForPaste, prepareSubmission, slugify } from "./submission.ts";
 import { Card } from "./Card.tsx";
 import { CopyButton, copyText } from "./Actions.tsx";
 
@@ -65,7 +65,10 @@ export function Submit() {
   const [draft, setDraft] = useState(initial);
   const [manualSlug, setManualSlug] = useState(false);
   const [touched, setTouched] = useState(new Set<string>());
-  const [manualLink, setManualLink] = useState<string>();
+  const [pasteResult, setPasteResult] = useState<{
+    href: string;
+    copied: boolean;
+  }>();
   const { errors, output } = prepareSubmission(draft, taken);
   const count = Object.keys(errors).length;
   function showError(key: keyof Submission) {
@@ -86,7 +89,7 @@ export function Submit() {
         >,
       ) => {
         const value = e.target.value;
-        setManualLink(undefined);
+        setPasteResult(undefined);
         if (key === "slug") setManualSlug(!!value);
         setDraft({
           ...draft,
@@ -103,14 +106,9 @@ export function Submit() {
     e.preventDefault();
     if (!output) return;
     const href = e.currentTarget.href;
-    try {
-      await copyText(output.json);
-    } catch {
-      setManualLink(href);
-      return;
-    }
-    setManualLink(undefined);
-    window.open(href, "_blank", "noopener,noreferrer");
+    const result = await copyForPaste(href, output.json, copyText);
+    setPasteResult(result);
+    if (result.copied) window.open(href, "_blank", "noopener,noreferrer");
   }
   return (
     <section className="builder">
@@ -254,11 +252,12 @@ export function Submit() {
               </button>
             )}
           </div>
-          {manualLink && (
-            <p role="alert">
-              Clipboard access was blocked. Use the copy button to select the
-              JSON manually, then{" "}
-              <a href={manualLink} target="_blank" rel="noopener noreferrer">
+          {pasteResult && (
+            <p role={pasteResult.copied ? "status" : "alert"}>
+              {pasteResult.copied
+                ? "JSON copied. If GitHub didn’t open, "
+                : "Clipboard access was blocked. Use the copy button to select the JSON manually, then "}
+              <a href={pasteResult.href} target="_blank" rel="noopener noreferrer">
                 open GitHub to paste it
               </a>
               .
