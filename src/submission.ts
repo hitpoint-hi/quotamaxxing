@@ -31,7 +31,7 @@ export function prepareSubmission(
   const body =
     "Please review `" + path + "`.\n\n    " + json.split("\n").join("\n    ");
   const issueUrl = issue + "&" + new URLSearchParams({ body });
-  const limit = 2000;
+  const limit = 5500;
   return {
     errors,
     output: {

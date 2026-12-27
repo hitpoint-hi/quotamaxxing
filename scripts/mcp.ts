@@ -1,15 +1,18 @@
 // Local, stateless stdio interface. Never execute the prompts or access a repo.
 import { createInterface } from "node:readline";
-import { catalog } from "../src/catalog.ts";
+import { toPlaybook } from "../src/schema.ts";
+import { loadEntries } from "./validate.ts";
 import {
   dimensions,
   dispatch,
-  filter,
+  createFilter,
   parseFilters,
   wrap,
   wrappers,
 } from "../src/engine.ts";
 
+const catalog = loadEntries().map(toPlaybook);
+const filter = createFilter(catalog);
 const ids = catalog.map((p) => p.id);
 const tool = (
   name: string,
@@ -55,16 +58,30 @@ const tools = [
     ["ids"],
   ),
 ];
-function lookup(id: string) {
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function lookup(id: unknown) {
   const p = catalog.find((item) => item.id === id);
   if (!p) throw Error("Unknown playbook");
   return p;
 }
-function call(name: string, args: Record<string, unknown>) {
+function call({ name, arguments: args = {} }: Record<string, unknown>) {
+  const tool = tools.find((item) => item.name === name);
+  if (!tool || !record(args)) throw Error("Invalid tool or arguments");
+  const { required, properties } = tool.inputSchema;
+  if (
+    required.some((k) => !Object.hasOwn(args, k)) ||
+    Object.keys(args).some((k) => !Object.hasOwn(properties, k))
+  )
+    throw Error("Missing or unknown tool argument");
   if (name === "search") {
-    const params = parseFilters(
-      new URLSearchParams(Object.entries(args).map(([k, v]) => [k, String(v)])),
-    );
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(args)) {
+      if (typeof value !== "string") throw Error("Expected a string filter");
+      query.set(key, value);
+    }
+    const params = parseFilters(query);
     if (Object.keys(args).some((k) => k !== "q" && !Object.hasOwn(params, k)))
       throw Error("Invalid filter");
     return filter(params).map(
@@ -80,8 +97,9 @@ function call(name: string, args: Record<string, unknown>) {
     );
   }
   if (name === "playbook") {
-    const p = lookup(String(args.id));
-    const target = wrappers.find((w) => w === (args.wrapper ?? wrappers[0]));
+    const p = lookup(args.id);
+    const { wrapper = wrappers[0] } = args;
+    const target = wrappers.find((w) => w === wrapper);
     if (!target) throw Error("Unknown wrapper");
     return { ...p, prompt: wrap(p, target) };
   }
@@ -92,15 +110,30 @@ function call(name: string, args: Record<string, unknown>) {
 const send = (payload: object) =>
   process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...payload }) + "\n");
 for await (const line of createInterface({ input: process.stdin })) {
-  let request;
+  let request: unknown;
   try {
     request = JSON.parse(line);
   } catch {
     send({ id: null, error: { code: -32700, message: "Invalid JSON" } });
     continue;
   }
-  if (request?.id === undefined) continue;
-  const { method, id, params } = request;
+  if (
+    !record(request) ||
+    request.jsonrpc !== "2.0" ||
+    typeof request.method !== "string" ||
+    (request.id !== undefined &&
+      typeof request.id !== "string" &&
+      typeof request.id !== "number")
+  ) {
+    send({ id: null, error: { code: -32600, message: "Invalid request" } });
+    continue;
+  }
+  const { method, id, params = {} } = request;
+  if (id === undefined) continue; // Notifications have no response.
+  if (!record(params)) {
+    send({ id, error: { code: -32602, message: "Expected named params" } });
+    continue;
+  }
   let result: object;
   if (method === "initialize")
     result = {
@@ -112,7 +145,7 @@ for await (const line of createInterface({ input: process.stdin })) {
   else if (method === "tools/list") result = { tools };
   else if (method === "tools/call") {
     try {
-      const data = call(params.name, params.arguments ?? {});
+      const data = call(params);
       result = {
         content: [
           {
@@ -122,15 +155,9 @@ for await (const line of createInterface({ input: process.stdin })) {
         ],
       };
     } catch (e) {
-      result = {
-        isError: true,
-        content: [
-          {
-            type: "text",
-            text: e instanceof Error ? e.message : "Invalid request",
-          },
-        ],
-      };
+      const message = e instanceof Error ? e.message : "Invalid arguments";
+      send({ id, error: { code: -32602, message } });
+      continue;
     }
   } else {
     send({ id, error: { code: -32601, message: "Method not found" } });

@@ -1,4 +1,4 @@
-import { HANDOFF } from "../src/config.ts";
+import { HANDOFF, SITE_URL } from "../src/config.ts";
 import { catalog } from "../src/catalog.ts";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
@@ -118,8 +118,13 @@ try {
   assert.ok(
     (await dialog.locator("pre").innerText()).startsWith("Claude Code"),
   );
+  await context.grantPermissions(["clipboard-read"], { origin });
   await dialog.getByText("Copy permalink").click();
   await dialog.getByText("Copied").waitFor();
+  assert.equal(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    SITE_URL + "/#slop-audit",
+  );
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
   assert.equal(
@@ -162,10 +167,43 @@ try {
   await checkA11y("prompt sheet");
   await dialog.locator(".primary").click();
   await dialog.getByText("Copied").waitFor();
+  // With the app bundle held back, the saved theme must already override the OS.
+  await page.route("**/*.js", (route) =>
+    route.fulfill({ body: "", contentType: "text/javascript" }),
+  );
+  for (const path of ["/", "/submit"]) {
+    await page.goto(origin + path);
+    assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+    assert.equal(
+      await page.evaluate(
+        () => getComputedStyle(document.documentElement).colorScheme,
+      ),
+      "dark",
+    );
+  }
+  await page.unroute("**/*.js");
   for (const path of ["/privacy", "/terms"]) {
     await page.goto(origin + path);
     await page.waitForSelector("h1");
+    assert.equal(
+      await page.locator("script, link[rel=modulepreload]").count(),
+      0,
+    );
+    const scheme = () =>
+      page.evaluate(
+        () => getComputedStyle(document.documentElement).colorScheme,
+      );
+    assert.equal(await scheme(), "light");
+    await page.emulateMedia({ colorScheme: "dark" });
+    assert.equal(await scheme(), "dark");
     await checkA11y(path);
+    await page.getByRole("checkbox", { name: "Invert system theme" }).click();
+    assert.equal(await scheme(), "light");
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem("theme")),
+      "dark",
+    );
+    await page.emulateMedia({ colorScheme: "light" });
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth),
       375,
@@ -254,6 +292,44 @@ try {
       await page.evaluate(() => document.documentElement.scrollWidth),
       width,
     );
+    if (width === 375) {
+      await page.evaluate(() => {
+        window.open = (...args) => {
+          window.openArgs = args;
+        };
+        navigator.clipboard.writeText = (text) =>
+          new Promise((resolve) => {
+            window.finishCopy = () => {
+              window.copied = text;
+              resolve();
+            };
+          });
+      });
+      const link = page.getByText("Copy JSON & open blank file");
+      await link.click();
+      assert.equal(await page.evaluate(() => window.openArgs), undefined);
+      await page.evaluate(() => window.finishCopy());
+      assert.deepEqual(await page.evaluate(() => window.openArgs), [
+        await link.getAttribute("href"),
+        "_blank",
+        "noopener,noreferrer",
+      ]);
+      assert.equal(
+        JSON.parse(await page.evaluate(() => window.copied)).prompt,
+        "Long draft ".repeat(500),
+      );
+      await page.evaluate(() => {
+        delete window.openArgs;
+        navigator.clipboard.writeText = () => Promise.reject();
+        document.execCommand = () => false;
+      });
+      await page.getByText("Copy JSON & open issue").click();
+      assert.equal(
+        await page.getByRole("alert").getByRole("link").getAttribute("href"),
+        await page.getByText("Copy JSON & open issue").getAttribute("href"),
+      );
+      assert.equal(await page.evaluate(() => window.openArgs), undefined);
+    }
     console.log("Submission", width, colorScheme, "OK");
   }
   assert.deepEqual(await context.cookies(), []);

@@ -22,7 +22,7 @@ The local research notes stay outside Git and the build. To refresh public credi
 
 The homepage lists every playbook even without JavaScript. Start with `/llms.txt`, then fetch individual `/playbooks/<slug>.md` files. Use `/agent.md` for triage instructions or `/llms-full.txt` for the complete Markdown catalog. The JSON feed at `/prompts.json` now wraps the former array in a versioned object. Read its `playbooks` property.
 
-For local stdio MCP run `npm run build:catalog` once, then use `node scripts/mcp.ts` from this directory. The tools are `search` (query key `q` and optional filters), `playbook` (ID and optional wrapper) and `burn_plan` (list of IDs). They share the browser's catalog and prompt logic. Pass your selection explicitly. Browser local storage stays private to the browser.
+For local stdio MCP use `node scripts/mcp.ts` from this directory or `npm run --silent mcp`. Both read the playbooks directly without generating files. The silent flag keeps npm banners out of the protocol stream. The tools are `search` (query key `q` and optional filters), `playbook` (ID and optional wrapper) and `burn_plan` (list of IDs). They share the browser's catalog and prompt logic. Pass your selection explicitly. Browser local storage stays private to the browser.
 
 ## Submissions
 

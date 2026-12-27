@@ -2,10 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { catalog, categories, agents, sizes, modes } from "../src/catalog.ts";
+import {
+  catalog,
+  filter,
+  categories,
+  agents,
+  sizes,
+  modes,
+} from "../src/catalog.ts";
 import {
   dispatch,
-  filter,
   ordered,
   parseFilters,
   phase,
@@ -172,6 +178,12 @@ test("all wrapper choices are distinct and Claude mode suppresses implementation
   assert.match(wrap(p, wrappers[1]), /Report only/);
   assert.doesNotMatch(wrap(p, wrappers[1]), /Work on a separate local branch/);
 });
+test("read-only wrapper keeps a task without a separate preamble", () => {
+  for (const prompt of ["Check the docs.", "Check the docs.\n\n  "]) {
+    const p = { ...pick("small-cleanup"), prompt };
+    assert.ok(wrap(p, wrappers[1]).includes("Check the docs."));
+  }
+});
 test("local MCP resolves search, wrapper and ordered plan with the same engine", () => {
   const input =
     [
@@ -203,5 +215,61 @@ test("local MCP resolves search, wrapper and ordered plan with the same engine",
   assert.equal(
     results[2],
     dispatch([pick("compute-audit"), pick("small-cleanup")]),
+  );
+});
+
+test("MCP rejects malformed requests and arguments without losing framing", () => {
+  const invalidRequests = [
+    null,
+    [],
+    {},
+    { jsonrpc: "2.0", id: {}, method: "ping" },
+  ];
+  const invalidParams = [
+    null,
+    [],
+    "search",
+    {},
+    { name: "search", arguments: null },
+    ...[
+      [],
+      false,
+      { q: null },
+      { q: 0 },
+      { q: ["a"] },
+      { category: "other" },
+      { unknown: "value" },
+    ].map((args) => ({ name: "search", arguments: args })),
+    { name: "playbook", arguments: { id: ["slop-audit"] } },
+    { name: "playbook", arguments: { id: "slop-audit", wrapper: null } },
+    { name: "burn_plan", arguments: { ids: [] } },
+    { name: "burn_plan", arguments: { ids: [null] } },
+  ];
+  const lines = [
+    ...invalidRequests,
+    { jsonrpc: "2.0", method: "notifications/initialized" },
+    ...invalidParams.map((params, id) => ({
+      jsonrpc: "2.0",
+      id,
+      method: "tools/call",
+      params,
+    })),
+    { jsonrpc: "2.0", id: "end", method: "ping" },
+  ];
+  const stdout = execFileSync(process.execPath, ["scripts/mcp.ts"], {
+    input: lines.map((line) => JSON.stringify(line)).join("\n") + "\n",
+    encoding: "utf8",
+  });
+  const replies = stdout
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  assert.deepEqual(replies.pop(), { jsonrpc: "2.0", id: "end", result: {} });
+  assert.deepEqual(
+    replies.map(({ id, error }) => [id, error.code]),
+    [
+      ...invalidRequests.map(() => [null, -32600]),
+      ...invalidParams.map((_, id) => [id, -32602]),
+    ],
   );
 });

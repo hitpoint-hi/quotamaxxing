@@ -18,8 +18,7 @@
     "build:catalog": "node scripts/generate.ts",
     "predev": "npm run build:catalog",
     "pretest": "npm run build:catalog",
-    "pretypecheck": "npm run build:catalog",
-    "premcp": "node scripts/generate.ts"
+    "pretypecheck": "npm run build:catalog"
   },
   "dependencies": {
     "lucide-react": "^1.96.0",
@@ -33,7 +32,6 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "playwright-core": "^1.66.1",
-    "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
   }

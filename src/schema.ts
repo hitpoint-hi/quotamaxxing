@@ -218,13 +218,7 @@ export function validateEntry(
   }
   const extra = Object.keys(p).filter((k) => !allowed.includes(k));
   if (extra.length) errors.fields = "Unknown fields: " + extra.join(", ");
-  const warning =
-    p.slug === "skills-provenance" &&
-    p.origin === "X adaptation" &&
-    p.safety === modes[0];
   for (const [key, v] of Object.entries(p)) {
-    if (warning && key === "prompt" && v === "Never run npx skills find.")
-      continue;
     if (
       allowed.includes(key) &&
       risky.test(typeof v === "string" ? v : JSON.stringify(v))

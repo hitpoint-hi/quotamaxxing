@@ -1,6 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { catalog, categories } from "../src/catalog.ts";
 import { HANDOFF, REPO_URL, SITE_URL } from "../src/config.ts";
 import { safetyNotice } from "../scripts/guide.ts";
@@ -94,4 +106,68 @@ test("individual Markdown files and full catalog retain exact prompts and every 
     ])
       if (s) assert.ok(text.includes(s), p.slug);
   }
+});
+
+test("a fresh catalog works over stdio and escapes HTML separately from Markdown", (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), "quotamaxxing-agent-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  for (const dir of ["scripts", "src", "playbooks", "public"])
+    mkdirSync(join(cwd, dir));
+  for (const file of [
+    "package.json",
+    "scripts/generate.ts",
+    "scripts/guide.ts",
+    "scripts/theme.ts",
+    "scripts/mcp.ts",
+    "scripts/validate.ts",
+    "src/engine.ts",
+    "src/config.ts",
+    "src/schema.ts",
+  ])
+    copyFileSync(file, join(cwd, file));
+  const value = `A & B's "<tag>"`;
+  const escaped = "A &amp; B&#39;s &quot;&lt;tag&gt;&quot;";
+  const entry = {
+    ...loadEntries()[0],
+    title: value,
+    summary: value,
+    why: value,
+  };
+  writeFileSync(
+    join(cwd, "playbooks", entry.slug + ".json"),
+    JSON.stringify(entry),
+  );
+  writeFileSync(
+    join(cwd, "src/pages.ts"),
+    `
+    export const pages = { "/": { title: ${JSON.stringify(value)}, description: "Test" }, "/terms": { title: "Terms", description: "Test" } };
+    export const legal = { "/terms": { heading: ${JSON.stringify(value)}, sections: [] } };
+  `,
+  );
+  const stdout = execFileSync(process.execPath, ["scripts/mcp.ts"], {
+    cwd,
+    input:
+      '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search"}}\n',
+    encoding: "utf8",
+  });
+  assert.equal(
+    JSON.parse(JSON.parse(stdout).result.content[0].text)[0].title,
+    value,
+  );
+  assert.deepEqual(readdirSync(join(cwd, "public")), []);
+  assert.ok(!existsSync(join(cwd, "src/catalog.generated.json")));
+  execFileSync(process.execPath, ["scripts/generate.ts"], { cwd });
+  const home = read(join(cwd, "index.html"));
+  assert.ok(
+    home.includes(`property="og:title" content="${escaped} · QuotaMaxxing"`),
+  );
+  assert.ok(home.includes(`>${escaped}</a>`));
+  assert.ok(
+    read(join(cwd, "terms/index.html")).includes(`<h1>${escaped}</h1>`),
+  );
+  const doc = read(join(cwd, "public/playbooks", entry.slug + ".md"));
+  const text = `A & B's "\\<tag\\>"`;
+  assert.ok(read(join(cwd, "public/llms.txt")).includes(`[${text}]`));
+  assert.ok(doc.includes("# " + text));
+  assert.ok(doc.includes("## Why it helps\n\n" + text));
 });

@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  ArrowLeft,
   Search,
   Sun,
   Moon,
@@ -13,14 +12,8 @@ import {
   ChevronDown,
   X,
 } from "lucide-react";
-import { catalog, type Playbook } from "./catalog.ts";
-import {
-  filter,
-  keys,
-  parseFilters,
-  dimensions,
-  type Filters,
-} from "./engine.ts";
+import { catalog, filter, type Playbook } from "./catalog.ts";
+import { keys, parseFilters, dimensions, type Filters } from "./engine.ts";
 import {
   CopyButton,
   Plan,
@@ -30,10 +23,9 @@ import {
 } from "./Actions.tsx";
 import { Card } from "./Card.tsx";
 import { Submit } from "./Submit.tsx";
-import { HANDOFF, REPO_URL } from "./config.ts";
-import { legal as legalPages, pages } from "./pages.ts";
+import { HANDOFF } from "./config.ts";
+import { pages } from "./pages.ts";
 import { Hero } from "./Hero.tsx";
-import "./style.css";
 
 function local(key: string) {
   try {
@@ -52,7 +44,9 @@ function save(key: string, value: string) {
 const media = matchMedia("(prefers-color-scheme: dark)");
 function Theme() {
   const [dark, set] = useState(() =>
-    local("theme") ? local("theme") === "dark" : media.matches,
+    document.documentElement.dataset.theme
+      ? document.documentElement.dataset.theme === "dark"
+      : media.matches,
   );
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -161,31 +155,6 @@ function Toolbar({
   );
 }
 
-function Legal({ path }: { path: keyof typeof legalPages }) {
-  const page = legalPages[path];
-  return (
-    <section className="legal">
-      <a href="/">
-        <ArrowLeft />
-        All playbooks
-      </a>
-      <h1>{page.heading}</h1>
-      {"updated" in page && <p>Last Updated {page.updated}</p>}
-      {page.sections.map(({ heading, text }) => (
-        <section key={heading}>
-          <h2>{heading}</h2>
-          <p>{text}</p>
-        </section>
-      ))}
-      {path === "/privacy" && (
-        <p>
-          For attribution or removal requests,{" "}
-          <a href={REPO_URL + "/issues"}>open an issue on GitHub</a>.
-        </p>
-      )}
-    </section>
-  );
-}
 const readUrl = () => ({
   filters: parseFilters(new URLSearchParams(location.search)),
   id: location.hash.slice(1),
@@ -214,11 +183,9 @@ function App() {
     },
   };
   const path = location.pathname.replace(/\/(?:index\.html)?$/, "");
-  const page =
-    path === "/terms" || path === "/privacy" || path === "/submit" ? path : "/";
-  const legal = page === "/terms" || page === "/privacy";
+  const page = path === "/submit" ? path : "/";
   const submit = page === "/submit";
-  const current = !submit && !legal && catalog.find((p) => p.id === id);
+  const current = !submit && catalog.find((p) => p.id === id);
   const matches = filter(filters);
   useEffect(() => {
     const sync = () => {
@@ -283,7 +250,7 @@ function App() {
           <a className="submit-link" href={submit ? "/" : "/submit"}>
             {submit ? "Back" : "Submit"}
           </a>
-          {!legal && !submit && (
+          {!submit && (
             <div className="handoff">
               <CopyButton label="Hand to an agent" value={HANDOFF} />
             </div>
@@ -299,8 +266,6 @@ function App() {
       <main className="container" id="content" tabIndex={-1}>
         {submit ? (
           <Submit />
-        ) : legal ? (
-          <Legal path={page} />
         ) : (
           <>
             <Hero />

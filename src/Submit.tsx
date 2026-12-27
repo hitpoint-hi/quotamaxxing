@@ -41,7 +41,7 @@ function ExportLink({
 }: {
   href?: string;
   className: string;
-  onClick?: () => void;
+  onClick?: React.MouseEventHandler<HTMLAnchorElement>;
   children: ReactNode;
 }) {
   return href ? (
@@ -65,7 +65,7 @@ export function Submit() {
   const [draft, setDraft] = useState(initial);
   const [manualSlug, setManualSlug] = useState(false);
   const [touched, setTouched] = useState(new Set<string>());
-  const [blocked, setBlocked] = useState(false);
+  const [manualLink, setManualLink] = useState<string>();
   const { errors, output } = prepareSubmission(draft, taken);
   const count = Object.keys(errors).length;
   function showError(key: keyof Submission) {
@@ -86,7 +86,7 @@ export function Submit() {
         >,
       ) => {
         const value = e.target.value;
-        setBlocked(false);
+        setManualLink(undefined);
         if (key === "slug") setManualSlug(!!value);
         setDraft({
           ...draft,
@@ -99,8 +99,18 @@ export function Submit() {
   function issue(key: keyof Submission) {
     return showError(key) && <small id={key + "-error"}>{errors[key]}</small>;
   }
-  function paste() {
-    if (output) copyText(output.json).catch(() => setBlocked(true));
+  async function paste(e: React.MouseEvent<HTMLAnchorElement>) {
+    e.preventDefault();
+    if (!output) return;
+    const href = e.currentTarget.href;
+    try {
+      await copyText(output.json);
+    } catch {
+      setManualLink(href);
+      return;
+    }
+    setManualLink(undefined);
+    window.open(href, "_blank", "noopener,noreferrer");
   }
   return (
     <section className="builder">
@@ -244,10 +254,14 @@ export function Submit() {
               </button>
             )}
           </div>
-          {blocked && (
+          {manualLink && (
             <p role="alert">
               Clipboard access was blocked. Use the copy button to select the
-              JSON manually.
+              JSON manually, then{" "}
+              <a href={manualLink} target="_blank" rel="noopener noreferrer">
+                open GitHub to paste it
+              </a>
+              .
             </p>
           )}
           <p>

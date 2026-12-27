@@ -12,6 +12,7 @@ import {
   BadgeCheck,
   MessageCircle,
 } from "lucide-react";
+import { SITE_URL } from "./config.ts";
 import { catalog, type Playbook } from "./catalog.ts";
 import {
   ordered,
@@ -216,7 +217,7 @@ export function Drawer({
   useEffect(() => {
     const trigger = document.activeElement as HTMLElement | null;
     const dialog = ref.current!;
-    dialog.showModal();
+    if (!dialog.open) dialog.showModal();
     return () => {
       dialog.close();
       trigger?.focus({ preventScroll: true });
@@ -292,7 +293,11 @@ export function Detail({ p, plan }: { p: Playbook; plan: Selection }) {
         )}
         <div className="actions">
           <Add p={p} plan={plan} />
-          <CopyButton label="Copy permalink" link value={location.href} />
+          <CopyButton
+            label="Copy permalink"
+            link
+            value={`${SITE_URL}/#${p.id}`}
+          />
         </div>
       </div>
       <div className="sticky">
