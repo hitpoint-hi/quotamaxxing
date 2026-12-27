@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { catalog } from "../src/catalog.ts";
 import { validateEntry, toPlaybook, type Submission } from "../src/schema.ts";
-import { copyForPaste, prepareSubmission, slugify } from "../src/submission.ts";
+import { copyForPaste, normalizeHandle, prepareSubmission, slugify } from "../src/submission.ts";
 import { wrap, wrappers } from "../src/engine.ts";
 import { REPO_URL } from "../src/config.ts";
 const taken = new Set(catalog.map((p) => p.slug));
@@ -23,6 +23,16 @@ const draft: Submission = {
 };
 const errors = (value: unknown, file = "doc-map.json") =>
   validateEntry(value, file, taken);
+
+test("handle cleanup adds one prefix and leaves invalid handles for validation", () => {
+  assert.equal(normalizeHandle(" hitpoint_hi "), "@hitpoint_hi");
+  assert.equal(normalizeHandle(" @alice "), "@alice");
+  assert.equal(normalizeHandle("  "), "");
+  for (const value of ["@@alice", "two words", "@"]) {
+    const authorHandle = normalizeHandle(value);
+    assert.ok(prepareSubmission({ ...draft, authorHandle }, taken).errors.authorHandle);
+  }
+});
 
 test("validator requires every submission field, strict options and an HTTPS source", () => {
   assert.deepEqual(errors(draft), {});

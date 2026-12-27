@@ -1098,14 +1098,16 @@ article,
   color: var(--ink);
   background: transparent;
 }
-.exports button:enabled:hover {
+.exports button:not([aria-disabled="true"]):hover {
   color: var(--accent);
 }
-.exports button:disabled {
-  cursor: default;
-  background: transparent;
-  color: var(--muted);
-  border: 1px solid var(--line);
+.exports button[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.6;
+  border: 1px dashed currentColor;
+}
+.preview > p[role="alert"] {
+  color: var(--accent);
 }
 @media (max-width: 899px) {
   .workspace {
