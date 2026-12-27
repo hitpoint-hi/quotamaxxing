@@ -12,7 +12,7 @@ export const pages = {
   "/privacy": {
     title: "Privacy",
     description:
-      "How QuotaMaxxing handles browser storage, web requests and GitHub submissions.",
+      "How QuotaMaxxing handles analytics, browser storage, web requests and GitHub submissions.",
   },
   "/terms": {
     title: "Terms",
@@ -27,12 +27,16 @@ export const legal = {
     updated: "December 27, 2026",
     sections: [
       {
-        heading: "Site data and hosting",
-        text: "QuotaMaxxing sets no cookies, loads no third-party scripts or fonts, and runs no analytics or ad trackers. Standard HTTP edge/server logs (such as IP address, path, and user agent) may be temporarily processed by our hosting/CDN provider for delivery and abuse prevention. Theme preference is saved only in your browser's localStorage.",
+        heading: "Web analytics",
+        text: "We use Cloudflare Web Analytics on quotamaxxing.dev to see aggregate statistics on page views, referrers, device types and countries. Cloudflare measures traffic without cookies. We use no advertising trackers or cross-site tracking cookies and do not build personal profiles.",
+      },
+      {
+        heading: "Hosting and delivery",
+        text: "Our hosting and CDN providers may temporarily process standard edge logs to deliver the site and prevent abuse. These logs can include your IP address, the requested path and your browser's user agent.",
       },
       {
         heading: "What stays on your device",
-        text: "Your burn plan also stays in localStorage. Clear site data to remove it and your theme preference. Filters and the open playbook appear in shared URLs. Avoid entering sensitive information in search.",
+        text: "We use your browser's localStorage only for your theme preference and Burn Plan selection. Clear site data to remove both. Filters and the open playbook appear in shared URLs. Avoid entering sensitive information in search.",
       },
       {
         heading: "Links and submissions",
