@@ -1,0 +1,33 @@
+{
+  "slug": "verify-skill",
+  "title": "Teach the agent to verify",
+  "category": "Tests & Regressions",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Package a repeatable end-to-end walkthrough in a local verify skill.",
+  "why": "Future agents can check a working flow without rediscovering the setup.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nBoot the app with a disposable fixture and walk its main flow plus one failure state. Capture the exact startup, readiness, interaction, screenshot and teardown steps in .claude/skills/verify. Use placeholders for configuration. Replay from a clean session and document failure signals.",
+  "origin": "X adaptation",
+  "refs": [
+    "3.3"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/bcherny/status/2135821789733499201",
+      "author": "@bcherny",
+      "date": "2026-12-23",
+      "engagement": "4,004 likes, 4,382 bookmarks, 197 reposts, 824.1K views"
+    },
+    {
+      "url": "https://x.com/bcherny/status/2135821781680509089",
+      "author": "@bcherny",
+      "date": "2026-12-23",
+      "engagement": "82.9K likes (workflow thread)"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@bcherny",
+  "sourceUrl": "https://x.com/bcherny/status/2135821789733499201",
+  "order": 17
+}

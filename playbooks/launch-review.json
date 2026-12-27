@@ -1,0 +1,18 @@
+{
+  "slug": "launch-review",
+  "title": "Pre-launch privacy and access review",
+  "category": "Hardening & Security",
+  "size": "1h Deep Audit",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Compare network activity, disclosures and keyboard access across public routes.",
+  "why": "A reusable launch matrix catches accidental tracking and inaccessible controls early.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nUse the authorized local preview and supplied network traces. For each domain record cookies, third-party requests, analytics, payment handoffs, consent copy and privacy and terms links. Test skip links, alt text, labels and keyboard order. Return one matrix of observed behavior, disclosures, gaps and follow-up owners. Flag questions for legal review.",
+  "origin": "Personal HQ Playbook",
+  "refs": [
+    "9.2"
+  ],
+  "posts": [],
+  "excerpts": [],
+  "order": 48
+}

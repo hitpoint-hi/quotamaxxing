@@ -1,0 +1,39 @@
+{
+  "slug": "fresh-sessions",
+  "title": "Fresh-session overnight loop",
+  "category": "Overnight & Meta",
+  "size": "Overnight Swarm",
+  "safety": "PR-Producing",
+  "agent": "Multi-Agent",
+  "summary": "Give each task a clean session, a small test and an independent verifier.",
+  "why": "Small handoffs keep irrelevant history out of each new task.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nWrite roadmap.md with bounded tasks, acceptance tests and a stop time. Start a fresh worker per task. Verify code against progress.md first and avoid duplicate work. Give parallel workers distinct branches, directories and ports. Run focused tests and have an independent reviewer verify acceptance before logging progress. Stop on repeated failure, missing approval or deadline. Run the full suite once at the end.",
+  "origin": "X adaptation",
+  "refs": [
+    "8.3"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/32bitgroyper/status/2136553485407514673",
+      "author": "@32bitgroyper",
+      "date": "2026-12-25",
+      "engagement": "1,060 likes, 991 bookmarks, 39 reposts, 38.2K views"
+    },
+    {
+      "url": "https://x.com/32bitgroyper/status/2136568031249641692",
+      "author": "@32bitgroyper",
+      "date": null,
+      "engagement": null
+    },
+    {
+      "url": "https://x.com/32bitgroyper/status/2136569461918650830",
+      "author": "@32bitgroyper",
+      "date": null,
+      "engagement": null
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@32bitgroyper",
+  "sourceUrl": "https://x.com/32bitgroyper/status/2136553485407514673",
+  "order": 6
+}

@@ -1,0 +1,27 @@
+{
+  "slug": "device-baseline",
+  "title": "Document a device baseline",
+  "category": "Hardening & Security",
+  "size": "1h Deep Audit",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Compare approved Fleet and osquery inventory with laptop maintenance policy.",
+  "why": "A repeatable inventory summary makes routine maintenance cheaper.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nFrom anonymized Fleet or osquery exports, summarize OS patch status, update coverage and approved agent versions by platform. Compare with the supplied endpoint policy. Report counts, stale data and a maintenance schedule. Exclude device identifiers, user data and credentials.",
+  "origin": "X adaptation",
+  "refs": [
+    "2.5"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/endorseurgirl/status/2135464524669198548",
+      "author": "@endorseurgirl",
+      "date": "2026-12-22",
+      "engagement": "508 likes, 1,125 bookmarks, 49 reposts, 100.0K views"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@endorseurgirl",
+  "sourceUrl": "https://x.com/endorseurgirl/status/2135464524669198548",
+  "order": 14
+}

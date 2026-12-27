@@ -1,0 +1,33 @@
+{
+  "slug": "compute-audit",
+  "title": "Find agent bottlenecks",
+  "category": "Perf, CI & SEO",
+  "size": "15m Quick Win",
+  "safety": "Read-Only Audit",
+  "agent": "Multi-Agent",
+  "summary": "Separate slow tool calls from CPU and memory limits before adding more workers.",
+  "why": "Removing a common wait shortens every later run.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nGive two readers sanitized session timings. Have one correlate parallel runs with peak CPU and RAM. Have the other rank slow tools and idle gaps. Distinguish service latency from scheduling. Recommend a worker limit and rank compute and tool changes by minutes saved versus risk. Mark missing telemetry.",
+  "origin": "X adaptation",
+  "refs": [
+    "7.4"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/theo/status/2136193755938222190",
+      "author": "@theo",
+      "date": "2026-12-24",
+      "engagement": "639 likes, 787 bookmarks, 223.6K views"
+    },
+    {
+      "url": "https://x.com/theo/status/2136193757372686745",
+      "author": "@theo",
+      "date": "2026-12-24",
+      "engagement": "407 likes, 516 bookmarks, 218.9K views"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@theo",
+  "sourceUrl": "https://x.com/theo/status/2136193755938222190",
+  "order": 4
+}

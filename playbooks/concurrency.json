@@ -1,0 +1,18 @@
+{
+  "slug": "concurrency",
+  "title": "Harden concurrent state changes",
+  "category": "Hardening & Security",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Multi-Agent",
+  "summary": "Reproduce timing bugs with deterministic tests and review each fix independently.",
+  "why": "Repeatable tests turn intermittent failures into fast local feedback.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nTrace file lock ownership, actor transitions, timer drift and cleanup on errors. Use deterministic unit tests for contention, cancellation and restart. Fix confirmed failures in small steps. Preserve signing and sandbox requirements. Have a fresh reviewer check each revision for up to three rounds. Report outstanding P0, P1 or P2 issues and coverage.",
+  "origin": "Personal HQ Playbook",
+  "refs": [
+    "9.6"
+  ],
+  "posts": [],
+  "excerpts": [],
+  "order": 52
+}

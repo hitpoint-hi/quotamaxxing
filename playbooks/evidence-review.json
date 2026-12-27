@@ -1,0 +1,34 @@
+{
+  "slug": "evidence-review",
+  "title": "Independent evidence review",
+  "category": "Hardening & Security",
+  "size": "1h Deep Audit",
+  "safety": "Read-Only Audit",
+  "agent": "Multi-Agent",
+  "summary": "Group existing reports by root cause and get a second opinion on the evidence.",
+  "why": "Grouping duplicates lets a single fix close several reports with a clear record of proof.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nUse only supplied, sanitized reports. Have one reviewer group documented findings by shared cause. Have a separate reviewer compare each claim with existing test results and flag missing proof or duplicates. Return one remediation owner and acceptance criterion per group. Do not contact systems, run external tools or reproduce attacks.",
+  "origin": "X adaptation",
+  "refs": [
+    "2.3",
+    "2.4"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/Ldataengineer/status/2136711109117661600",
+      "author": "@Ldataengineer",
+      "date": "2026-12-26",
+      "engagement": "78 likes, 84 bookmarks, 18 reposts, 5,559 views"
+    },
+    {
+      "url": "https://x.com/midudev/status/2136463443796357197",
+      "author": "@midudev",
+      "date": "2026-12-25",
+      "engagement": "2,300 likes, 2,526 bookmarks, 294 reposts"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@Ldataengineer",
+  "sourceUrl": "https://x.com/Ldataengineer/status/2136711109117661600",
+  "order": 13
+}

@@ -1,0 +1,27 @@
+{
+  "slug": "frontend-noise",
+  "title": "Simplify a production screen",
+  "category": "UI/UX & De-Slop",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Compare the rendered page with its source and remove distractions.",
+  "why": "Reusable components carry the simpler treatment into future pages.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nChoose the busiest screen. Capture its current desktop and phone states. For every label, card, glow and tooltip, identify its purpose before removing anything. Surface essential information and simplify redundant chrome. Preserve interactions and keyboard focus. Provide matching screenshots and a list of behavior checks.",
+  "origin": "X adaptation",
+  "refs": [
+    "4.2"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/itsmeekaran/status/2136545118132011385",
+      "author": "@itsmeekaran",
+      "date": "2026-12-25",
+      "engagement": "791 likes, 3,091 bookmarks, 64 reposts, 201.5K views"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@itsmeekaran",
+  "sourceUrl": "https://x.com/itsmeekaran/status/2136545118132011385",
+  "order": 20
+}

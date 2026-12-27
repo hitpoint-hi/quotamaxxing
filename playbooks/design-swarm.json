@@ -1,0 +1,18 @@
+{
+  "slug": "design-swarm",
+  "title": "Review both themes in parallel",
+  "category": "UI/UX & De-Slop",
+  "size": "1h Deep Audit",
+  "safety": "Read-Only Audit",
+  "agent": "Multi-Agent",
+  "summary": "Compare measured contrast and actual browser renders with the intended design.",
+  "why": "A measured design baseline makes later theme changes less risky.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nAssign one reader to ergonomics and contrast, another to CSS and schema constraints. Render the real styles in light and dark Chromium previews at mobile and desktop widths. Calculate contrast for text, controls and focus states. Reconcile findings in a decision log with evidence, alternatives and the reason for each choice.",
+  "origin": "Personal HQ Playbook",
+  "refs": [
+    "9.5"
+  ],
+  "posts": [],
+  "excerpts": [],
+  "order": 51
+}

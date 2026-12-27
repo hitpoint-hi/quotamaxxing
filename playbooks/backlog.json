@@ -1,0 +1,29 @@
+{
+  "slug": "backlog",
+  "title": "Triage a stale backlog",
+  "category": "Code Cleanup & Slop",
+  "size": "1h Deep Audit",
+  "safety": "Read-Only Audit",
+  "agent": "Multi-Agent",
+  "summary": "Check old issues and pull requests against recent code and maintainer activity.",
+  "why": "A smaller queue keeps future triage focused on work that remains.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nSkip items touched by maintainers in the last seven days. Batch the rest across up to 30 readers within the CPU and memory budget. Compare each with current code, recent commits and closed items. Return totals, up to 20 examples including uncertain cases, and three draft comments. Require approval and a fresh activity check before any later closure.",
+  "origin": "X adaptation",
+  "refs": [
+    "1.2"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/theo/status/2136193765660610755",
+      "author": "@theo",
+      "date": "2026-12-24",
+      "engagement": "194 likes, 285 bookmarks, 3 reposts, 121.3K views"
+    }
+  ],
+  "excerpts": [
+    "Before you close anything, show me the totals, 20 examples including the ones you're least sure about, and 3 sample comments. Once I approve, recheck each one for new activity right before closing it."
+  ],
+  "authorHandle": "@theo",
+  "sourceUrl": "https://x.com/theo/status/2136193765660610755",
+  "order": 7
+}

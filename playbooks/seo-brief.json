@@ -1,0 +1,27 @@
+{
+  "slug": "seo-brief",
+  "title": "Draft a search visibility brief",
+  "category": "Perf, CI & SEO",
+  "size": "1h Deep Audit",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Turn keyword, site health and visibility data into a short action list.",
+  "why": "A reusable brief keeps content updates grounded in measured demand.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nRead supplied Ubersuggest reports for search demand, competing pages, Core Web Vitals and AI visibility. Map each opportunity to an existing route. Rank three actions by evidence and effort. Draft one content brief with audience, unanswered question, existing sources and a success metric. Flag absent reports instead of installing plugins.",
+  "origin": "X adaptation",
+  "refs": [
+    "7.8"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/neilpatel/status/2136960248044736950",
+      "author": "@neilpatel",
+      "date": "2026-12-26",
+      "engagement": "194 likes, 294 bookmarks, 20 reposts, 15.3K views"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@neilpatel",
+  "sourceUrl": "https://x.com/neilpatel/status/2136960248044736950",
+  "order": 39
+}

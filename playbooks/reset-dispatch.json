@@ -1,0 +1,35 @@
+{
+  "slug": "reset-dispatch",
+  "title": "Dispatch before a quota reset",
+  "category": "Overnight & Meta",
+  "size": "15m Quick Win",
+  "safety": "Read-Only Audit",
+  "agent": "Multi-Agent",
+  "summary": "Fit a backlog to the time, machines and quota you have left.",
+  "why": "An explicit cutoff avoids half-finished changes when a reset arrives.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nRead the supplied jobs, approved repositories, available machines and reset deadline. Start with a compute estimate. Assign independent readers only within measured capacity. Rank work by lasting value per minute. Give each job a host, repo, cap and stop condition. Return a schedule and explicit list of jobs to skip.",
+  "origin": "X adaptation",
+  "refs": [
+    "8.5"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/Deepusleepy/status/2136575319859769349",
+      "author": "@Deepusleepy",
+      "date": "2026-12-25",
+      "engagement": "10 likes / 7 bookmarks across pair"
+    },
+    {
+      "url": "https://x.com/Deepusleepy/status/2136575314927194288",
+      "author": "@Deepusleepy",
+      "date": null,
+      "engagement": null
+    }
+  ],
+  "excerpts": [
+    "which ones to run, on which machines, and in which repos. Start with the compute audit so we can run more work in parallel"
+  ],
+  "authorHandle": "@Deepusleepy",
+  "sourceUrl": "https://x.com/Deepusleepy/status/2136575319859769349",
+  "order": 45
+}

@@ -1,0 +1,27 @@
+{
+  "slug": "parametric-model",
+  "title": "Prototype a parametric part",
+  "category": "PoCs & Side Quests",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Turn a one-off CAD sketch into a model with adjustable dimensions.",
+  "why": "Future variations become parameter edits instead of redraws.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nUse the project's existing CAD tools to model a simple enclosure from supplied dimensions. Name each parameter and state units. Render three sizes, check clearances and export preview meshes. Record assumptions and keep the design for visualization only, pending engineering review.",
+  "origin": "X adaptation",
+  "refs": [
+    "5.3"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/kenonews/status/2135527949726073064",
+      "author": "@kenonews",
+      "date": "2026-12-23",
+      "engagement": "1,051 likes, 1,673 bookmarks, 157 reposts, 101.5K views"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@kenonews",
+  "sourceUrl": "https://x.com/kenonews/status/2135527949726073064",
+  "order": 24
+}

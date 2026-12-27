@@ -1,0 +1,27 @@
+{
+  "slug": "principles",
+  "title": "Write the three principle docs",
+  "category": "Docs & Context Diet",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Capture product scope, design decisions and security assumptions in the repo.",
+  "why": "Written decisions prevent future agents from guessing at priorities.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nRead existing decisions and implementation examples. Draft docs/PRODUCT.md, docs/DESIGN.md and docs/SECURITY.md. Name the intended user, UI conventions, trust boundaries and agreed controls. Cite sources for each decision. Flag unknowns for owners and link the docs from the project entry point.",
+  "origin": "X adaptation",
+  "refs": [
+    "6.4"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/bcherny/status/2135821797371326959",
+      "author": "@bcherny",
+      "date": "2026-12-23",
+      "engagement": "2,506 likes, 2,007 bookmarks, 114 reposts, 553.1K views"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@bcherny",
+  "sourceUrl": "https://x.com/bcherny/status/2135821797371326959",
+  "order": 28
+}

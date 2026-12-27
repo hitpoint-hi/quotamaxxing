@@ -1,0 +1,27 @@
+{
+  "slug": "ci-time",
+  "title": "Cut CI wall time",
+  "category": "Perf, CI & SEO",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Rank pipeline changes by time saved, monthly cost and merge risk.",
+  "why": "A faster pipeline pays back on each pull request.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nUse 30 days of build timings to find the critical path. Compare caching, job overlap and runner choices. Implement one low-risk change without dropping checks or changing paid infrastructure. Report before and after wall time, projected 30-day hours and costs, assumptions and merge risk at the top of the draft.",
+  "origin": "X adaptation",
+  "refs": [
+    "7.2"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/theo/status/2136193768747589704",
+      "author": "@theo",
+      "date": "2026-12-24",
+      "engagement": "1,260 likes, 3,063 bookmarks, 60 reposts, 385.1K views"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@theo",
+  "sourceUrl": "https://x.com/theo/status/2136193768747589704",
+  "order": 34
+}

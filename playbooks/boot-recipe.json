@@ -1,0 +1,27 @@
+{
+  "slug": "boot-recipe",
+  "title": "Save a working boot recipe",
+  "category": "Tests & Regressions",
+  "size": "15m Quick Win",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Record the commands and readiness checks that prove the app actually starts.",
+  "why": "A reliable boot path prevents wasted setup attempts on every new task.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nFind the supported local startup path. Document dependency versions, configuration names without values, local database preparation and the command that starts the app. Verify a visible screen and a real interaction. Save the shortest proven recipe, teardown and likely recovery steps for the next agent.",
+  "origin": "X adaptation",
+  "refs": [
+    "3.4"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/addyosmani/status/2136723307953262903",
+      "author": "@addyosmani",
+      "date": "2026-12-26",
+      "engagement": "3,517 likes, 8,650 bookmarks, 565 reposts, 596.1K views"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@addyosmani",
+  "sourceUrl": "https://x.com/addyosmani/status/2136723307953262903",
+  "order": 18
+}

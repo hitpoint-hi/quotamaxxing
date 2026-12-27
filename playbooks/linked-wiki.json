@@ -1,0 +1,29 @@
+{
+  "slug": "linked-wiki",
+  "title": "Build a source-linked wiki",
+  "category": "Docs & Context Diet",
+  "size": "Overnight Swarm",
+  "safety": "PR-Producing",
+  "agent": "Multi-Agent",
+  "summary": "Send four writers through the material and a fifth reviewer through their claims.",
+  "why": "Linked evidence shortens future searches across repositories.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nKeep raw/ read-only. Agree on kebab-case names in wiki/index.md. Split the input into four groups with one writer each. Aim for 60–80 notes of 60–140 words each, one idea per note, five relevant links where possible and a file and line citation per claim. Have a fifth agent check 40 claims, repair broken links and list conflicting evidence in wiki/contradictions.md. Report coverage.",
+  "origin": "X adaptation",
+  "refs": [
+    "6.6"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/Mr_Buzzoni/status/2137064936627212626",
+      "author": "@Mr_Buzzoni",
+      "date": "2026-12-27",
+      "engagement": "149 likes, 213 bookmarks, 17 reposts, 13.8K views"
+    }
+  ],
+  "excerpts": [
+    "raw/ holds my repos, PDFs and notes. Turn them into an Obsidian second brain in wiki/. - raw/ is read-only - start 4 subagents in parallel, one per group of files - each one writes its own notes - 60 to 80 notes, one idea each - 60 to 140 words per note - file names in kebab-case - agree on names first, save them to wiki/index.md - 5 or more [[note-name]] links per note - end every claim with (raw/repo/file.py:line) - then a fifth agent checks 40 claims and fixes the wrong ones - it finds broken links and lonely notes - it writes wiki/contradictions.md - finish with a short report."
+  ],
+  "authorHandle": "@Mr_Buzzoni",
+  "sourceUrl": "https://x.com/Mr_Buzzoni/status/2137064936627212626",
+  "order": 30
+}

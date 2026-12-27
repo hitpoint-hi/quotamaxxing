@@ -1,0 +1,13 @@
+node_modules/
+dist/
+docs/source-catalog.md
+*.log
+src/catalog.generated.json
+public/playbooks/
+public/llms-full.txt
+public/agent.md
+public/llms.txt
+public/prompts.json
+/submit/index.html
+/privacy/index.html
+/terms/index.html

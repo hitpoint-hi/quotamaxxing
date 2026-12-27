@@ -1,0 +1,29 @@
+{
+  "slug": "context-cost",
+  "title": "Shrink the cost of context",
+  "category": "Code Cleanup & Slop",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Measure which files and outputs waste the most tokens on repeated tasks.",
+  "why": "Smaller fixtures and fewer paths through the same code cut repeated reading.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nUse approved, redacted transcripts to rank expensive files, searches and outputs by utility. Pick one noisy fixture, unfinished migration, barrel export or pass-through wrapper. Verify callers before simplifying it. Repeat the same tasks and compare tokens and success rate. Add a size check only if it prevents a measured regression.",
+  "origin": "X adaptation",
+  "refs": [
+    "1.5"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/0xRajat/status/2136416615789117623",
+      "author": "@0xRajat",
+      "date": "2026-12-25",
+      "engagement": "109 likes, 107 bookmarks, 6 reposts, 9,175 views"
+    }
+  ],
+  "excerpts": [
+    "Give your agent its recent transcripts → ask which files, searches and outputs cost the most and helped the least → delete or restructure the worst one → rerun the same tasks, compare tokens and success rate → add a CI check so it doesn't come back."
+  ],
+  "authorHandle": "@0xRajat",
+  "sourceUrl": "https://x.com/0xRajat/status/2136416615789117623",
+  "order": 10
+}

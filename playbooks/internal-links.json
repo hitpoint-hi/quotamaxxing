@@ -1,0 +1,27 @@
+{
+  "slug": "internal-links",
+  "title": "Map internal links",
+  "category": "Perf, CI & SEO",
+  "size": "1h Deep Audit",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Use three months of search terms to suggest natural links in body copy.",
+  "why": "Relevant links make existing pages easier to discover.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nFrom three months of Search Console data, extract top-ten terms with substantial impressions. Prioritize destination pages ranking 4–15. Find natural mentions outside headings and opening sentences. Limit suggestions to five per article. Return a dry-run table of article, anchor, destination and rollback text. Require review before any edits.",
+  "origin": "X adaptation",
+  "refs": [
+    "7.7"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/yaohongan2025/status/2135382352608252242",
+      "author": "@yaohongan2025",
+      "date": "2026-12-22",
+      "engagement": "651 likes, 1,261 bookmarks, 47 reposts, 88.6K views"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@yaohongan2025",
+  "sourceUrl": "https://x.com/yaohongan2025/status/2135382352608252242",
+  "order": 38
+}

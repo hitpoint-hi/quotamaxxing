@@ -1,0 +1,29 @@
+{
+  "slug": "model-upgrade",
+  "title": "Revisit an older codebase",
+  "category": "Code Cleanup & Slop",
+  "size": "1h Deep Audit",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Prioritize five passes over code written for an earlier model.",
+  "why": "Old assumptions surface as a short list of changes the team can verify.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nReview existing security requirements and approved remediation tickets, known bugs, agent setup, performance costs and unnecessary complexity, in that order. Read the relevant files. Map each item to file, line, impact, proposed fix and effort. Never include secret values. Rank the top three changes to make in separate commits after review.",
+  "origin": "X adaptation",
+  "refs": [
+    "1.3"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/consumerxai/status/2135112644503671137",
+      "author": "@consumerxai",
+      "date": "2026-12-21",
+      "engagement": "198 likes, 472 bookmarks, 11 reposts, 43.0K views"
+    }
+  ],
+  "excerpts": [
+    "You're a newer model than the one that wrote most of this project. Go through the whole codebase and find what should be better now... Rules: Read the actual code. Every finding needs the file and line, what can go wrong, and the fix. Never print secret values. Don't change anything yet. First, give me one table ranked by risk: finding, file, impact, fix, effort (S/M/L). Then tell me the 3 you'd fix today and why. After I approve, work on a new branch, one small commit per fix."
+  ],
+  "authorHandle": "@consumerxai",
+  "sourceUrl": "https://x.com/consumerxai/status/2135112644503671137",
+  "order": 8
+}

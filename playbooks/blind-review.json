@@ -1,0 +1,27 @@
+{
+  "slug": "blind-review",
+  "title": "Split work across model families",
+  "category": "Overnight & Meta",
+  "size": "Overnight Swarm",
+  "safety": "PR-Producing",
+  "agent": "Multi-Agent",
+  "summary": "Coordinate isolated changes and give a fresh reviewer only the requirements and diff.",
+  "why": "Independent review catches integration mistakes before they become maintenance work.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nWrite acceptance criteria first. Ask a second model to critique the plan. Assign independent tasks to different model families in isolated worktrees. Test the combined diff. Give a fresh reviewer only the requirements and combined diff. Route specific defects to their owners. Stop after three review rounds and surface unresolved issues.",
+  "origin": "X adaptation",
+  "refs": [
+    "8.4"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/flatmoonsoc/status/2136846914775634006",
+      "author": "@flatmoonsoc",
+      "date": "2026-12-26",
+      "engagement": "89 likes, 204 bookmarks, 2 reposts, 8,393 views"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@flatmoonsoc",
+  "sourceUrl": "https://x.com/flatmoonsoc/status/2136846914775634006",
+  "order": 44
+}

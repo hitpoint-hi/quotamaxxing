@@ -1,0 +1,27 @@
+{
+  "slug": "weekend-demo",
+  "title": "Revive a weekend demo",
+  "category": "PoCs & Side Quests",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Build a tiny original scene around one long-deferred interaction.",
+  "why": "A working slice answers feasibility questions before you build the rest.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nPick one visual effect from the supplied side-project brief. Use original assets to build a playable slice with a single input. Choose a size and frame-time budget. Measure both on a local build. Include a capture, reproduction steps and one extension worth pursuing.",
+  "origin": "X adaptation",
+  "refs": [
+    "5.2"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/NikhilVerma/status/2137181850590171478",
+      "author": "@NikhilVerma",
+      "date": "2026-12-27",
+      "engagement": "14 views (Fresh live-tab capture)"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@NikhilVerma",
+  "sourceUrl": "https://x.com/NikhilVerma/status/2137181850590171478",
+  "order": 23
+}

@@ -1,0 +1,29 @@
+{
+  "slug": "visual-critic",
+  "title": "Bring in a fresh visual critic",
+  "category": "UI/UX & De-Slop",
+  "size": "Overnight Swarm",
+  "safety": "PR-Producing",
+  "agent": "Multi-Agent",
+  "summary": "Compare screenshots to references and fix one distracting detail at a time.",
+  "why": "Reference captures and critique criteria give future visual reviews a baseline.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nUse approved visual references and matching captures of the work. Zoom in and address the least convincing detail first. Compare again after each attempt. After three misses, try a different approach. Give a fresh critic the screenshots without your rationale. Fix the highest-impact feedback and run one final comparison within budget.",
+  "origin": "X adaptation",
+  "refs": [
+    "4.3"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/cryptowluha/status/2136819360966574233",
+      "author": "@cryptowluha",
+      "date": "2026-12-26",
+      "engagement": "354 likes, 561 bookmarks, 22 reposts, 30.0K views"
+    }
+  ],
+  "excerpts": [
+    "There's no rush, work for hours if it helps. I'm away, so don't wait for my answers, you're the director here. Before you write code, look at photos of the real thing... Take screenshots, zoom in and hold them next to the photos. Pick the one thing that looks the most fake, fix it and look again... If a thing is still ugly after three tries, delete it and build it another way... When it feels finished, that's only draft one. Start a fresh subagent, show it your screenshots and ask what a picky gamer [or user] would hate. Fix that list, then go over everything one more time."
+  ],
+  "authorHandle": "@cryptowluha",
+  "sourceUrl": "https://x.com/cryptowluha/status/2136819360966574233",
+  "order": 21
+}

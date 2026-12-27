@@ -1,0 +1,36 @@
+{
+  "slug": "effort-eval",
+  "title": "Calibrate reasoning effort",
+  "category": "Overnight & Meta",
+  "size": "1h Deep Audit",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Replay ten hard tasks at lower effort and compare success, time and tokens.",
+  "why": "Right-sized reasoning leaves more quota for work that benefits from it.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nSelect ten redacted xhigh tasks with known expected answers. Replay as read-only evals with the same model and rubric at low and medium. Log pass rate, time and tokens at each level. Note the three longest delays between tool completion and reading results. Recommend the lowest reliable effort by task type.",
+  "origin": "X adaptation",
+  "refs": [
+    "8.6"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/aurelcorp/status/2137192197770600552",
+      "author": "@aurelcorp",
+      "date": "2026-12-27",
+      "engagement": "Fresh 7-part cheat sheet thread"
+    },
+    {
+      "url": "https://x.com/aurelcorp/status/2137192183262548219",
+      "author": "@aurelcorp",
+      "date": null,
+      "engagement": null
+    }
+  ],
+  "excerpts": [
+    "Turn 10 of my past xhigh tasks into evals. Same model, same tests. Which still pass at low or medium? Log time and tokens.",
+    "Find the 3 longest gaps between a tool finishing and you reading its result"
+  ],
+  "authorHandle": "@aurelcorp",
+  "sourceUrl": "https://x.com/aurelcorp/status/2137192197770600552",
+  "order": 46
+}

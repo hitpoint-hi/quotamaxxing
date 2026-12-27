@@ -1,0 +1,27 @@
+{
+  "slug": "family-tree-researcher",
+  "title": "Evidence-first family tree researcher",
+  "category": "PoCs & Side Quests",
+  "size": "Overnight Swarm",
+  "safety": "Read-Only Audit",
+  "agent": "Multi-Agent",
+  "summary": "Trace ancestors back centuries using A/B/C/D proof grading, sibling/FAN-club lookups, and a fresh adversarial agent that tries to break every link.",
+  "why": "A record can name the right parents for the wrong person. Grading identity separately and checking siblings helps catch that mistake before it spreads through the tree.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\n1. Ask me for known family facts, places, dates and documents. Separate family stories from documented facts. Give me ten questions to ask my oldest living relatives. Never put living people or their details into web searches. Treat anyone whose death is uncertain as living.\n\n2. Work back one generation at a time. Grade the parent-child link and the identity of each person separately. Use A for direct, corroborated evidence, B for strong converging evidence, C for a plausible lead and D for unsupported or conflicting claims. Assign the weaker grade to the link. Every generation above a C or D link remains unproven. Log the exact archive reference, URL, original-language quote, grades and reasoning. Mark missing details explicitly. Never invent records or citations.\n\n3. Test for namesakes. Check ages, birth intervals and calendar conversions. Try spelling variants and trace changes in borders and parish boundaries. Require the same proof for claims of noble or famous ancestry.\n\n4. Read a regional archive guide first. Identify surviving collections, jurisdictions and gaps for the period. Search siblings and the FAN club (friends, associates and neighbors), including witnesses and godparents. Respect robots.txt and site terms. Give me instructions for login-gated searches and wait for my results.\n\n5. Follow index entries to the original scans. Enlarge and crop them in memory, compare handwriting across nearby entries and mark unclear text [?]. Distinguish transcription from translation. Flag any index-only lead.\n\n6. Keep four local file drafts current in this chat. Include the tree and a GEDCOM export free of living people in tree.md, citations and grades in evidence.md, every query and result (including empty searches) in searches.md, and unresolved questions in questions.md. After each generation, give a fresh adversarial subagent the records and proposed links. Ask it to break every link by finding contrary evidence or a better identity match. Log objections and revise grades before proceeding. Draft ready-to-send requests for offline records. Never send, order or pay without my explicit approval.\n\n7. Close a branch only when you can name the exact next record, what it could prove and why it is offline, lost or awaiting a response. State what would reopen the search.",
+  "origin": "X adaptation",
+  "refs": [
+    "5.5"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/grzegorczyk_p/status/2137200388516278489",
+      "author": "@grzegorczyk_p",
+      "date": "2026-12-27",
+      "engagement": "35 likes, 71 bookmarks, 4K views"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@grzegorczyk_p",
+  "sourceUrl": "https://x.com/grzegorczyk_p/status/2137200388516278489",
+  "order": 55
+}

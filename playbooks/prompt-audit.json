@@ -1,0 +1,33 @@
+{
+  "slug": "prompt-audit",
+  "title": "Trim stale agent instructions",
+  "category": "Docs & Context Diet",
+  "size": "15m Quick Win",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Identify old model workarounds in CLAUDE.md, skills and API prompts.",
+  "why": "Shorter startup instructions leave more room for the actual task.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nReview the available output of /doctor prompt-audit, /claude-api prompt-audit and /claude-api harness-audit. Match each suggestion to the current model and a line of local instructions. Separate obsolete workarounds from project rules. Estimate tokens saved and give a regression check for each removal. List migration needs separately.",
+  "origin": "X adaptation",
+  "refs": [
+    "6.1"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/ClaudeDevs/status/2135116572239057194",
+      "author": "@ClaudeDevs",
+      "date": "2026-12-21",
+      "engagement": "2,626 likes, 4,163 bookmarks, 240 reposts, 567.1K views"
+    },
+    {
+      "url": "https://x.com/ClaudeDevs/status/2135116570699657491",
+      "author": "@ClaudeDevs",
+      "date": "2026-12-21",
+      "engagement": "17.7K likes, 26.9K bookmarks"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@ClaudeDevs",
+  "sourceUrl": "https://x.com/ClaudeDevs/status/2135116572239057194",
+  "order": 5
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "small-cleanup",
+  "title": "Trim unused exports",
+  "category": "Code Cleanup & Slop",
+  "size": "15m Quick Win",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Remove proven dead code in a patch capped at 150 changed lines.",
+  "why": "Small, easy-to-review patches keep the public surface from growing by accident.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nUse available TypeScript, Knip and ESLint reports plus git grep. Check dynamic entry points and public consumers. Narrow exports used only inside one module and remove only proven unused symbols. Cap additions plus deletions at 150 lines. Leave infrastructure and database files alone. Run types and tests. Return NO_PR_OPENED if nothing qualifies.",
+  "origin": "Personal HQ Playbook",
+  "refs": [
+    "9.3"
+  ],
+  "posts": [],
+  "excerpts": [],
+  "order": 49
+}

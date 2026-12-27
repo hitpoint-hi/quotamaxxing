@@ -1,0 +1,18 @@
+{
+  "slug": "cross-review",
+  "title": "Blind cross-family review",
+  "category": "Hardening & Security",
+  "size": "15m Quick Win",
+  "safety": "Read-Only Audit",
+  "agent": "Multi-Agent",
+  "summary": "Have a fresh model review a diff without the author’s explanation.",
+  "why": "A second model sees assumptions the author may have taken for granted.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nGive a fresh reviewer from a different provider family only the requirements and exact diff. If no independent family is available, report that limitation. Request P0, P1 and P2 defects with file, line, impact and a verification step. Reject style-only findings. Recheck updated diffs for at most three rounds. List remaining blockers.",
+  "origin": "Personal HQ Playbook",
+  "refs": [
+    "9.4"
+  ],
+  "posts": [],
+  "excerpts": [],
+  "order": 50
+}

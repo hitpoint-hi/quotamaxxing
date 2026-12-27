@@ -1,0 +1,35 @@
+{
+  "slug": "slop-audit",
+  "title": "Two-agent slop audit",
+  "category": "Code Cleanup & Slop",
+  "size": "1h Deep Audit",
+  "safety": "Read-Only Audit",
+  "agent": "Multi-Agent",
+  "summary": "Find dead code. Ask a second agent to defend each proposed deletion.",
+  "why": "A shorter codebase costs less to read. A second pass protects callers that an import search misses.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nRead every source and test file in full. Catalog tests that cannot fail, empty wrappers, duplicate logic, stale compatibility paths and comments that repeat the code. Give each candidate to a second agent tasked with proving it is needed. Check config, scripts, public APIs, entry points and dynamic loading. Deduplicate by line. Report file and line, counterevidence, removal risk, estimated lines saved and any bugs. List unread files explicitly.",
+  "origin": "X adaptation",
+  "refs": [
+    "1.1"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/theo/status/2136193762397438207",
+      "author": "@theo",
+      "date": "2026-12-24",
+      "engagement": "517 likes, 971 bookmarks, 13 reposts, 162.6K views"
+    },
+    {
+      "url": "https://x.com/theo/status/2136193752117252340",
+      "author": "@theo",
+      "date": "2026-12-24",
+      "engagement": "9,122 likes, 24,677 bookmarks, 676 reposts, 2.0M views"
+    }
+  ],
+  "excerpts": [
+    "I'm sending you deep on a SLOP AUDIT. Use a workflow with tons of subagents. Leave no stone unturned. 1. Search the web for real examples of the junk LLMs add to codebases and turn them into a catalog: tests that can't fail, wrappers that do nothing, comments that repeat the code, 'legacy' support nobody needs, handling for cases that can't happen, the same logic written three times. 2. Read every source and test file in full against that catalog. No sampling. 3. Give every finding to a second agent whose job is to prove the code is needed. Imports aren't the only callers. Check config, entry points, build scripts, dynamic loading and anything other people install or fork. 4. Merge duplicates so each line is only counted once. Don't change any code yet. Come back with the types of slop, where they are, how many lines can go, how risky each group is and any real bugs you found along the way."
+  ],
+  "authorHandle": "@theo",
+  "sourceUrl": "https://x.com/theo/status/2136193762397438207",
+  "order": 1
+}

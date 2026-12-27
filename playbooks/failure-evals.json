@@ -1,0 +1,35 @@
+{
+  "slug": "failure-evals",
+  "title": "Turn repeat failures into evals",
+  "category": "Docs & Context Diet",
+  "size": "Overnight Swarm",
+  "safety": "PR-Producing",
+  "agent": "Multi-Agent",
+  "summary": "Convert recurring mistakes in redacted session history into local checks.",
+  "why": "Every captured failure becomes a check for later tooling changes.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nReview approved retention settings and up to six months of sanitized examples. Group recurring tool and instruction failures. Use synthetic fixtures to recreate each failure in a local eval. Ask a second worker to verify the baseline. Change one rule at a time, rerun with the same model and hold out examples to catch overfitting. Never store raw logs.",
+  "origin": "X adaptation",
+  "refs": [
+    "6.2"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/theo/status/2136193754206015597",
+      "author": "@theo",
+      "date": "2026-12-24",
+      "engagement": "674 likes, 768 bookmarks"
+    },
+    {
+      "url": "https://x.com/theo/status/2136193760891724100",
+      "author": "@theo",
+      "date": "2026-12-24",
+      "engagement": "352 likes, 535 bookmarks, 175.3K views"
+    }
+  ],
+  "excerpts": [
+    "Go through my entire history across the fleet, take all the failure cases you see popping up regularly, and help me turn them into an eval we can use to improve the quality of the tooling inside of this project... confirm that they still fail the way they did in my real-world usage... start iterating on those system prompts, on the skills, on the tools, in order to take a bad score in our own eval up to be as high as possible. Make sure you actually use Claude Code directly in this eval because I want to take advantage of my subsidized tokens through my subscription."
+  ],
+  "authorHandle": "@theo",
+  "sourceUrl": "https://x.com/theo/status/2136193754206015597",
+  "order": 26
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "unserved-search",
+  "title": "Find unserved impressions",
+  "category": "Perf, CI & SEO",
+  "size": "1h Deep Audit",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Compare Search Console exports with routes and sitemap coverage.",
+  "why": "A repeatable comparison exposes gaps without commissioning new content first.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nJoin 3–12 months of impressions, clicks and position data to canonical routes and sitemap.xml. Flag missing sitemaps, high-impression zero-click queries and positions 4–15. Identify natural internal links. Return a dry-run table with query, numbers, route, suggested link and expected benefit. Separate unknowns from confirmed gaps.",
+  "origin": "Personal HQ Playbook",
+  "refs": [
+    "9.7"
+  ],
+  "posts": [],
+  "excerpts": [],
+  "order": 53
+}

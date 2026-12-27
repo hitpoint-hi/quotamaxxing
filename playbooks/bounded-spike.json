@@ -1,0 +1,33 @@
+{
+  "slug": "bounded-spike",
+  "title": "Put bounds on a long spike",
+  "category": "PoCs & Side Quests",
+  "size": "Overnight Swarm",
+  "safety": "PR-Producing",
+  "agent": "Multi-Agent",
+  "summary": "Cap test time and prove one architectural assumption per session.",
+  "why": "Time limits stop repeated test runs from consuming the entire experiment.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nSelect one architecture question and define a tiny prototype with a clear success threshold. Give each worker one ticket in a fresh session. Record wall time spent on tests. Enforce a focused-test budget with a local runner and reserve the full gate for the end. Stop after two repeated failures. Report the decision, evidence and discarded ideas.",
+  "origin": "X adaptation",
+  "refs": [
+    "5.1"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/scrothers89/status/2136861712754127337",
+      "author": "@scrothers89",
+      "date": "2026-12-26",
+      "engagement": "406 likes, 73 bookmarks, 26 reposts, 29.3K views"
+    },
+    {
+      "url": "https://x.com/scrothers89/status/2137067529814024330",
+      "author": "@scrothers89",
+      "date": null,
+      "engagement": null
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@scrothers89",
+  "sourceUrl": "https://x.com/scrothers89/status/2136861712754127337",
+  "order": 22
+}

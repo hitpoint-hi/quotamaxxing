@@ -1,0 +1,29 @@
+{
+  "slug": "ui-slop",
+  "title": "UI de-slop audit",
+  "category": "UI/UX & De-Slop",
+  "size": "1h Deep Audit",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Spot filler copy, visual noise and layout shifts across five screen sizes.",
+  "why": "Shared fixes to layout and language improve every screen that uses the same components.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nWalk the main flow at 1440, 1280, 1024, 768 and 390 px. 1. Mark redundant copy and vague actions. 2. Flag nesting, badges and decoration that hide content. 3. Identify the main action and any layout shift. 4. Check spacing, type and number alignment. 5. Exercise keyboard navigation, row targets and URL state. 6. Locate duplicate components and styles. 7. Compare three fixes for the biggest issue. 8. Give screenshot evidence, source locations and a before/after verification plan with lint, type and build checks. Apply the five-second comprehension test.",
+  "origin": "X adaptation",
+  "refs": [
+    "4.1"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/Sujay__Raj/status/2136447337807429837",
+      "author": "@Sujay__Raj",
+      "date": "2026-12-25",
+      "engagement": "1,467 likes, 4,275 bookmarks, 129 reposts, 250.9K views"
+    }
+  ],
+  "excerpts": [
+    "Can the user understand this page within five seconds? Can they immediately identify their next action? Can anything else be removed without reducing usefulness? If yes, simplify it again."
+  ],
+  "authorHandle": "@Sujay__Raj",
+  "sourceUrl": "https://x.com/Sujay__Raj/status/2136447337807429837",
+  "order": 3
+}

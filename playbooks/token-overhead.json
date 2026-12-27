@@ -1,0 +1,33 @@
+{
+  "slug": "token-overhead",
+  "title": "Measure per-turn overhead",
+  "category": "Docs & Context Diet",
+  "size": "15m Quick Win",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "See how much quota goes to idle tools, history and instructions.",
+  "why": "Cutting fixed overhead buys more useful turns at every reset.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nUse the supplied /context and /usage summaries to estimate fixed cost per turn. Separate standing instructions, tool definitions and stale history. Recommend when to clear between tasks, compact around a specific goal, rewind a dead end or disable idle MCP servers. Estimate savings and list what context would be lost.",
+  "origin": "X adaptation",
+  "refs": [
+    "6.8"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/Ryeeebreadotto/status/2137174767501210066",
+      "author": "@Ryeeebreadotto",
+      "date": "2026-12-27",
+      "engagement": "2 replies, 86 views"
+    },
+    {
+      "url": "https://x.com/at56_/status/2137122736153481528",
+      "author": "@at56_",
+      "date": "2026-12-27",
+      "engagement": "5 likes, 5 replies"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@Ryeeebreadotto",
+  "sourceUrl": "https://x.com/Ryeeebreadotto/status/2137174767501210066",
+  "order": 32
+}

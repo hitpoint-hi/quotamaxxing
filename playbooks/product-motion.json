@@ -1,0 +1,27 @@
+{
+  "slug": "product-motion",
+  "title": "Script a product walkthrough",
+  "category": "PoCs & Side Quests",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Render an original demo from code and reusable scene timings.",
+  "why": "Scripted scenes can be regenerated whenever the interface changes.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nUse the existing animation toolchain and approved assets. Storyboard a short product walkthrough with one action per shot. Parameterize content, aspect ratio and timing. Render wide and vertical previews, verify readable captions and provide the repeatable local render command.",
+  "origin": "X adaptation",
+  "refs": [
+    "5.4"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/oliviscusAI/status/2135311144739078373",
+      "author": "@oliviscusAI",
+      "date": "2026-12-22",
+      "engagement": "1,498 likes, 3,720 bookmarks, 191 reposts"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@oliviscusAI",
+  "sourceUrl": "https://x.com/oliviscusAI/status/2135311144739078373",
+  "order": 25
+}

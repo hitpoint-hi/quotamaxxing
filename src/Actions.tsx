@@ -1,0 +1,368 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Check,
+  Copy,
+  Link,
+  Plus,
+  X,
+  ArrowUpRight,
+  Heart,
+  Bookmark,
+  Eye,
+  BadgeCheck,
+  MessageCircle,
+} from "lucide-react";
+import { catalog, type Playbook } from "./catalog.ts";
+import {
+  ordered,
+  phase,
+  phases,
+  dispatch,
+  wrappers,
+  wrap,
+  type Wrapper,
+} from "./engine.ts";
+
+export async function copyText(text: string) {
+  if (navigator.clipboard) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {
+      /* Fall back on HTTP and restricted browsers. */
+    }
+  }
+  const el = document.createElement("textarea");
+  el.value = text;
+  el.className = "clipboard";
+  const focused = document.activeElement as HTMLElement | null;
+  (document.querySelector("dialog[open]") ?? document.body).append(el);
+  try {
+    el.select();
+    if (!document.execCommand("copy")) throw Error("Copy blocked");
+  } finally {
+    el.remove();
+    focused?.focus({ preventScroll: true });
+  }
+}
+export function CopyButton({
+  value,
+  label = "Copy Prompt",
+  link = false,
+}: {
+  value: string;
+  label?: string;
+  link?: boolean;
+}) {
+  const [copied, setCopied] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const timeout = useRef<number>(undefined);
+  useEffect(() => () => clearTimeout(timeout.current), []);
+  async function copy() {
+    try {
+      await copyText(value);
+      setCopied(true);
+      setBlocked(false);
+      clearTimeout(timeout.current);
+      timeout.current = window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setBlocked(true);
+    }
+  }
+  return (
+    <>
+      <button
+        className={link ? "secondary" : "primary"}
+        onClick={copy}
+        aria-live="polite"
+      >
+        {copied ? (
+          <>
+            <Check />
+            Copied
+          </>
+        ) : (
+          <>
+            {link ? <Link /> : <Copy />}
+            {label}
+          </>
+        )}
+      </button>
+      {blocked && (
+        <label className="manual">
+          Copy manually
+          <textarea
+            autoFocus
+            readOnly
+            value={value}
+            onFocus={(e) => e.target.select()}
+          />
+        </label>
+      )}
+    </>
+  );
+}
+
+export type Selection = { list: Playbook[]; toggle: (p: Playbook) => void };
+export function Add({
+  p,
+  plan,
+  compact = false,
+}: {
+  p: Playbook;
+  plan: Selection;
+  compact?: boolean;
+}) {
+  const added = plan.list.includes(p);
+  const label = added ? "Remove from Burn Plan" : "Add to Burn Plan";
+  return (
+    <button
+      onClick={() => plan.toggle(p)}
+      title={label}
+      aria-label={label + " • " + p.title}
+      aria-pressed={added}
+      className={compact ? "icon add" : "secondary"}
+    >
+      {added ? <Check /> : <Plus />}
+      {!compact && label}
+    </button>
+  );
+}
+
+export function Credit({ p, full = false }: { p: Playbook; full?: boolean }) {
+  if (p.origin === "Community")
+    return (
+      <div className="credits">
+        <a target="_blank" rel="noreferrer" href={p.sourceUrl}>
+          {p.authorHandle}
+          <ArrowUpRight />
+        </a>
+        <span>Community</span>
+      </div>
+    );
+  if (!p.posts.length)
+    return (
+      <div className="credits">
+        <BadgeCheck />
+        Personal HQ Playbook <span>· Battle-Tested</span>
+      </div>
+    );
+  const posts = full
+    ? p.posts
+    : p.posts.filter(
+        (s, i, all) =>
+          s.date && all.findIndex((t) => t.author === s.author) === i,
+      );
+  return (
+    <div className={full ? "sources" : "byline"}>
+      {posts.map((s) => {
+        const metric = s.engagement?.match(/([\d,]+) (likes|views|replies)/);
+        const bookmarks = s.engagement?.match(/([\d,]+) bookmarks/);
+        return (
+          <div key={s.url} className="credits">
+            <a target="_blank" rel="noreferrer" href={s.url}>
+              {s.author}
+              <ArrowUpRight />
+            </a>
+            {full ? (
+              <span>
+                {[s.date, s.engagement].filter(Boolean).join(" · ") ||
+                  "Related post"}
+              </span>
+            ) : (
+              <>
+                {metric ? (
+                  <span title={metric[0]} aria-label={metric[0]}>
+                    {metric[2] === "likes" ? (
+                      <Heart />
+                    ) : metric[2] === "views" ? (
+                      <Eye />
+                    ) : (
+                      <MessageCircle />
+                    )}
+                    {metric[1]}
+                  </span>
+                ) : (
+                  <span>{s.engagement}</span>
+                )}
+                {bookmarks && posts.length === 1 && (
+                  <span title={bookmarks[0]} aria-label={bookmarks[0]}>
+                    <Bookmark />
+                    {bookmarks[1]}
+                  </span>
+                )}
+                {s.engagement?.includes("across pair") && (
+                  <span>across pair</span>
+                )}
+              </>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Drawer({
+  title,
+  close,
+  children,
+}: {
+  title: string;
+  close: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const trigger = document.activeElement as HTMLElement | null;
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      trigger?.focus({ preventScroll: true });
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="dialog-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) close();
+      }}
+    >
+      <div className="sheet">
+        <header>
+          <h2 id="dialog-title">{title}</h2>
+          <button aria-label="Close" className="icon" onClick={close}>
+            <X />
+          </button>
+        </header>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+export function Detail({ p, plan }: { p: Playbook; plan: Selection }) {
+  const [target, setTarget] = useState<Wrapper>(wrappers[0]);
+  const value = wrap(p, target);
+  return (
+    <>
+      <div className="drawer-body">
+        <p>
+          {p.category} · {p.size} · {p.safety} · {p.agent}
+        </p>
+        <label className="target">
+          Target wrapper
+          <select
+            value={target}
+            onChange={(e) => setTarget(e.target.value as Wrapper)}
+          >
+            {wrappers.map((w) => (
+              <option key={w}>{w}</option>
+            ))}
+          </select>
+        </label>
+        {target === wrappers[1] && (
+          <p>
+            Set read-only permissions in Claude Code before pasting. A prompt
+            alone cannot enforce them.
+          </p>
+        )}
+        <pre tabIndex={0}>{value}</pre>
+        {p.why && (
+          <>
+            <h3>Why it compounds at 1x</h3>
+            <p>{p.why}</p>
+          </>
+        )}
+        <h3>{p.origin === "X adaptation" ? "Adapted from X" : "Source"}</h3>
+        <Credit p={p} full />
+        {p.excerpts.length > 0 && (
+          <details>
+            <summary>Verbatim source excerpts</summary>
+            {p.excerpts.map((excerpt) => (
+              <blockquote key={excerpt}>{excerpt}</blockquote>
+            ))}
+          </details>
+        )}
+        <div className="actions">
+          <Add p={p} plan={plan} />
+          <CopyButton label="Copy permalink" link value={location.href} />
+        </div>
+      </div>
+      <div className="sticky">
+        <CopyButton key={target} value={value} />
+      </div>
+    </>
+  );
+}
+
+export function Plan({ plan, close }: { plan: Selection; close: () => void }) {
+  const rows = ordered(plan.list);
+  if (!rows.length)
+    return (
+      <div className="drawer-body">
+        <p>
+          Use the + on any playbook to add it here. Your selections become one
+          ordered prompt.
+        </p>
+        <button className="primary" onClick={close}>
+          Browse playbooks
+        </button>
+      </div>
+    );
+  const prompt = dispatch(rows);
+  return (
+    <>
+      <div className="drawer-body">
+        {rows.map((p, i) => (
+          <div key={p.id}>
+            {(i === 0 || phase(rows[i - 1]) !== phase(p)) && (
+              <h3>{phases[phase(p)]}</h3>
+            )}
+            <div className="row">
+              <span>
+                {i + 1}. {p.title}
+              </span>
+              <button
+                className="icon"
+                aria-label={"Remove " + p.title}
+                onClick={() => plan.toggle(p)}
+              >
+                <X />
+              </button>
+            </div>
+          </div>
+        ))}
+        <h3>Meta-Dispatcher Prompt</h3>
+        <pre tabIndex={0}>{prompt}</pre>
+        <p>
+          Inspired by{" "}
+          {["reset-dispatch", "repo-sweep"].map((id, i) => (
+            <SourceLink key={id} id={id} prefix={i ? " and " : ""} />
+          ))}
+          .
+        </p>
+      </div>
+      <div className="sticky">
+        <CopyButton key={prompt} value={prompt} label="Copy Burn Plan" />
+      </div>
+    </>
+  );
+}
+function SourceLink({ id, prefix }: { id: string; prefix: string }) {
+  const post = catalog.find((p) => p.id === id)!.posts[0];
+  return (
+    <>
+      {prefix}
+      <a href={post.url} target="_blank" rel="noreferrer">
+        {post.author}
+      </a>
+    </>
+  );
+}

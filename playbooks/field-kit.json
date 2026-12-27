@@ -1,0 +1,27 @@
+{
+  "slug": "field-kit",
+  "title": "Build a local agent field kit",
+  "category": "Docs & Context Diet",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Collect proven verification, context and maintenance routines in one place.",
+  "why": "A shared entry point replaces repeated setup and duplicated instructions.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nInventory existing local instructions. Draft a small index for end-to-end verification, context pruning, principles, metric targets, PR checks and a repo map. Include weekly dry runs for stale flags, flaky tests, performance and doc drift. Test one routine from scratch. Do not fetch third-party skills or schedule work.",
+  "origin": "X adaptation",
+  "refs": [
+    "6.5"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/undefinedKi/status/2136119220970627446",
+      "author": "@undefinedKi",
+      "date": "2026-12-24",
+      "engagement": "62 likes, 74 bookmarks, 4 reposts, 3,530 views"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@undefinedKi",
+  "sourceUrl": "https://x.com/undefinedKi/status/2136119220970627446",
+  "order": 29
+}

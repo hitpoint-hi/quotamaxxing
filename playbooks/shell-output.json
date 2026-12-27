@@ -1,0 +1,27 @@
+{
+  "slug": "shell-output",
+  "title": "Compress noisy shell output",
+  "category": "Perf, CI & SEO",
+  "size": "15m Quick Win",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Estimate how many tokens a shorter build log could save without losing errors.",
+  "why": "Shorter logs leave more room for diagnosis on every build.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nUse sanitized build logs to model a lean-ctx style summary. Preserve the first error, file locations, exit status, warnings and a path back to raw output. Compare estimated tokens and whether a reviewer can diagnose the same failures from each version. Return sample rules and cases where compression should be skipped.",
+  "origin": "X adaptation",
+  "refs": [
+    "7.9"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/itsharmanjot/status/2135972269805744624",
+      "author": "@itsharmanjot",
+      "date": "2026-12-24",
+      "engagement": "451 likes, 893 bookmarks, 42 reposts, 52.1K views"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@itsharmanjot",
+  "sourceUrl": "https://x.com/itsharmanjot/status/2135972269805744624",
+  "order": 40
+}

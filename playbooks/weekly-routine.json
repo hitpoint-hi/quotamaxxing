@@ -1,0 +1,36 @@
+{
+  "slug": "weekly-routine",
+  "title": "Design a weekly maintenance run",
+  "category": "Overnight & Meta",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Give recurring maintenance a target, a time limit and a stop condition.",
+  "why": "A fixed metric tells future runs when they can stop.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nChoose one goal such as p90 CI time under five minutes or a common interaction below 500 ms. Measure the baseline and draft a weekly local routine with a time cap, a single candidate change, tests and a no-change exit. Demonstrate one dry run. Leave scheduling disabled for review.",
+  "origin": "X adaptation",
+  "refs": [
+    "8.1"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/bcherny/status/2135821792099041602",
+      "author": "@bcherny",
+      "date": "2026-12-23",
+      "engagement": "3,352 likes, 3,318 bookmarks, 709.0K views"
+    },
+    {
+      "url": "https://x.com/bcherny/status/2135821801209184764",
+      "author": "@bcherny",
+      "date": "2026-12-23",
+      "engagement": "1,559 likes, 1,000 bookmarks, 476.0K views"
+    }
+  ],
+  "excerpts": [
+    "- 'optimize 90th percentile ci time to be <5 mins, and keep tuning it weekly'",
+    "- 'make it so when I click the blue button the page loads in <500ms. keep iterating and testing till you hit that'"
+  ],
+  "authorHandle": "@bcherny",
+  "sourceUrl": "https://x.com/bcherny/status/2135821792099041602",
+  "order": 42
+}

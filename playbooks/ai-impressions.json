@@ -1,0 +1,27 @@
+{
+  "slug": "ai-impressions",
+  "title": "Find missed search clicks",
+  "category": "Perf, CI & SEO",
+  "size": "1h Deep Audit",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Match high-impression pages with unanswered buyer questions.",
+  "why": "One clear answer can serve future visitors without ongoing campaign spend.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nJoin approved Search Console and Analytics exports by canonical URL. Compare two 28-day periods. List pages with more than 500 AI impressions and zero clicks, plus pages with strong conversion and low exposure. Read the matching routes and draft specific answers, comparisons and technical fixes. Flag missing data.",
+  "origin": "X adaptation",
+  "refs": [
+    "7.6"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/spreadjam/status/2136246737492648306",
+      "author": "@spreadjam",
+      "date": "2026-12-24",
+      "engagement": "1,115 likes, 3,188 bookmarks, 58 reposts, 195.4K views"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@spreadjam",
+  "sourceUrl": "https://x.com/spreadjam/status/2136246737492648306",
+  "order": 37
+}

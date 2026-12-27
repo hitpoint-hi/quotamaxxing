@@ -1,0 +1,29 @@
+{
+  "slug": "workflow-review",
+  "title": "Review your Claude Code habits",
+  "category": "Docs & Context Diet",
+  "size": "15m Quick Win",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Compare recent sessions with a workflow you want to adopt.",
+  "why": "A small habit change saves time every time the task repeats.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nRead the supplied Boris Cherny workflow thread and a small sample of approved, redacted Claude Code transcripts. Compare how tasks begin, how evidence is gathered and how completion is checked. Pick three repeated friction points and give a specific change and measurement for each. Do not infer activity outside the sample.",
+  "origin": "X adaptation",
+  "refs": [
+    "6.3"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/daniel_mac8/status/2135834949953434081",
+      "author": "@daniel_mac8",
+      "date": "2026-12-23",
+      "engagement": "4,194 likes, 11,957 bookmarks, 220 reposts, 790.3K views"
+    }
+  ],
+  "excerpts": [
+    "Read this entire thread from Boris Cherny. Based on my Claude Code history, give me actionable insights to make me 100x more productive with Claude Code."
+  ],
+  "authorHandle": "@daniel_mac8",
+  "sourceUrl": "https://x.com/daniel_mac8/status/2135834949953434081",
+  "order": 27
+}

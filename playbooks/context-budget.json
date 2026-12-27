@@ -1,0 +1,18 @@
+{
+  "slug": "context-budget",
+  "title": "Set an instruction budget",
+  "category": "Docs & Context Diet",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Prune stale AGENTS.md and CLAUDE.md rules and protect the remaining behavior.",
+  "why": "Every agent starts with fewer tokens while the evals protect important rules.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nCount bytes and lines in root instructions. Check document links and compare operational assumptions to the code. Propose explicit budgets. Turn critical instructions into behavior evals using the local harness. Remove stale rules and move rare details behind working links. Compare sizes and run all evals before and after. Reject any regression.",
+  "origin": "Personal HQ Playbook",
+  "refs": [
+    "9.8"
+  ],
+  "posts": [],
+  "excerpts": [],
+  "order": 54
+}

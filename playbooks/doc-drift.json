@@ -1,0 +1,29 @@
+{
+  "slug": "doc-drift",
+  "title": "Repair documentation drift",
+  "category": "Docs & Context Diet",
+  "size": "Overnight Swarm",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Check documentation against working code and rerun the examples.",
+  "why": "Working examples stop people and agents from following stale instructions.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nRead each project document against the current code. Check command examples, flags, URLs and performance promises. Correct outdated lines with source evidence. Measure any stated page-load target under repeatable conditions. Keep existing checks green and report unsupported promises separately.",
+  "origin": "X adaptation",
+  "refs": [
+    "6.7"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/viviancromwell/status/2136634784550093103",
+      "author": "@viviancromwell",
+      "date": "2026-12-26",
+      "engagement": "447 likes, 947 bookmarks, 12 reposts, 88.2K views"
+    }
+  ],
+  "excerpts": [
+    "1) Keep every check green, and tell me only when a person is needed. 2) Make every page on the site load in under one second, and keep it there. 3) Read every doc in the repo and fix each line that no longer matches the code."
+  ],
+  "authorHandle": "@viviancromwell",
+  "sourceUrl": "https://x.com/viviancromwell/status/2136634784550093103",
+  "order": 31
+}

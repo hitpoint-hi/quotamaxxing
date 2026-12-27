@@ -1,0 +1,29 @@
+{
+  "slug": "deferred-work",
+  "title": "Clear three deferred jobs",
+  "category": "Code Cleanup & Slop",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Multi-Agent",
+  "summary": "Offload file searches and reserve deeper reasoning for work you keep putting off.",
+  "why": "Cheap readers free up the strongest model for decisions that require it.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nUse a lightweight reader for file searches. Pick the three biggest deferred jobs among dead code, slow CI and untested modules. Estimate scope and specify proof for each. Wait for approval. Then address them one at a time, testing after each change and stopping on regressions.",
+  "origin": "X adaptation",
+  "refs": [
+    "1.4"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/Grirku/status/2136871778936865116",
+      "author": "@Grirku",
+      "date": "2026-12-26",
+      "engagement": "8 likes, 3 bookmarks, 733 views"
+    }
+  ],
+  "excerpts": [
+    "I have extra usage until Jan 3. Find the 3 biggest jobs in this repo that I keep putting off: dead code, slow CI, untested modules, or anything else you spot. For each one, tell me the size of the job and how you'll prove it worked. Send file searches and reading to a haiku subagent. Wait for my OK, then do them one at a time, running the tests after each."
+  ],
+  "authorHandle": "@Grirku",
+  "sourceUrl": "https://x.com/Grirku/status/2136871778936865116",
+  "order": 9
+}

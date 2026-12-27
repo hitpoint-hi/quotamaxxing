@@ -1,0 +1,29 @@
+{
+  "slug": "database-trips",
+  "title": "Challenge every database trip",
+  "category": "Perf, CI & SEO",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Multi-Agent",
+  "summary": "Have a skeptic test the case for cheaper queries and smaller payloads.",
+  "why": "Fewer redundant reads reduce ongoing latency and infrastructure costs.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nMeasure query counts, payload sizes, repeated jobs and log volume for a common request. Have a skeptic try to disprove each proposed saving, especially where freshness matters. Implement only a proven low-risk change with parity tests. Defer migrations, billing, auth and deletions. Stop after two empty rounds.",
+  "origin": "X adaptation",
+  "refs": [
+    "7.3"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/theo/status/2136193763924226372",
+      "author": "@theo",
+      "date": "2026-12-24",
+      "engagement": "287 likes, 465 bookmarks, 6 reposts, 137.4K views"
+    }
+  ],
+  "excerpts": [
+    "how else can we trim database trips?"
+  ],
+  "authorHandle": "@theo",
+  "sourceUrl": "https://x.com/theo/status/2136193763924226372",
+  "order": 35
+}

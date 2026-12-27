@@ -1,0 +1,33 @@
+{
+  "slug": "policy-gate",
+  "title": "Make security policy a PR gate",
+  "category": "Hardening & Security",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Turn approved review requirements into a repeatable CI checklist.",
+  "why": "Routine policy checks preserve prior review decisions across releases.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nUse the team's approved security policy to document ownership of row-level access rules, server-only credentials and login rate limits. Wire existing approved policy checks into PR validation with minimal permissions. Use synthetic fixtures to test pass and fail behavior. Summarize coverage and human review requirements without copying secrets.",
+  "origin": "X adaptation",
+  "refs": [
+    "2.1"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/leopardracer/status/2136600926341202055",
+      "author": "@leopardracer",
+      "date": "2026-12-25",
+      "engagement": "562 likes, 1,439 bookmarks, 52 reposts, 145.2K views"
+    },
+    {
+      "url": "https://x.com/leopardracer/status/2136601078221402117",
+      "author": "@leopardracer",
+      "date": null,
+      "engagement": null
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@leopardracer",
+  "sourceUrl": "https://x.com/leopardracer/status/2136600926341202055",
+  "order": 11
+}

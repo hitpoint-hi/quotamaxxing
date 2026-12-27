@@ -1,0 +1,27 @@
+{
+  "slug": "evidence-scope",
+  "title": "Scope a review to one policy",
+  "category": "Hardening & Security",
+  "size": "15m Quick Win",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Match existing access-control reports to the full policy and its exclusions.",
+  "why": "A clear scope keeps later reviewers from repeating out-of-scope work.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nRead the entire supplied policy. Limit this pass to one application and its existing access-control reports. Group documented cases by policy requirement. Cite the relevant clause and existing evidence for each. Mark exclusions, missing evidence and questions for the owner. Do not probe systems or run tools against them.",
+  "origin": "X adaptation",
+  "refs": [
+    "2.2"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/CyberSecLad/status/2135744739488256031",
+      "author": "@CyberSecLad",
+      "date": "2026-12-23",
+      "engagement": "132 likes, 164 bookmarks, 11 reposts, 6,841 views"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@CyberSecLad",
+  "sourceUrl": "https://x.com/CyberSecLad/status/2135744739488256031",
+  "order": 12
+}

@@ -1,0 +1,27 @@
+{
+  "slug": "specialists",
+  "title": "Split seven specialist roles",
+  "category": "Tests & Regressions",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Multi-Agent",
+  "summary": "Give testing, accessibility, docs and UI work their own narrow briefs.",
+  "why": "Narrow briefs keep each worker from loading unrelated instructions.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nDraft .claude/agents definitions for accessibility, refactoring, end-to-end cases, feature docs, Playwright, contrast and theme changes. Specify inputs, allowed files, exclusions, evidence and handoff for each. Run one dry routing example per role. Resolve overlaps before allowing any concurrent edits.",
+  "origin": "X adaptation",
+  "refs": [
+    "3.5"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/webdevcody/status/2136152568623456622",
+      "author": "@webdevcody",
+      "date": "2026-12-24",
+      "engagement": "52 likes, 57 bookmarks, 4 reposts, 3,376 views"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@webdevcody",
+  "sourceUrl": "https://x.com/webdevcody/status/2136152568623456622",
+  "order": 19
+}

@@ -1,0 +1,27 @@
+{
+  "slug": "profile-build",
+  "title": "Profile the static build",
+  "category": "Perf, CI & SEO",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Multi-Agent",
+  "summary": "Use flame graphs to remove duplicate work and compare every output byte.",
+  "why": "Removing repeated work saves time on every generated page.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nProfile one page and a full build on fixed input. Give up to five workers distinct hot paths to inspect, including repeated validation. Change one bottleneck at a time. Compare output files byte for byte, explain any nondeterminism and report page, preflight and full-build times before and after.",
+  "origin": "X adaptation",
+  "refs": [
+    "7.5"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/chartiess/status/2137166276350923123",
+      "author": "@chartiess",
+      "date": "2026-12-27",
+      "engagement": "11 views (Concrete live-run metrics)"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@chartiess",
+  "sourceUrl": "https://x.com/chartiess/status/2137166276350923123",
+  "order": 36
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "ux-laws",
+  "title": "Apply nine laws of UX",
+  "category": "UI/UX & De-Slop",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Polish primary flows and verify the changes on desktop and a 375px phone.",
+  "why": "The same interaction rules make future screens easier to build and use.",
+  "prompt": "Start with a baseline. Work on a separate local branch and leave a tested diff with a draft PR description and rollback steps. Ask before pushing, publishing, merging or deploying.\n\nWalk each primary flow. Check familiar controls, choice count, touch targets, visual priority, response time, steps with over four inputs, visible progress, visual simplicity and the final success state. Trim redundant copy. Fix the most costly friction. Compare browser captures before and after on desktop and 375px mobile. Verify keyboard navigation before preparing a draft.",
+  "origin": "Personal HQ Playbook",
+  "refs": [
+    "9.1"
+  ],
+  "posts": [],
+  "excerpts": [],
+  "order": 47
+}

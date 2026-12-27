@@ -1,0 +1,34 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { validateEntry, type Entry } from "../src/schema.ts";
+
+export function loadEntries() {
+  const slugs = new Set<string>();
+  const entries: Entry[] = [];
+  const errors: string[] = [];
+  for (const file of readdirSync("playbooks", { withFileTypes: true })) {
+    const name = file.name;
+    if (!file.isFile() || !name.endsWith(".json")) {
+      errors.push(name + " is not a regular playbook JSON file.");
+      continue;
+    }
+    try {
+      const entry = JSON.parse(readFileSync("playbooks/" + name, "utf8"));
+      const issues = validateEntry(entry, name, slugs);
+      if (Object.keys(issues).length) {
+        for (const [key, message] of Object.entries(issues))
+          errors.push(name + " (" + key + "): " + message);
+      } else entries.push(entry);
+      if (typeof entry?.slug === "string") slugs.add(entry.slug);
+    } catch (e) {
+      errors.push(name + ": " + String(e));
+    }
+  }
+  if (errors.length) throw Error(errors.join("\n"));
+  if (!entries.length) throw Error("Empty playbook catalog.");
+  const rank = (p: Entry) => (p.origin === "Community" ? Infinity : p.order);
+  return entries.sort(
+    (a, b) => rank(a) - rank(b) || a.slug.localeCompare(b.slug, "en"),
+  );
+}
+if (import.meta.main)
+  console.log("Validated", loadEntries().length, "playbooks.");

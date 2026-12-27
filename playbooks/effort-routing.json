@@ -1,0 +1,27 @@
+{
+  "slug": "effort-routing",
+  "title": "Route work by reasoning effort",
+  "category": "Perf, CI & SEO",
+  "size": "15m Quick Win",
+  "safety": "Read-Only Audit",
+  "agent": "Multi-Agent",
+  "summary": "Match routine lookups, implementation and review to measured model costs.",
+  "why": "Routine work stops consuming the budget reserved for difficult decisions.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nUse approved task samples to separate high-volume lookups, everyday fixes and hard migrations. Compare available worker roles and reasoning budgets. Recommend a routing table with acceptance tests. For poor results, try a clearer prompt and eval first, then more effort, then a different model. Label estimates.",
+  "origin": "X adaptation",
+  "refs": [
+    "7.10"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/Voxyz_ai/status/2135135724680642627",
+      "author": "@Voxyz_ai",
+      "date": "2026-12-21",
+      "engagement": "350 likes, 554 bookmarks, 16 reposts, 45.6K views"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@Voxyz_ai",
+  "sourceUrl": "https://x.com/Voxyz_ai/status/2135135724680642627",
+  "order": 41
+}

@@ -1,0 +1,266 @@
+import { HANDOFF } from "../src/config.ts";
+import { catalog } from "../src/catalog.ts";
+import assert from "node:assert/strict";
+import { chromium } from "playwright-core";
+import { AxeBuilder } from "@axe-core/playwright";
+
+const origin = process.env.ORIGIN || "http://127.0.0.1:5191";
+const browser = await chromium.launch();
+try {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const errors = [];
+  async function checkA11y(label) {
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    for (const v of violations)
+      console.log(
+        v.id,
+        v.nodes.length,
+        v.nodes
+          .slice(0, 2)
+          .map((n) => [n.html.slice(0, 100), n.failureSummary]),
+      );
+    if (violations.length) errors.push("axe " + label);
+  }
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (e) => {
+    if (e.type() === "error") errors.push(e.text());
+  });
+  page.on("request", (req) => {
+    if (!req.url().startsWith(origin)) errors.push(req.url());
+  });
+  for (const [width, height, colorScheme, name] of [
+    [1440, 900, "light", "light"],
+    [1440, 900, "dark", "dark"],
+    [375, 812, "light", "mobile"],
+    [390, 844, "dark", "mobile-dark"],
+    [900, 560, "light"],
+    [1024, 768, "dark"],
+    [320, 640, "light"],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ colorScheme });
+    await page.goto(origin);
+    await page.waitForSelector("article");
+    await page.waitForSelector('[data-theme="' + colorScheme + '"]');
+    assert.equal(await page.locator("article").count(), catalog.length);
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      width,
+    );
+    if (name) await page.screenshot({ path: "screenshots/" + name + ".png" });
+    console.log(width, colorScheme, "OK");
+    if (width === 1440 || width === 375) {
+      await checkA11y(name);
+    }
+  }
+  page.setDefaultTimeout(4500);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(origin);
+  await page.waitForSelector("article");
+  await page.keyboard.press("Tab");
+  assert.equal(
+    await page.evaluate(() => document.activeElement.className),
+    "skip",
+  );
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  assert.ok(
+    await page.evaluate(
+      () =>
+        document.activeElement.matches("summary:focus-visible") &&
+        getComputedStyle(document.activeElement).outlineStyle === "solid",
+    ),
+  );
+  await page.keyboard.press("Enter");
+  assert.equal(await page.locator(".notice details[open]").count(), 1);
+  await page.getByRole("button", { name: "Dismiss safety notice" }).click();
+  await page.keyboard.press("/");
+  const input = page.getByRole("searchbox");
+  assert.ok(await input.evaluate((el) => el === document.activeElement));
+  await page.getByRole("button", { name: "Hand to an agent" }).click();
+  await input.focus();
+  await page.keyboard.press("Control+v");
+  assert.equal(await input.inputValue(), HANDOFF);
+  await input.fill("@theo");
+  await page
+    .getByLabel("Category", { exact: true })
+    .selectOption({ label: "Code Cleanup & Slop" });
+  await page
+    .getByLabel("Agent Mode", { exact: true })
+    .selectOption({ label: "Multi-Agent" });
+  await page
+    .getByLabel("Burn Size", { exact: true })
+    .selectOption({ label: "1h Deep Audit" });
+  await page
+    .getByLabel("Safety Mode", { exact: true })
+    .selectOption({ label: "Read-Only Audit" });
+  await page.reload();
+  await page.waitForSelector("article");
+  assert.equal(await page.locator("article").count(), 2);
+  const first = page.locator("article").first();
+  await first.getByText("Copy Prompt").click();
+  await first.getByText("Copied").waitFor();
+  await input.focus();
+  await input.selectText();
+  await page.keyboard.press("Control+v");
+  assert.match(await input.inputValue(), /^Read only.*Read every source/);
+  await input.fill("@theo");
+  await first.getByText("View Full").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.waitFor();
+  assert.ok(page.url().endsWith("#slop-audit"));
+  await dialog
+    .getByRole("combobox")
+    .selectOption({ label: "Claude Code (Read-Only Safe)" });
+  assert.ok(
+    (await dialog.locator("pre").innerText()).startsWith("Claude Code"),
+  );
+  await dialog.getByText("Copy permalink").click();
+  await dialog.getByText("Copied").waitFor();
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(
+    await page.evaluate(() => document.activeElement.textContent),
+    "View Full",
+  );
+  await page.goForward();
+  await dialog.waitFor();
+  await page.reload();
+  await dialog.waitFor();
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await page.getByText("Clear filters").click();
+  for (const idx of [1, 0, 3])
+    await page.locator("article .add").nth(idx).click();
+  await page.locator(".theme").click();
+  await page.reload();
+  await page.waitForSelector('[data-theme="dark"]');
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.locator(".plan").click();
+  await dialog.waitFor();
+  assert.deepEqual(await dialog.locator(".row span").allInnerTexts(), [
+    "1. Find agent bottlenecks",
+    "2. Two-agent slop audit",
+    "3. Turn past bugs into CI checks",
+  ]);
+  assert.equal(await dialog.evaluate((el) => el.scrollWidth), 375);
+  await checkA11y("burn plan");
+  await dialog.getByText("Copy Burn Plan").click();
+  await dialog.getByText("Copied").waitFor();
+  await dialog
+    .getByRole("button", { name: /Remove/ })
+    .first()
+    .click();
+  assert.equal(await dialog.locator(".row").count(), 2);
+  await page.keyboard.press("Escape");
+  await first.getByText("View Full").click();
+  await dialog.waitFor();
+  assert.equal(await dialog.evaluate((el) => el.scrollWidth), 375);
+  await checkA11y("prompt sheet");
+  await dialog.locator(".primary").click();
+  await dialog.getByText("Copied").waitFor();
+  for (const path of ["/privacy", "/terms"]) {
+    await page.goto(origin + path);
+    await page.waitForSelector("h1");
+    await checkA11y(path);
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      375,
+    );
+  }
+  await page.goto(origin);
+  await page.locator("header").getByText("Submit").click();
+  assert.equal(page.url(), origin + "/submit");
+  await page.evaluate(() => localStorage.clear());
+  for (const [width, height, colorScheme, name] of [
+    [1440, 940, "light", "submit-light"],
+    [1440, 940, "dark", "submit-dark"],
+    [375, 812, "light", "submit-mobile"],
+    [320, 640, "dark"],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ colorScheme });
+    await page.goto(origin + "/submit");
+    await page.waitForSelector('[data-theme="' + colorScheme + '"]');
+    assert.equal(await page.locator(".exports a[href]").count(), 0);
+    assert.equal(
+      await page.locator(".exports button[type=button]:disabled").count(),
+      3,
+    );
+    if (width === 1440) await checkA11y("empty form " + name);
+    await page.locator("#title").fill("Check local documentation links");
+    assert.equal(
+      await page.locator("#slug").inputValue(),
+      "check-local-documentation-links",
+    );
+    await page.locator("#slug").fill("slop-audit");
+    await page.locator("#slug-error").waitFor();
+    await page.locator("#slug").fill("check-doc-links");
+    await page.locator("#category").selectOption("Docs & Context Diet");
+    await page
+      .locator("#summary")
+      .fill(
+        "Catch broken links in the README before they trip up a new contributor.",
+      );
+    await page
+      .locator("#prompt")
+      .fill(
+        "Read the README and follow each relative link to a tracked file. List missing targets with line numbers. Suggest a replacement only if you can verify the new path. Leave all files unchanged.",
+      );
+    await page.locator("#authorHandle").fill("@example");
+    await page.locator("#sourceUrl").fill("http://example.org/docs");
+    assert.equal(await page.locator(".exports a[href]").count(), 0);
+    await page.locator("#sourceUrl").fill("https://example.org/docs");
+    await page.getByText("Ready to submit").waitFor();
+    assert.equal(
+      await page.locator(".preview article h2").innerText(),
+      "Check local documentation links",
+    );
+    const url = new URL(
+      await page.locator(".exports a").first().getAttribute("href"),
+    );
+    assert.equal(
+      url.searchParams.get("filename"),
+      "playbooks/check-doc-links.json",
+    );
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      width,
+    );
+    await page.evaluate(() => {
+      document.activeElement.blur();
+      window.scrollTo(0, 0);
+    });
+    if (name)
+      await page.screenshot({
+        path: "screenshots/" + name + ".png",
+        fullPage: true,
+      });
+    await checkA11y(name);
+    await page.locator(".exports button").click();
+    await page.locator("#prompt").focus();
+    await page.locator("#prompt").selectText();
+    await page.keyboard.press("Control+v");
+    assert.equal(
+      await page.locator("#prompt").inputValue(),
+      url.searchParams.get("value"),
+    );
+    await page.locator("#prompt").fill("Long draft ".repeat(500));
+    await page.getByText("Copy JSON & open blank file").waitFor();
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      width,
+    );
+    console.log("Submission", width, colorScheme, "OK");
+  }
+  assert.deepEqual(await context.cookies(), []);
+  console.log(
+    "Keyboard, clipboard, filters, history, mobile drawers, plan, theme, privacy and terms OK",
+  );
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}

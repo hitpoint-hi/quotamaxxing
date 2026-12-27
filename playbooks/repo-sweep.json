@@ -1,0 +1,27 @@
+{
+  "slug": "repo-sweep",
+  "title": "Plan a multi-repo sweep",
+  "category": "Overnight & Meta",
+  "size": "Overnight Swarm",
+  "safety": "Read-Only Audit",
+  "agent": "Multi-Agent",
+  "summary": "Rank ten kinds of maintenance across the repositories you specify.",
+  "why": "A ranked queue lets short quota windows tackle the highest-value jobs first.",
+  "prompt": "Read only. Return your findings here. Do not change files, settings or external systems.\n\nInventory only the repositories named in the brief. Assign readers to compute, context, tool habits, CI, runtime, cost, existing policy checks, code and copy cleanup, flaky tests and backlog. Start with compute. Require evidence, a skeptic for proposed cuts, and an owner per item. Return a dependency-ordered plan with time caps and deferred work.",
+  "origin": "X adaptation",
+  "refs": [
+    "8.2"
+  ],
+  "posts": [
+    {
+      "url": "https://x.com/MartinTale/status/2136258813904769362",
+      "author": "@MartinTale",
+      "date": "2026-12-25",
+      "engagement": "15 likes, 5 bookmarks, 1,066 views"
+    }
+  ],
+  "excerpts": [],
+  "authorHandle": "@MartinTale",
+  "sourceUrl": "https://x.com/MartinTale/status/2136258813904769362",
+  "order": 43
+}
