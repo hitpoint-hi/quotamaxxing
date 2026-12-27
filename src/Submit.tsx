@@ -8,7 +8,13 @@ import {
 } from "lucide-react";
 import { catalog } from "./catalog.ts";
 import { dimensions, toPlaybook, type Submission } from "./schema.ts";
-import { copyForPaste, prepareSubmission, slugify } from "./submission.ts";
+import { REPO_URL } from "./config.ts";
+import {
+  copyForPaste,
+  normalizeHandle,
+  prepareSubmission,
+  slugify,
+} from "./submission.ts";
 import { Card } from "./Card.tsx";
 import { CopyButton, copyText } from "./Actions.tsx";
 
@@ -19,6 +25,10 @@ const options = {
   safety: "Safety mode",
   agent: "Agent mode",
 };
+const fields = [
+  "title", "slug", ...Object.keys(options), "summary", "prompt",
+  "authorHandle", "sourceUrl",
+];
 const initial: Submission = {
   origin: "Community",
   title: "",
@@ -37,9 +47,11 @@ function ExportLink({
   href,
   className,
   onClick,
+  onBlocked,
   children,
 }: {
   href?: string;
+  onBlocked: () => void;
   className: string;
   onClick?: React.MouseEventHandler<HTMLAnchorElement>;
   children: ReactNode;
@@ -55,7 +67,12 @@ function ExportLink({
       {children}
     </a>
   ) : (
-    <button type="button" className={className} disabled>
+    <button
+      type="button"
+      className={className}
+      aria-disabled="true"
+      onClick={onBlocked}
+    >
       {children}
     </button>
   );
@@ -65,12 +82,26 @@ export function Submit() {
   const [draft, setDraft] = useState(initial);
   const [manualSlug, setManualSlug] = useState(false);
   const [touched, setTouched] = useState(new Set<string>());
+  const [blocked, setBlocked] = useState(false);
   const [pasteResult, setPasteResult] = useState<{
     href: string;
     copied: boolean;
   }>();
-  const { errors, output } = prepareSubmission(draft, taken);
+  // Export clicks can leave the handle focused, so validate without relying on blur.
+  const effectiveDraft = { ...draft, authorHandle: normalizeHandle(draft.authorHandle) };
+  const { errors, output } = prepareSubmission(effectiveDraft, taken);
   const count = Object.keys(errors).length;
+  function showErrors() {
+    setTouched(new Set(fields));
+    setBlocked(true);
+    const first = fields.find((key) => errors[key]);
+    if (!first) return;
+    requestAnimationFrame(() => {
+      const field = document.getElementById(first);
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
   function showError(key: keyof Submission) {
     return !!errors[key] && (touched.has(key) || !!draft[key]);
   }
@@ -82,13 +113,19 @@ export function Submit() {
       required: true,
       "aria-invalid": invalid,
       "aria-describedby": invalid ? key + "-error" : undefined,
-      onBlur: () => setTouched((prev) => new Set(prev).add(key)),
+      onBlur: () => {
+        setTouched((prev) => new Set(prev).add(key));
+        if (key === "authorHandle" && effectiveDraft.authorHandle !== draft.authorHandle) {
+          setDraft(effectiveDraft);
+        }
+      },
       onChange: (
         e: React.ChangeEvent<
           HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
         >,
       ) => {
         const value = e.target.value;
+        setBlocked(false);
         setPasteResult(undefined);
         if (key === "slug") setManualSlug(!!value);
         setDraft({
@@ -187,7 +224,7 @@ export function Submit() {
         </form>
         <aside className="preview">
           <h2>Live card preview</h2>
-          <Card p={toPlaybook(draft)} />
+          <Card p={toPlaybook(effectiveDraft)} />
           <div className="feedback" role="status">
             {output ? (
               <>
@@ -218,6 +255,7 @@ export function Submit() {
           )}
           <div className="exports">
             <ExportLink
+              onBlocked={showErrors}
               href={output?.pr}
               className="primary"
               onClick={output?.pastePR ? paste : undefined}
@@ -229,6 +267,7 @@ export function Submit() {
               <ExternalLink />
             </ExportLink>
             <ExportLink
+              onBlocked={showErrors}
               href={output?.issue}
               className="secondary"
               onClick={output?.pasteIssue ? paste : undefined}
@@ -246,12 +285,18 @@ export function Submit() {
                 label={"Copy " + output.path}
               />
             ) : (
-              <button type="button" disabled>
+              <button type="button" aria-disabled="true" onClick={showErrors}>
                 <Copy />
                 Copy JSON
               </button>
             )}
           </div>
+          {blocked && !output && (
+            <p role="alert">
+              Complete the {count === 1 ? "highlighted field" : count + " highlighted fields"}{" "}
+              above to submit on GitHub or copy JSON.
+            </p>
+          )}
           {pasteResult && (
             <p role={pasteResult.copied ? "status" : "alert"}>
               {pasteResult.copied
@@ -265,6 +310,21 @@ export function Submit() {
           )}
           <p>
             GitHub opens a draft for you to review. Nothing is published here.
+          </p>
+          <p>
+            Prefer to draft directly on GitHub? Open a{" "}
+            <a
+              href={REPO_URL + "/new/main?filename=playbooks/your-slug.json"}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              blank file
+            </a>{" "}
+            or a{" "}
+            <a href={REPO_URL + "/issues/new"} target="_blank" rel="noopener noreferrer">
+              GitHub issue
+            </a>
+            .
           </p>
         </aside>
       </div>

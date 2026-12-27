@@ -1071,6 +1071,9 @@ article,
   font-size: 14px;
   color: var(--muted);
 }
+.preview > p a {
+  display: inline;
+}
 .issues a {
   text-decoration: underline;
   text-decoration-color: var(--edge);
@@ -1098,14 +1101,21 @@ article,
   color: var(--ink);
   background: transparent;
 }
-.exports button:enabled:hover {
+.exports button:not([aria-disabled="true"]):hover {
+  background: transparent;
   color: var(--accent);
+  border-color: var(--accent);
 }
-.exports button:disabled {
-  cursor: default;
+.exports button[aria-disabled="true"],
+.exports button[aria-disabled="true"]:hover {
   background: transparent;
   color: var(--muted);
-  border: 1px solid var(--line);
+  cursor: not-allowed;
+  opacity: 1;
+  border: 1px dashed var(--edge);
+}
+.preview > p[role="alert"] {
+  color: var(--accent);
 }
 @media (max-width: 899px) {
   .workspace {

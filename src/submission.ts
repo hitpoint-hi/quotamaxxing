@@ -1,6 +1,11 @@
 import { REPO_URL } from "./config.ts";
 import { validateEntry, type Submission } from "./schema.ts";
 
+export function normalizeHandle(value: string) {
+  const handle = value.trim();
+  return handle && !handle.startsWith("@") ? "@" + handle : handle;
+}
+
 export function slugify(title: string) {
   return title
     .normalize("NFKD")

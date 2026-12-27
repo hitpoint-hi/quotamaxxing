@@ -213,23 +213,51 @@ try {
   await page.locator("header").getByText("Submit").click();
   assert.equal(page.url(), origin + "/submit");
   await page.evaluate(() => localStorage.clear());
-  for (const [width, height, colorScheme, name] of [
-    [1440, 940, "light", "submit-light"],
-    [1440, 940, "dark", "submit-dark"],
-    [375, 812, "light", "submit-mobile"],
-    [320, 640, "dark"],
+  for (const [width, height, colorScheme, name, actionName] of [
+    [1440, 940, "light", "submit-light", "Open PR on GitHub"],
+    [1440, 940, "dark", "submit-dark", "Submit via GitHub Issue"],
+    [375, 812, "light", "submit-mobile", "Copy JSON"],
+    [320, 640, "dark", undefined, "Open PR on GitHub"],
   ]) {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ colorScheme });
     await page.goto(origin + "/submit");
     await page.waitForSelector('[data-theme="' + colorScheme + '"]');
     assert.equal(await page.locator(".exports a[href]").count(), 0);
-    assert.equal(
-      await page.locator(".exports button[type=button]:disabled").count(),
-      3,
-    );
+    const repo = "https://github.com/hitpoint-hi/quotamaxxing";
+    for (const [name, path] of [
+      ["blank file", "/new/main?filename=playbooks/your-slug.json"],
+      ["GitHub issue", "/issues/new"],
+    ]) {
+      const link = page.getByRole("link", { name, exact: true });
+      assert.equal(await link.getAttribute("href"), repo + path);
+      assert.equal(await link.getAttribute("target"), "_blank");
+      assert.equal(await link.getAttribute("rel"), "noopener noreferrer");
+      assert.equal(await link.evaluate((a) => getComputedStyle(a).display), "inline");
+    }
+    const inactive = page.locator('.exports button[aria-disabled="true"]:enabled');
+    assert.equal(await inactive.count(), 3);
+    for (const button of await inactive.all()) {
+      await button.hover();
+      assert.equal(
+        await button.evaluate((el) => getComputedStyle(el).backgroundColor),
+        "rgba(0, 0, 0, 0)",
+      );
+    }
     if (width === 1440) await checkA11y("empty form " + name);
+    // Playwright treats aria-disabled as disabled, so use real keyboard/pointer input.
+    const action = page.getByRole("button", { name: actionName, exact: true });
+    if (width === 1440) await action.click({ force: true });
+    else await action.press("Enter");
+    await page.locator("#title:focus").waitFor({ timeout: 3000 });
+    for (const key of ["title", "slug", "summary", "prompt", "authorHandle", "sourceUrl"]) {
+      assert.ok(await page.locator(`#${key}[aria-invalid="true"]`).isVisible());
+      assert.ok(await page.locator(`small#${key}-error`).isVisible());
+    }
+    const alert = page.getByRole("alert");
+    assert.match(await alert.innerText(), /Complete the 6 highlighted fields/);
     await page.locator("#title").fill("Check local documentation links");
+    assert.equal(await alert.count(), 0);
     assert.equal(
       await page.locator("#slug").inputValue(),
       "check-local-documentation-links",
@@ -248,15 +276,32 @@ try {
       .fill(
         "Read the README and follow each relative link to a tracked file. List missing targets with line numbers. Suggest a replacement only if you can verify the new path. Leave all files unchanged.",
       );
-    await page.locator("#authorHandle").fill("@example");
+    const handle = page.locator("#authorHandle");
+    await handle.fill("hitpoint_hi");
+    await handle.blur();
+    assert.equal(await handle.inputValue(), "@hitpoint_hi");
     await page.locator("#sourceUrl").fill("http://example.org/docs");
     assert.equal(await page.locator(".exports a[href]").count(), 0);
+    await action.press("Enter");
+    await page.locator("#sourceUrl:focus").waitFor({ timeout: 3000 });
+    assert.match(await alert.innerText(), /Complete the highlighted field above/);
     await page.locator("#sourceUrl").fill("https://example.org/docs");
     await page.getByText("Ready to submit").waitFor();
     assert.equal(
       await page.locator(".preview article h2").innerText(),
       "Check local documentation links",
     );
+    for (const [name, path, param] of [
+      ["Open PR on GitHub", "/new/main", "value"],
+      ["Submit via GitHub Issue", "/issues/new", "body"],
+    ]) {
+      const link = page.getByRole("link", { name, exact: true });
+      assert.equal(await link.getAttribute("target"), "_blank");
+      assert.equal(await link.getAttribute("rel"), "noreferrer");
+      const href = new URL(await link.getAttribute("href"));
+      assert.equal(href.origin + href.pathname, repo + path);
+      assert.ok(href.searchParams.get(param).includes("@hitpoint_hi"));
+    }
     const url = new URL(
       await page.locator(".exports a").first().getAttribute("href"),
     );
@@ -278,7 +323,19 @@ try {
         fullPage: true,
       });
     await checkA11y(name);
-    await page.locator(".exports button").click();
+    // Keep the input focused through the click, as Safari can do.
+    await handle.fill("hitpoint_hi");
+    const copy = page.getByRole("button", { name: "Copy playbooks/check-doc-links.json" });
+    await copy.hover({ timeout: 3000 });
+    const [foreground, background] = await copy.evaluate((button) => {
+      const style = getComputedStyle(button);
+      button.addEventListener("mousedown", (event) => event.preventDefault(), { once: true });
+      return [style.color, style.backgroundColor];
+    });
+    assert.notEqual(foreground, background);
+    await copy.click();
+    assert.equal(await handle.inputValue(), "hitpoint_hi");
+    assert.equal(await alert.count(), 0);
     await page.locator("#prompt").focus();
     await page.locator("#prompt").selectText();
     await page.keyboard.press("Control+v");
