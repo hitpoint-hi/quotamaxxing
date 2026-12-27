@@ -1,4 +1,4 @@
-import { submissionPath } from "../scripts/check-submission.ts";
+import { submissionPath, submissionPaths } from "../scripts/check-submission.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -229,4 +229,15 @@ test("submission length limits are inclusive", () => {
     assert.deepEqual(errors({ ...draft, [field]: text }), {});
     assert.ok(errors({ ...draft, [field]: text + "b" })[field]);
   }
+});
+
+test("only maintainer batches allow multiple additions and supporting edits", () => {
+  const diff = "A\0playbooks/a.json\0M\0README.md\0A\0playbooks/b.json\0";
+  assert.throws(() => submissionPaths(diff, false));
+  assert.deepEqual(submissionPaths(diff, true), [
+    "playbooks/a.json",
+    "playbooks/b.json",
+  ]);
+  for (const status of ["M", "D", "T"])
+    assert.throws(() => submissionPaths(diff + status + "\0playbooks/c.json\0", true));
 });

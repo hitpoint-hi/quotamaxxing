@@ -14,6 +14,8 @@ Use `npm run validate`, `npm run typecheck` and `npm test` to check the catalog 
 
 The December 21–27, 2026 research snapshot contains 48 numbered community sections. Sections 2.3 and 2.4 share a single evidence review playbook, preserving both credits. This yields 47 community entries plus eight Personal HQ templates. The community count is a count of source groups. Some include multiple posts. Dates and engagement are snapshot values. The original research supplied the verification. The app never fetches X. Burn sizes are estimates.
 
+Eight additional Community playbooks draw on three more X posts. The catalog now has 63 playbooks and 50 distinct verified primary X posts. Six playbooks share one post by @markomarinovic. The other two credit @makisuo and @nachoiacovino.
+
 The [quota announcement](https://x.com/bcherny/status/2135104183485501802) and [plan analysis](https://x.com/SemiAnalysis_/status/2135903620822401129) provide historical context. The banner links to [JFrog’s advisory](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/) and the related community post.
 
 The local research notes stay outside Git and the build. To refresh public credits and verbatim excerpts from that snapshot, run `python3 scripts/import.py`. The committed JSON files support standalone builds. Edit the templates and metadata in `playbooks/<slug>.json`, then run `npm run build:catalog`. The generator refreshes the static index, app data and public agent files. Community templates are editorial adaptations. Security templates focus on existing reports, policy and remediation. Wrapper instructions cannot enforce tool permissions.

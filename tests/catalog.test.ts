@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import {
   catalog,
+  verifiedSourceCount,
   filter,
   categories,
   agents,
@@ -21,8 +22,9 @@ import {
 
 const community = catalog.filter((p) => p.origin === "X adaptation");
 const pick = (id: string) => catalog.find((p) => p.id === id)!;
-test("At least 55 complete, unique, linkable playbooks", () => {
-  assert.ok(catalog.length >= 55);
+test("At least 63 complete, unique, linkable playbooks", () => {
+  assert.ok(catalog.length >= 63);
+  assert.ok(verifiedSourceCount >= 50);
   assert.equal(new Set(catalog.map((p) => p.id)).size, catalog.length);
   assert.equal(new Set(catalog.map((p) => p.prompt)).size, catalog.length);
   for (const p of catalog) {

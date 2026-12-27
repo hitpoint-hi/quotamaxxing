@@ -1,0 +1,13 @@
+{
+  "slug": "deploy-rollback-safety",
+  "origin": "Community",
+  "title": "Audit zero-downtime deploys & rollback safety",
+  "category": "Perf, CI & SEO",
+  "size": "1h Deep Audit",
+  "safety": "Read-Only Audit",
+  "agent": "Multi-Agent",
+  "summary": "Check recent migrations and API changes for mixed-version failures and turn recurring risks into CI checks.",
+  "prompt": "Review the last 20 database migrations and API changes. Assume old and new code run side by side for an hour, then we roll back. Identify everything that breaks: locks on large tables, dropped or renamed columns, queued jobs with old payloads, and older clients still hitting new endpoints. List the concrete patterns we should turn into automated CI checks. Run read-only first, then pass every finding to a second agent whose only job is to prove it cannot happen.",
+  "authorHandle": "@markomarinovic",
+  "sourceUrl": "https://x.com/markomarinovic/status/2136861596882231364"
+}
