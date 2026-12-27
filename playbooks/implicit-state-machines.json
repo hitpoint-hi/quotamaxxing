@@ -1,0 +1,13 @@
+{
+  "slug": "implicit-state-machines",
+  "origin": "Community",
+  "title": "Audit implicit state machines & unwritten rules",
+  "category": "Hardening & Security",
+  "size": "1h Deep Audit",
+  "safety": "Read-Only Audit",
+  "agent": "Multi-Agent",
+  "summary": "Trace how an order can reach a state the business rules forbid and find the smallest way to prevent it.",
+  "prompt": "Find every implicit state machine in this codebase: status spread across booleans, nullable fields, timestamps, and strings. List the rules the code assumes are always true (e.g. \"an order has one successful payment\"). For each, show what was intended, what the data actually allows, and where it is enforced (database, types, app code, or nowhere). Show reachable impossible states with exact paths, and propose the smallest change that makes each bad state impossible. Run read-only first, then hand every finding to a second agent whose only job is to prove it cannot happen.",
+  "authorHandle": "@markomarinovic",
+  "sourceUrl": "https://x.com/markomarinovic/status/2136861596882231364"
+}

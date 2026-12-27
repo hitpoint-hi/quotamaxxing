@@ -1,0 +1,13 @@
+{
+  "slug": "agent-complaint-loop",
+  "origin": "Community",
+  "title": "Wire an agent-complaint & nightly autofix loop",
+  "category": "Overnight & Meta",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Multi-Agent",
+  "summary": "Collect recurring agent slowdowns in deduplicated issues and plan nightly draft fixes for human review.",
+  "prompt": "Add an \"After a task\" workflow to our agent instructions: when an agent finishes a task, it logs each genuine slowdown or workaround (flaky test, broken script, stale doc, missing API) as an `agent-complaint` issue (or comments/upvotes an existing open complaint instead of duplicating; zero if smooth; report security holes directly to the owner, never in public issues; keep secrets and private data out). Then design a nightly read-only-triage + Draft-PR workflow that picks up the top-upvoted safe complaints, opens Draft PRs for review without auto-merging, and files zero complaints of its own. Present the proposed instruction diff and workflow plan before editing files.",
+  "authorHandle": "@makisuo",
+  "sourceUrl": "https://x.com/makisuo/status/2137158693229900199"
+}

@@ -7,7 +7,7 @@ import {
   X,
   BadgeCheck,
 } from "lucide-react";
-import { catalog, categories } from "./catalog.ts";
+import { catalog, categories, verifiedSourceCount } from "./catalog.ts";
 
 const safety = catalog.find((p) => p.id === "skills-provenance")!.posts[0];
 const jfrog =
@@ -85,7 +85,7 @@ export function Hero() {
             </span>
             <span title="Community playbooks can cite multiple posts. Source verification comes from the supplied research.">
               <BadgeCheck />
-              {catalog.filter((p) => p.origin === "X adaptation").length}{" "}
+              {verifiedSourceCount}{" "}
               verified X sources
             </span>
           </div>

@@ -1,0 +1,13 @@
+{
+  "slug": "multiple-sources-of-truth",
+  "origin": "Community",
+  "title": "Find conflicting multiple sources of truth",
+  "category": "Code Cleanup & Slop",
+  "size": "1h Deep Audit",
+  "safety": "Read-Only Audit",
+  "agent": "Multi-Agent",
+  "summary": "Map each duplicated fact to its owner and show where copies already disagree.",
+  "prompt": "Find every fact stored or calculated in more than one place across database tables, caches, client state, scripts, or docs. For each, name the canonical owner, every copy, how they sync, and what happens when they disagree. Show real active disagreements first, theoretical ones last. Run read-only first, then pass every finding to a second agent whose only job is to prove it cannot happen.",
+  "authorHandle": "@markomarinovic",
+  "sourceUrl": "https://x.com/markomarinovic/status/2136861596882231364"
+}
