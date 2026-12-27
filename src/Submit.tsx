@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { catalog } from "./catalog.ts";
 import { dimensions, toPlaybook, type Submission } from "./schema.ts";
-import { prepareSubmission, slugify } from "./submission.ts";
+import { copyForPaste, prepareSubmission, slugify } from "./submission.ts";
 import { Card } from "./Card.tsx";
 import { CopyButton, copyText } from "./Actions.tsx";
 
@@ -41,7 +41,7 @@ function ExportLink({
 }: {
   href?: string;
   className: string;
-  onClick?: () => void;
+  onClick?: React.MouseEventHandler<HTMLAnchorElement>;
   children: ReactNode;
 }) {
   return href ? (
@@ -65,7 +65,10 @@ export function Submit() {
   const [draft, setDraft] = useState(initial);
   const [manualSlug, setManualSlug] = useState(false);
   const [touched, setTouched] = useState(new Set<string>());
-  const [blocked, setBlocked] = useState(false);
+  const [pasteResult, setPasteResult] = useState<{
+    href: string;
+    copied: boolean;
+  }>();
   const { errors, output } = prepareSubmission(draft, taken);
   const count = Object.keys(errors).length;
   function showError(key: keyof Submission) {
@@ -86,7 +89,7 @@ export function Submit() {
         >,
       ) => {
         const value = e.target.value;
-        setBlocked(false);
+        setPasteResult(undefined);
         if (key === "slug") setManualSlug(!!value);
         setDraft({
           ...draft,
@@ -99,8 +102,13 @@ export function Submit() {
   function issue(key: keyof Submission) {
     return showError(key) && <small id={key + "-error"}>{errors[key]}</small>;
   }
-  function paste() {
-    if (output) copyText(output.json).catch(() => setBlocked(true));
+  async function paste(e: React.MouseEvent<HTMLAnchorElement>) {
+    e.preventDefault();
+    if (!output) return;
+    const href = e.currentTarget.href;
+    const result = await copyForPaste(href, output.json, copyText);
+    setPasteResult(result);
+    if (result.copied) window.open(href, "_blank", "noopener,noreferrer");
   }
   return (
     <section className="builder">
@@ -244,10 +252,15 @@ export function Submit() {
               </button>
             )}
           </div>
-          {blocked && (
-            <p role="alert">
-              Clipboard access was blocked. Use the copy button to select the
-              JSON manually.
+          {pasteResult && (
+            <p role={pasteResult.copied ? "status" : "alert"}>
+              {pasteResult.copied
+                ? "JSON copied. If GitHub didn’t open, "
+                : "Clipboard access was blocked. Use the copy button to select the JSON manually, then "}
+              <a href={pasteResult.href} target="_blank" rel="noopener noreferrer">
+                open GitHub to paste it
+              </a>
+              .
             </p>
           )}
           <p>

@@ -57,7 +57,7 @@ function Illustration() {
         [464, 64],
         [496, 52],
       ].map(([x, y]) => (
-        <rect key={x + y} x={x} y={y} width="4" height="4" />
+        <rect key={`${x},${y}`} x={x} y={y} width="4" height="4" />
       ))}
     </svg>
   );

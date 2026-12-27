@@ -1,18 +1,20 @@
 import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { validateEntry, type Entry } from "../src/schema.ts";
 
 export function loadEntries() {
+  const dir = join(import.meta.dirname, "../playbooks");
   const slugs = new Set<string>();
   const entries: Entry[] = [];
   const errors: string[] = [];
-  for (const file of readdirSync("playbooks", { withFileTypes: true })) {
+  for (const file of readdirSync(dir, { withFileTypes: true })) {
     const name = file.name;
     if (!file.isFile() || !name.endsWith(".json")) {
       errors.push(name + " is not a regular playbook JSON file.");
       continue;
     }
     try {
-      const entry = JSON.parse(readFileSync("playbooks/" + name, "utf8"));
+      const entry = JSON.parse(readFileSync(join(dir, name), "utf8"));
       const issues = validateEntry(entry, name, slugs);
       if (Object.keys(issues).length) {
         for (const [key, message] of Object.entries(issues))

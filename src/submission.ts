@@ -31,7 +31,7 @@ export function prepareSubmission(
   const body =
     "Please review `" + path + "`.\n\n    " + json.split("\n").join("\n    ");
   const issueUrl = issue + "&" + new URLSearchParams({ body });
-  const limit = 2000;
+  const limit = 5500;
   return {
     errors,
     output: {
@@ -43,4 +43,17 @@ export function prepareSubmission(
       pasteIssue: issueUrl.length > limit,
     },
   };
+}
+
+export async function copyForPaste(
+  href: string,
+  json: string,
+  copy: (text: string) => Promise<void>,
+) {
+  try {
+    await copy(json);
+    return { href, copied: true };
+  } catch {
+    return { href, copied: false };
+  }
 }

@@ -1,5 +1,9 @@
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { themeInit } from "./theme.ts";
+
+const themeHash = createHash("sha256").update(themeInit).digest("base64");
 const types = {
   html: "text/html",
   css: "text/css",
@@ -36,8 +40,7 @@ createServer(async (req, res) => {
         ? "public, max-age=31536000, immutable"
         : "no-cache",
       "Referrer-Policy": "no-referrer",
-      "Content-Security-Policy":
-        "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+      "Content-Security-Policy": `default-src 'self'; script-src 'self' 'sha256-${themeHash}'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`,
       "X-Content-Type-Options": "nosniff",
     });
     res.end(req.method === "HEAD" ? undefined : body);
