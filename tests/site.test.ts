@@ -79,8 +79,10 @@ test("without scripts each secondary route contains its own main content", () =>
       "Privacy",
       "Last Updated",
       "December 27, 2026",
-      "Standard HTTP edge/server logs",
-      "localStorage",
+      "Cloudflare Web Analytics",
+      "without cookies",
+      "standard edge logs",
+      "localStorage only for your theme preference and Burn Plan selection",
       REPO_URL + "/issues",
     ],
     terms: [
