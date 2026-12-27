@@ -87,7 +87,9 @@ export function Submit() {
     href: string;
     copied: boolean;
   }>();
-  const { errors, output } = prepareSubmission(draft, taken);
+  // Export clicks can leave the handle focused, so validate without relying on blur.
+  const effectiveDraft = { ...draft, authorHandle: normalizeHandle(draft.authorHandle) };
+  const { errors, output } = prepareSubmission(effectiveDraft, taken);
   const count = Object.keys(errors).length;
   function showErrors() {
     setTouched(new Set(fields));
@@ -113,12 +115,8 @@ export function Submit() {
       "aria-describedby": invalid ? key + "-error" : undefined,
       onBlur: () => {
         setTouched((prev) => new Set(prev).add(key));
-        if (key === "authorHandle") {
-          const authorHandle = normalizeHandle(draft.authorHandle);
-          if (authorHandle !== draft.authorHandle) {
-            setDraft({ ...draft, authorHandle });
-            setBlocked(false);
-          }
+        if (key === "authorHandle" && effectiveDraft.authorHandle !== draft.authorHandle) {
+          setDraft(effectiveDraft);
         }
       },
       onChange: (
@@ -226,7 +224,7 @@ export function Submit() {
         </form>
         <aside className="preview">
           <h2>Live card preview</h2>
-          <Card p={toPlaybook(draft)} />
+          <Card p={toPlaybook(effectiveDraft)} />
           <div className="feedback" role="status">
             {output ? (
               <>
@@ -318,12 +316,12 @@ export function Submit() {
             <a
               href={REPO_URL + "/new/main?filename=playbooks/your-slug.json"}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
             >
               blank file
             </a>{" "}
             or a{" "}
-            <a href={REPO_URL + "/issues/new"} target="_blank" rel="noreferrer">
+            <a href={REPO_URL + "/issues/new"} target="_blank" rel="noopener noreferrer">
               GitHub issue
             </a>
             .

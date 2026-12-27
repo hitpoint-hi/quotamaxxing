@@ -231,9 +231,19 @@ try {
     ]) {
       const link = page.getByRole("link", { name, exact: true });
       assert.equal(await link.getAttribute("href"), repo + path);
+      assert.equal(await link.getAttribute("target"), "_blank");
+      assert.equal(await link.getAttribute("rel"), "noopener noreferrer");
+      assert.equal(await link.evaluate((a) => getComputedStyle(a).display), "inline");
     }
     const inactive = page.locator('.exports button[aria-disabled="true"]:enabled');
     assert.equal(await inactive.count(), 3);
+    for (const button of await inactive.all()) {
+      await button.hover();
+      assert.equal(
+        await button.evaluate((el) => getComputedStyle(el).backgroundColor),
+        "rgba(0, 0, 0, 0)",
+      );
+    }
     if (width === 1440) await checkA11y("empty form " + name);
     // Playwright treats aria-disabled as disabled, so use real keyboard/pointer input.
     const action = page.getByRole("button", { name: actionName, exact: true });
@@ -313,7 +323,19 @@ try {
         fullPage: true,
       });
     await checkA11y(name);
-    await page.locator(".exports button").click();
+    // Keep the input focused through the click, as Safari can do.
+    await handle.fill("hitpoint_hi");
+    const copy = page.getByRole("button", { name: "Copy playbooks/check-doc-links.json" });
+    await copy.hover({ timeout: 3000 });
+    const [foreground, background] = await copy.evaluate((button) => {
+      const style = getComputedStyle(button);
+      button.addEventListener("mousedown", (event) => event.preventDefault(), { once: true });
+      return [style.color, style.backgroundColor];
+    });
+    assert.notEqual(foreground, background);
+    await copy.click();
+    assert.equal(await handle.inputValue(), "hitpoint_hi");
+    assert.equal(await alert.count(), 0);
     await page.locator("#prompt").focus();
     await page.locator("#prompt").selectText();
     await page.keyboard.press("Control+v");
