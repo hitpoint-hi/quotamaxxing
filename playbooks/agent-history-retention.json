@@ -1,0 +1,13 @@
+{
+  "slug": "agent-history-retention",
+  "origin": "Community",
+  "title": "Keep at least 180 days of agent history",
+  "category": "Overnight & Meta",
+  "size": "15m Quick Win",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Back up local agent settings and extend short retention windows so future bottleneck and prompt audits have more sessions to draw on.",
+  "prompt": "Check local session history retention for every coding agent installed on this machine. Start with Claude Code (~/.claude/settings.json, cleanupPeriodDays), Codex (~/.codex), Gemini and Antigravity (~/.gemini), and Cursor (~/.cursor). Confirm the active config, supported settings, units and defaults for each installed version. Never read session contents or expose secrets.\n\nPropose a minimum of 180 days and wait for approval. Leave longer or unlimited retention alone. Respect managed policies and explicit privacy choices. Before editing each config file, make and verify a private local backup outside the repo. Skip the edit if the backup fails. Use documented settings to raise shorter windows to at least 180 days. Never delete, move or truncate existing history.\n\nValidate each edited config and verify the effective retention. Report each changed file, retention key, exact before and after values (mark absent keys as unset and give the default), and backup path. List agents already covered and explain any gaps, including unsupported settings or limits you could not verify.",
+  "authorHandle": "@ryanthawks",
+  "sourceUrl": "https://x.com/ryanthawks/status/2137331677206552857"
+}
