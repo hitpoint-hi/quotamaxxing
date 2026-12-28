@@ -1,0 +1,13 @@
+{
+  "slug": "prune-legacy-browser-workarounds",
+  "origin": "Community",
+  "title": "Find browser workarounds you can retire",
+  "category": "Code Cleanup & Slop",
+  "size": "1h Deep Audit",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Check polyfills, prefixes and fallbacks against the oldest browser versions the project still supports.",
+  "prompt": "Identify the browsers and versions this project supports. Check Browserslist, package.json, build and transpiler settings, and any usage data I provide. Cite the source of each target. Flag gaps or conflicts in the support policy.\n\nSearch for polyfills, vendor prefixes, feature detection, browser-specific fixes and defensive fallbacks. Trace generated code back to the build setting that adds it. For each workaround, identify the feature or bug it covers. Check current Baseline status and browser compatibility data against every target, including partial support and known bugs.\n\nMark each item still required, safe to remove or needs verification. Only recommend removal when every target supports the behavior the code relies on. If the targets or evidence are unclear, say what would settle the question.\n\nFor each finding, give the file and line number, affected browsers and versions, a link to the support evidence and a regression check with the expected result. Make no edits.",
+  "authorHandle": "@kostyniuk00",
+  "sourceUrl": "https://x.com/kostyniuk00/status/2136802100671578275"
+}
