@@ -1,0 +1,13 @@
+{
+  "slug": "derive-redundant-types",
+  "origin": "Community",
+  "title": "Derive types instead of copying fields",
+  "category": "Code Cleanup & Slop",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Replace repeated field declarations with types derived from the same source. Keep contracts that evolve independently separate.",
+  "prompt": "Search the whole codebase for types and interfaces that repeat another type's fields. Trace each pair to its callers. If a field changed in one type, should it always change in the other? Keep lookalikes in separate domains independent.\n\nShow each proposed derivation with file paths and ask for approval before editing. Extend the source type for extra fields, narrow it for a specific case, or use Pick or Omit for a subset. Use Pick for a fixed list of fields and Omit when the type should inherit future additions. Preserve optionality, readonly modifiers, public contracts and runtime behavior. Avoid circular imports and leave generated files alone. Get an independent check before deleting code.\n\nRun the project's typecheck and tests. Report each changed type and its source, the duplicates you kept and why, and the check results, including anything skipped.",
+  "authorHandle": "@kostyniuk00",
+  "sourceUrl": "https://x.com/kostyniuk00/status/2137162139743756675"
+}
