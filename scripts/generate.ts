@@ -33,7 +33,7 @@ function markdown(p: Playbook) {
   const credits = p.posts.map(
     (s) =>
       "- " +
-      [s.author, "<" + s.url + ">", s.date, s.engagement]
+      [s.author, "<" + s.url + ">", s.date, s.engagement && md(s.engagement)]
         .filter(Boolean)
         .join(" · "),
   );

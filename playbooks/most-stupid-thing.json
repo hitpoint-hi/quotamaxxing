@@ -9,5 +9,7 @@
   "summary": "Have parallel reviewers identify the single biggest waste in the repo and rank improvements by impact and effort.",
   "prompt": "What is the most stupid thing we are doing in this repository right now — wrong library or compiler choice, hand-rolled code reinventing stdlib or a better tool, missed 10x build/runtime/test speedup, brittle error handling, or dead code bloat? Audit the entire codebase read-only using parallel subagents across backend, frontend, scripts, tests, and CI. Cite exact files and line numbers, name the single worst offender first, and return a ranked list of improvements with impact and effort before changing any code.",
   "authorHandle": "@nachoiacovino",
-  "sourceUrl": "https://x.com/nachoiacovino/status/2137254353404903558"
+  "sourceUrl": "https://x.com/nachoiacovino/status/2137254353404903558",
+  "date": "2026-12-27",
+  "engagement": "0 likes, 7 bookmarks, 2,025 views"
 }

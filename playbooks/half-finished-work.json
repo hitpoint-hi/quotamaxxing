@@ -9,5 +9,7 @@
   "summary": "Stop between each pair of writes and check who notices unfinished work and how it recovers.",
   "prompt": "Find every operation that changes more than one system (database, queue, payment provider, email, cache, external API). For each gap between steps, assume the process dies right there. Document what state we are left in, who notices, and how it recovers. Flag every case where the answer is \"nobody\" or \"manually\". Run read-only first, then pass every finding to a second agent whose only job is to prove it cannot happen.",
   "authorHandle": "@markomarinovic",
-  "sourceUrl": "https://x.com/markomarinovic/status/2136861596882231364"
+  "sourceUrl": "https://x.com/markomarinovic/status/2136861596882231364",
+  "date": "2026-12-26",
+  "engagement": "585 likes, 1,336 bookmarks, 21 reposts, 57.8K views"
 }

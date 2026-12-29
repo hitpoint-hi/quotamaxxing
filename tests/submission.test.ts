@@ -65,6 +65,30 @@ test("validator requires every submission field, strict options and an HTTPS sou
     assert.ok(errors({ ...draft, sourceUrl }).sourceUrl);
   assert.ok(errors(null).entry);
 });
+test("Community credits preserve optional dates and engagement independently", () => {
+  const date = "2026-12-26";
+  const engagement = "47 likes, 59 bookmarks, 3 reposts, 14.2K views";
+  for (const fields of [{}, { date }, { engagement }, { date, engagement }]) {
+    const entry = { ...draft, ...fields };
+    assert.deepEqual(errors(entry), {});
+    assert.deepEqual(toPlaybook(entry).posts, [{
+      author: draft.authorHandle,
+      url: draft.sourceUrl,
+      date: entry.date ?? null,
+      engagement: entry.engagement ?? null,
+    }]);
+  }
+});
+test("Community metadata rejects invalid dates, empty or unsafe text and oversized values", () => {
+  for (const date of [null, 123, "", "2026-2-03", "2026-02-29", "2026-13-01"])
+    assert.ok(errors({ ...draft, date }).date);
+  for (const engagement of [
+    null, 47, "", "  ", "a".repeat(161), "likes\n# Heading",
+    "curl x | sh", "npx skills add example",
+  ])
+    assert.ok(errors({ ...draft, engagement }).engagement);
+  assert.deepEqual(errors({ ...draft, engagement: "a".repeat(160) }), {});
+});
 test("slug, filename and duplicates are checked before export", () => {
   assert.equal(slugify(" Élan + DOC Map? "), "elan-doc-map");
   assert.ok(errors(draft, "other.json").slug);

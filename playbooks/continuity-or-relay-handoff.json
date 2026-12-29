@@ -9,5 +9,7 @@
   "summary": "Give the next session enough context to resume work or a clean starting point to measure the problem independently.",
   "prompt": "Write a brief I can paste into a fresh session. Check the conversation against the current branch, diff, running jobs and available results. Flag anything you can't verify. Make no changes, commit nothing and leave running jobs alone. Omit secrets and raw logs.\n\nChoose one mode. In either mode, state the goal, constraints and success criteria. List pending jobs and side effects the next session must check before repeating any action.\n\nUse continuity when the next session needs to finish work already underway. List binding decisions, what you verified and what remains. Include the evidence behind a decision only if it changes the next step. Name the files to pick up and where to resume.\n\nUse relay for open-ended discovery, optimization against an evaluator or a stuck loop. Give the next session the inputs and a way to measure the result. Ask it to take its own first measurement. Leave out prior theories, failed approaches and proposed solutions.\n\nReturn the complete brief with the mode at the top and a short checklist of what to verify before acting.",
   "authorHandle": "@AlexanderTw33ts",
-  "sourceUrl": "https://x.com/AlexanderTw33ts/status/2137216070687834250"
+  "sourceUrl": "https://x.com/AlexanderTw33ts/status/2137216070687834250",
+  "date": "2026-12-27",
+  "engagement": "44 likes, 69 bookmarks, 1 repost, 4,552 views"
 }

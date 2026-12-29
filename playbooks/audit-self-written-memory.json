@@ -9,5 +9,7 @@
   "summary": "Find stale instructions and blanket rules an agent added on its own. Review each deletion and back up the file before editing.",
   "prompt": "Check the saved memory files for each installed coding agent. In Claude Code, use /memory to locate them. Run /doctor prompt-audit where supported. Keep memory private and never expose secrets.\n\nLook for cases where an agent turned a one-time precaution into an 'always' or 'never' rule I didn't request. Flag stale or conflicting instructions too. Separate rules I approved from ones the agent wrote on its own. Keep approved rules and anything whose origin you can't establish.\n\nShow each proposed deletion with the file path, a redacted entry and the reason. Wait for my approval. Before editing each file, make a private local backup outside the repo and verify it matches the original. Skip that file if either step fails.\n\nRemove only approved entries. Compare each edited file with its backup to check that everything else stayed intact. Report the before and after entries with sensitive details redacted, mark deletions as removed and give the backup paths. Explain anything you skipped.",
   "authorHandle": "@yeemio",
-  "sourceUrl": "https://x.com/yeemio/status/2136836966880846035"
+  "sourceUrl": "https://x.com/yeemio/status/2136836966880846035",
+  "date": "2026-12-26",
+  "engagement": "148 likes, 262 bookmarks, 7 reposts, 21.4K views"
 }

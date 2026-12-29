@@ -131,16 +131,6 @@ export function Add({
 }
 
 export function Credit({ p, full = false }: { p: Playbook; full?: boolean }) {
-  if (p.origin === "Community")
-    return (
-      <div className="credits">
-        <a target="_blank" rel="noreferrer" href={p.sourceUrl}>
-          {p.authorHandle}
-          <ArrowUpRight />
-        </a>
-        <span>Community</span>
-      </div>
-    );
   if (!p.posts.length)
     return (
       <div className="credits">
@@ -148,17 +138,19 @@ export function Credit({ p, full = false }: { p: Playbook; full?: boolean }) {
         Personal HQ Playbook <span>· Battle-Tested</span>
       </div>
     );
+  const fallback = p.origin === "Community" ? "Community" : "Related post";
   const posts = full
     ? p.posts
-    : p.posts.filter(
-        (s, i, all) =>
-          s.date && all.findIndex((t) => t.author === s.author) === i,
-      );
+    : p.posts
+        .filter((s) => s.date || s.engagement || p.origin === "Community")
+        .filter((s, i, all) => all.findIndex((t) => t.author === s.author) === i);
   return (
     <div className={full ? "sources" : "byline"}>
       {posts.map((s) => {
-        const metric = s.engagement?.match(/([\d,]+) (likes|views|replies)/);
-        const bookmarks = s.engagement?.match(/([\d,]+) bookmarks/);
+        const metric = s.engagement?.match(
+          /([\d,.]+[KM]?) (likes?|views|replies)\b/,
+        );
+        const bookmarks = s.engagement?.match(/([\d,.]+[KM]?) bookmarks?\b/);
         return (
           <div key={s.url} className="credits">
             <a target="_blank" rel="noreferrer" href={s.url}>
@@ -167,14 +159,13 @@ export function Credit({ p, full = false }: { p: Playbook; full?: boolean }) {
             </a>
             {full ? (
               <span>
-                {[s.date, s.engagement].filter(Boolean).join(" · ") ||
-                  "Related post"}
+                {[s.date, s.engagement].filter(Boolean).join(" · ") || fallback}
               </span>
             ) : (
               <>
                 {metric ? (
                   <span title={metric[0]} aria-label={metric[0]}>
-                    {metric[2] === "likes" ? (
+                    {metric[2].startsWith("like") ? (
                       <Heart />
                     ) : metric[2] === "views" ? (
                       <Eye />
@@ -183,9 +174,9 @@ export function Credit({ p, full = false }: { p: Playbook; full?: boolean }) {
                     )}
                     {metric[1]}
                   </span>
-                ) : (
-                  <span>{s.engagement}</span>
-                )}
+                ) : !bookmarks || posts.length > 1 ? (
+                  <span>{s.engagement || fallback}</span>
+                ) : null}
                 {bookmarks && posts.length === 1 && (
                   <span title={bookmarks[0]} aria-label={bookmarks[0]}>
                     <Bookmark />
