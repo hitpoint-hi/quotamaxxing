@@ -21,34 +21,60 @@ export function parseFilters(params: URLSearchParams) {
   return result;
 }
 
+// Match the vocabulary used in the catalog as well as common search terms.
+const aliases = new Map([
+  ["cleanup", "de-slop"],
+  ["a11y", "accessibility"],
+]);
+
+function matchScore(text: string, term: string, weight: number) {
+  const short = term.length <= 2;
+  let score = 0;
+  for (let i = text.indexOf(term); i !== -1; i = text.indexOf(term, i + 1)) {
+    const start = !/[a-z0-9_]/.test(text.charAt(i - 1));
+    const end = !/[a-z0-9_]/.test(text.charAt(i + term.length));
+    if (start && end) return weight * 3;
+    if (!short) score = Math.max(score, weight * (start ? 2 : 1));
+  }
+  return score;
+}
+
 export function createFilter(catalog: Playbook[]) {
-  const searchIndex = new Map(
-    catalog.map((p) => [
-      p.id,
+  const index = catalog.map((p) => ({
+    p,
+    fields: [
+      [p.title.toLowerCase(), 10],
+      [p.slug, 9],
+      [p.category.toLowerCase(), 8],
+      [p.posts.map((s) => s.author).join(" ").toLowerCase(), 8],
+      [p.summary.toLowerCase(), 6],
       [
-        p.title,
-        p.summary,
-        p.category,
-        p.size,
-        p.safety,
-        p.agent,
-        p.prompt,
-        p.origin,
-        p.why,
-        ...p.posts.map((s) => s.author),
-        ...p.excerpts,
-      ]
-        .join(" ")
-        .toLowerCase(),
-    ]),
-  );
+        [p.size, p.safety, p.agent, p.origin, p.prompt, p.why, ...p.excerpts]
+          .join(" ")
+          .toLowerCase(),
+        1,
+      ],
+    ] as const,
+  }));
   return function filter(filters: Filters) {
-    const words = (filters.q ?? "").trim().toLowerCase().split(/\s+/);
-    return catalog.filter(
-      (p) =>
-        keys.every((k) => !filters[k] || p[k] === filters[k]) &&
-        words.every((word) => searchIndex.get(p.id)!.includes(word)),
-    );
+    const terms = filters.q?.toLowerCase().match(/\S+/g) ?? [];
+    const matches = index.flatMap(({ p, fields }) => {
+      if (keys.some((k) => filters[k] && p[k] !== filters[k])) return [];
+      let score = 0;
+      for (const term of terms) {
+        const alias = aliases.get(term);
+        let best = 0;
+        for (const [text, weight] of fields) {
+          best = Math.max(best, matchScore(text, term, weight));
+          if (alias) best = Math.max(best, matchScore(text, alias, weight));
+        }
+        if (!best) return [];
+        score += best;
+      }
+      return [{ p, score }];
+    });
+    // Stable ties preserve the curated order, including when only filters are set.
+    return matches.sort((a, b) => b.score - a.score).map(({ p }) => p);
   };
 }
 

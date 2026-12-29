@@ -66,13 +66,32 @@ try {
       await page.getByLabel("Category", { exact: true }).selectOption("Hardening & Security");
       const firstCard = page.locator("article").first();
       await firstCard.locator(".add").click();
-      const bar = await page.locator(".plan-bar").boundingBox();
+      const planBar = page.locator(".plan-bar");
+      const bar = await planBar.boundingBox();
       assert.ok(bar && bar.y + bar.height <= height);
       for (const card of (await page.locator("article").all()).slice(0, 3)) {
         for (const action of ["Copy Prompt", "View Full"]) {
           const box = await card.getByText(action).boundingBox();
           assert.ok(box && box.y + box.height <= bar.y);
         }
+      }
+      const viewport = page.locator(".catalog-page");
+      const position = () => viewport.evaluate((el) => [el.scrollTop, el.clientHeight]);
+      await viewport.evaluate((el) => el.scrollTop = el.scrollHeight);
+      const before = await position();
+      await planBar.press("Enter");
+      await page.locator("dialog[open]").waitFor();
+      assert.ok(await planBar.isHidden());
+      assert.equal((await position())[1], height);
+      await page.keyboard.press("Escape");
+      await page.locator(".plan-bar:focus").waitFor();
+      assert.deepEqual(await position(), before);
+      for (const trigger of [firstCard.getByText("View Full"), page.locator(".handoff button")]) {
+        await trigger.click();
+        await page.locator("dialog[open]").waitFor();
+        assert.ok(await planBar.isHidden());
+        await page.keyboard.press("Escape");
+        await planBar.waitFor();
       }
       await firstCard.locator(".add").click();
     }
@@ -366,6 +385,7 @@ try {
     // Keep the input focused through the click, as Safari can do.
     await handle.fill("hitpoint_hi");
     const copy = page.getByRole("button", { name: "Copy playbooks/check-doc-links.json" });
+    assert.equal(await copy.evaluate((button) => getComputedStyle(button).borderStyle), "solid");
     await copy.hover({ timeout: 3000 });
     const [foreground, background] = await copy.evaluate((button) => {
       const style = getComputedStyle(button);
