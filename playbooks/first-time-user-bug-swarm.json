@@ -1,0 +1,15 @@
+{
+  "slug": "first-time-user-bug-swarm",
+  "origin": "Community",
+  "title": "Test the app as a first-time user, then fix confirmed bugs",
+  "category": "Tests & Regressions",
+  "size": "Overnight Swarm",
+  "safety": "PR-Producing",
+  "agent": "Multi-Agent",
+  "summary": "Walk through the app with a fresh account. Give one group of agents the reproduction steps and a separate group the finished diff to review.",
+  "prompt": "Agree on a time and agent budget first. Run a local build with disposable fixtures and stub external services. Never use production data or services. Start with a fresh profile and no prior knowledge of the app.\n\nTry every feature you can reach. Take wrong turns, interrupt tasks and retry failed actions. Record each bug, confusing interaction and UI inconsistency with a screenshot, exact steps, expected behavior and actual result. List anything you couldn't exercise. Show me the report and wait for my approval of the fixes before editing.\n\nRecord the starting commit and create a separate local branch. Assign the approved issues to parallel agents. Have each reproduce its issue independently, write a failing regression test where feasible, make the smallest fix and rerun the test. Isolate writers in separate worktrees and serialize overlapping changes. Get independent review before deleting any code. Flag issues that nobody could reproduce.\n\nOnce the fixes are together, have a fresh group of agents independently review the diff, replay the original steps and look for regressions or missed issues. Run the repo checks and stop at the budget limit. Leave the verified diff, before and after screenshots, remaining issues and rollback steps. Ask before pushing, merging or deploying.",
+  "authorHandle": "@Layton_Gott",
+  "sourceUrl": "https://x.com/Layton_Gott/status/2137774164836528198",
+  "date": "2026-12-29",
+  "engagement": "350 likes, 372 bookmarks, 22 reposts, 53.7K views"
+}
