@@ -44,7 +44,11 @@ type Snapshot = {
   excerpts: string[];
   order: number;
 };
-export type Submission = Fields & Source & { origin: "Community" };
+export type Submission = Fields & Source & {
+  origin: "Community";
+  date?: string;
+  engagement?: string;
+};
 export type Entry =
   | Submission
   | (Fields &
@@ -72,8 +76,8 @@ export function toPlaybook(entry: Entry): Playbook {
       {
         author: entry.authorHandle,
         url: entry.sourceUrl,
-        date: null,
-        engagement: null,
+        date: entry.date ?? null,
+        engagement: entry.engagement ?? null,
       },
     ],
   };
@@ -191,6 +195,24 @@ export function validateEntry(
       errors.sourceUrl = "Use a public HTTPS source URL.";
     if (!nonempty(p.authorHandle) || !/^@[\w.-]{1,64}$/.test(p.authorHandle))
       errors.authorHandle = "Add an author handle starting with @.";
+  }
+  if (p.origin === "Community") {
+    allowed.push("date", "engagement");
+    if (
+      "date" in p &&
+      (!nonempty(p.date) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(p.date) ||
+        !Number.isFinite(Date.parse(p.date)) ||
+        new Date(p.date).toISOString().slice(0, 10) !== p.date)
+    )
+      errors.date = "Use a valid date in YYYY-MM-DD format.";
+    if (
+      "engagement" in p &&
+      (!nonempty(p.engagement) ||
+        p.engagement.length > 160 ||
+        /[\x00-\x1f]/.test(p.engagement))
+    )
+      errors.engagement = "Use one line of engagement text up to 160 characters.";
   }
   if (snapshot) {
     allowed.push("order", "why", "posts", "refs", "excerpts");

@@ -9,5 +9,7 @@
   "summary": "Identify writes that lose or duplicate data under concurrent retries and outline a failing test for each.",
   "prompt": "Assume every request, webhook, and background job runs twice, and that two copies run at the exact same moment. Find every write that would duplicate, overwrite, or lose data. Outline a failing test for each before proposing a fix. Prefer database constraints over checks in app code. Rank findings by damage, not likelihood. Run read-only first, then pass every finding to a second agent whose only job is to prove it cannot happen.",
   "authorHandle": "@markomarinovic",
-  "sourceUrl": "https://x.com/markomarinovic/status/2136861596882231364"
+  "sourceUrl": "https://x.com/markomarinovic/status/2136861596882231364",
+  "date": "2026-12-26",
+  "engagement": "585 likes, 1,336 bookmarks, 21 reposts, 57.8K views"
 }

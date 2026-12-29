@@ -1,5 +1,9 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { lstatSync, readFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
+import type { Entry } from "../src/schema.ts";
+
+const playbookPath = /^playbooks\/[a-z0-9-]+\.json$/;
 
 export function submissionPath(diff: string) {
   const fields = diff.split("\0");
@@ -8,16 +12,32 @@ export function submissionPath(diff: string) {
   if (
     paths.length !== 1 ||
     fields[0] !== "A" ||
-    !/^playbooks\/[a-z0-9-]+\.json$/.test(paths[0])
+    !playbookPath.test(paths[0])
   )
     throw Error(
       "Submit one new playbooks/<slug>.json file with no other changes.",
     );
   return paths[0];
 }
-// Maintainer batches may include supporting edits. Check every playbook
-// with the same addition-only rule used for individual submissions.
-export function submissionPaths(diff: string, batch: boolean) {
+// Only Community metadata and secondary X post metrics may change in place.
+// The catalog validator checks the new values separately.
+function withoutMetrics(entry: Entry) {
+  if (entry.origin === "Community") {
+    const { date, engagement, ...rest } = entry;
+    return rest;
+  }
+  if (entry.origin !== "X adaptation") throw Error("Unexpected playbook edit.");
+  return {
+    ...entry,
+    posts: entry.posts.map((post, i) => {
+      if (!i) return post;
+      const { date, engagement, ...rest } = post;
+      return rest;
+    }),
+  };
+}
+
+export function submissionPaths(diff: string, batch: boolean, base?: string) {
   if (!batch) {
     const path = submissionPath(diff);
     return path ? [path] : [];
@@ -25,6 +45,21 @@ export function submissionPaths(diff: string, batch: boolean) {
   const fields = diff.split("\0");
   const paths: string[] = [];
   for (let i = 0; i < fields.length - 1; i += 2) {
+    const file = fields[i + 1];
+    if (base && fields[i] === "M" && playbookPath.test(file)) {
+      if (!lstatSync(file).isFile()) throw Error("Expected a regular file.");
+      const before = execFileSync("git", ["show", base + ":" + file], {
+        encoding: "utf8",
+      });
+      if (
+        !isDeepStrictEqual(
+          withoutMetrics(JSON.parse(before)),
+          withoutMetrics(JSON.parse(readFileSync(file, "utf8"))),
+        )
+      )
+        throw Error("Existing playbooks may only update source metrics.");
+      continue;
+    }
     const path = submissionPath(`${fields[i]}\0${fields[i + 1]}\0`);
     if (path) paths.push(path);
   }
@@ -46,6 +81,7 @@ if (import.meta.main) {
       { encoding: "utf8" },
     ),
     process.env.ALLOW_BATCH === "true",
+    base,
   );
   for (const path of paths) {
     if (

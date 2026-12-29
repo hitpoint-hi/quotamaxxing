@@ -468,6 +468,7 @@ article p {
 .credits {
   gap: 12px;
   flex-wrap: wrap;
+  overflow-wrap: anywhere;
 }
 .credits a {
   color: var(--ink);
@@ -590,6 +591,7 @@ pre {
   display: block;
   line-height: 1.7;
   margin-bottom: 12px;
+  text-wrap: pretty;
 }
 .drawer-body summary {
   text-decoration: underline;
