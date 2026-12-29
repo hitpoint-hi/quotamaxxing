@@ -1,0 +1,13 @@
+{
+  "slug": "subscription-killer",
+  "origin": "Community",
+  "title": "Prototype a local replacement for a paid app",
+  "category": "PoCs & Side Quests",
+  "size": "Overnight Swarm",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Use a private export to find the parts of a paid app you rely on. Try those tasks locally with your own history and see what might still be worth the monthly fee.",
+  "prompt": "Ask which app I pay for each month and where I keep its full export. Leave the original untouched. Work locally on a backup copy outside the repo and keep the imported database there too. Never upload the data or put personal records or secrets in Git, logs or chat. Use synthetic examples for tests.\n\nInspect the export locally. Which tasks show up repeatedly in my history? Show me the counts behind your conclusions and ask about anything the export can't reveal, such as a shared view I check every morning. Propose the smallest set of features that would let me do my usual work. Wait for my approval before writing code.\n\nOn a separate local branch, build just those features and an importer for my history. Leave existing code in place. Keep the app local-only and verify that the agreed tasks work offline. Import into an empty database. Compare record counts by type with the export and check that links between records still resolve. Account for every skipped or duplicate record without exposing its contents.\n\nRun the local tests and try each task against the imported history. Tell me what I could do today, where I still need the paid app and whether those gaps justify the monthly fee. Leave instructions to undo the import and roll back the code. Leave my account and subscription alone. Ask before pushing, publishing, merging or deploying.",
+  "authorHandle": "@Voxyz_ai",
+  "sourceUrl": "https://x.com/Voxyz_ai/status/2137594440839544835"
+}

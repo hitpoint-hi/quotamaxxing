@@ -1,0 +1,13 @@
+{
+  "slug": "chaos-monkey-break-test",
+  "origin": "Community",
+  "title": "Run a browser chaos monkey break-test",
+  "category": "Tests & Regressions",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "What happens if you click Save twice or lose your connection halfway through a form? Turn each failure into a regression test and look for the same bug elsewhere in the repo.",
+  "prompt": "Pick a flow that saves user data and get my approval for the test plan. Use a local build with disposable fixtures and stub any external services. Never touch production data. Record the starting commit and baseline check results, then run the flow once normally and note what the app saves.\n\nReset the fixtures between attempts. Click the same action twice in quick succession. Go offline halfway through the flow, then reconnect and retry. Hit the browser's Back button while a save is pending. Edit the same record in two tabs and save both versions. Paste a novel's worth of generated text into a field. After each attempt, reload and compare what the screen promised with what actually persisted.\n\nShow me the steps and expected behavior for each failure. Once I approve the fixes, create a separate local branch. Write a deterministic test that fails on the original code before fixing each bug. Control request timing in the test so it can reproduce a race without relying on sleeps. Search the rest of the repo for the same pattern and cover each confirmed case. Ask before expanding the scope. Get an independent review of callers before deleting any code.\n\nReplay the browser cases and run all repo checks. Report any remaining failures and leave the diff with rollback steps for the code and fixtures. Ask before pushing, publishing, merging or deploying.",
+  "authorHandle": "@Voxyz_ai",
+  "sourceUrl": "https://x.com/Voxyz_ai/status/2137594440051032347"
+}

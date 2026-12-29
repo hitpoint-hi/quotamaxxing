@@ -14,7 +14,7 @@ Use `npm run validate`, `npm run typecheck` and `npm test` to check the catalog 
 
 The December 21–27, 2026 research snapshot contains 48 numbered community sections. Sections 2.3 and 2.4 share a single evidence review playbook, preserving both credits. This yields 47 community entries plus eight Personal HQ templates. The community count is a count of source groups. Some include multiple posts. Dates and engagement are snapshot values. The original research supplied the verification. The app never fetches X. Burn sizes are estimates.
 
-Sixteen additional Community playbooks draw on ten more X posts. Six share one post by @markomarinovic. Three draw on two posts by @nachoiacovino, and two draw on separate posts by @kostyniuk00. The other five credit @makisuo, @ryanthawks, @AlexanderTw33ts, @yeemio and @steveruizok. The catalog now has 71 playbooks. Of the 57 distinct primary X posts, 50 count toward the verified source total.
+Twenty-one additional Community playbooks draw on 15 more X posts. Six share one post by @markomarinovic, and five draw on a thread by @Voxyz_ai. Three draw on two posts by @nachoiacovino, and two draw on separate posts by @kostyniuk00. The other five credit @makisuo, @ryanthawks, @AlexanderTw33ts, @yeemio and @steveruizok. The catalog now has 76 playbooks. Of the 62 distinct primary X posts, 50 count toward the verified source total.
 
 The [quota announcement](https://x.com/bcherny/status/2135104183485501802) and [plan analysis](https://x.com/SemiAnalysis_/status/2135903620822401129) provide historical context. The banner links to [JFrog’s advisory](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/) and the related community post.
 
