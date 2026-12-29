@@ -219,6 +219,9 @@ html {
 body:has(dialog[open]) .catalog-page {
   overflow: hidden;
 }
+body:has(dialog[open]) .plan-bar {
+  display: none;
+}
 .plan-bar {
   flex: none;
   align-self: center;
@@ -591,11 +594,21 @@ dialog::backdrop {
   display: block;
   margin: 20px 0 8px;
 }
+.target {
+  position: relative;
+}
+.target > svg {
+  position: absolute;
+  right: 12px;
+  bottom: 16px;
+  pointer-events: none;
+}
 .target select {
+  appearance: none;
   display: block;
   width: 100%;
   margin-top: 8px;
-  padding-inline: 12px;
+  padding-inline: 12px 40px;
   border-radius: 8px;
   border-color: var(--edge);
   font-weight: 450;
@@ -668,11 +681,31 @@ dialog:has(.starter) {
 }
 .agent-files {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0 16px;
   font-size: 14px;
 }
 .agent-files a {
+  flex-direction: column;
+  align-items: start;
+  justify-content: start;
+  gap: 4px;
   min-height: 44px;
+  text-decoration: none;
+}
+.agent-files span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: underline;
+}
+.agent-files small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.starter p {
+  margin-bottom: 0;
 }
 .sticky button {
   width: 100%;
@@ -1176,6 +1209,7 @@ article,
   text-align: center;
 }
 .exports button {
+  border: 1px solid var(--edge);
   color: var(--ink);
   background: transparent;
 }

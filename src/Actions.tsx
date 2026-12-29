@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Check,
+  ChevronDown,
   Copy,
   Link,
   Plus,
@@ -218,10 +219,14 @@ export function Drawer({
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const trigger = document.activeElement as HTMLElement | null;
+    // Hiding the bar expands the scrollport and can clamp its bottom offset.
+    const page = document.querySelector<HTMLElement>(".catalog-page");
+    const scrollTop = page?.scrollTop ?? 0;
     const dialog = ref.current!;
     if (!dialog.open) dialog.showModal();
     return () => {
       dialog.close();
+      if (page) page.scrollTop = scrollTop;
       // Clearing the plan can remove the button that opened this drawer.
       const restore = trigger?.isConnected
         ? trigger
@@ -262,12 +267,19 @@ export function Handoff({ close }: { close: () => void }) {
         <pre>{HANDOFF}</pre>
         <h3>Inspect the files</h3>
         <div className="agent-files">
-          {["/llms.txt", "/prompts.json", "/agent.md", "/llms-full.txt"].map((path) => (
+          {[
+            ["/llms.txt", "Routing guide & index"],
+            ["/prompts.json", "Structured JSON catalog"],
+            ["/agent.md", "Agent triage rules"],
+            ["/llms-full.txt", "All prompts in Markdown"],
+          ].map(([path, description]) => (
             <a key={path} href={path} target="_blank" rel="noreferrer">
-              {path} <ArrowUpRight />
+              <span>{path} <ArrowUpRight /></span>
+              <small>{description}</small>
             </a>
           ))}
         </div>
+        <p>Get one prompt at <code>/playbooks/&lt;slug&gt;.md</code>.</p>
       </div>
       <div className="sticky">
         <CopyButton value={HANDOFF} label="Copy starter prompt" />
@@ -317,6 +329,7 @@ export function Detail({ p, plan }: { p: Playbook; plan: Selection }) {
               <option key={w}>{w}</option>
             ))}
           </select>
+          <ChevronDown aria-hidden="true" />
         </label>
         {target === wrappers[1] && (
           <p>Set read-only permissions in Claude Code. The prompt can’t enforce them.</p>
