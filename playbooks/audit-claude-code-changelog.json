@@ -1,0 +1,15 @@
+{
+  "slug": "audit-claude-code-changelog",
+  "origin": "Community",
+  "title": "Check Claude Code instructions against the changelog",
+  "category": "Docs & Context Diet",
+  "size": "15m Quick Win",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Find stale commands, settings, shortcuts and flags in your Claude Code notes. Check the newest mention first so you catch features that came back.",
+  "prompt": "Keep this audit read-only. If network access and temporary storage are allowed, shallow-clone https://github.com/anthropics/claude-code into a fresh temporary directory outside this repo. Read CHANGELOG.md there. Otherwise ask me for a local copy. Do not edit any files or run code from the clone.\n\nScan the approved local CLAUDE.md files, skills, commands, hooks, settings and notes. Record every Claude Code command, setting, shortcut and flag with its file and line number. Omit secrets and private values. Never send local content to the remote.\n\nLook up each item in CHANGELOG.md from newest version to oldest. Use the latest entry that addresses the behavior in question. A later release may have restored a removed feature.\n\nReturn a table with file and line, what I wrote, what changed, the version and what to use now. Link each finding to its changelog entry. Write \"not found\" wherever the changelog leaves a question open. Do not guess or apply fixes.",
+  "authorHandle": "@Nazik2053",
+  "sourceUrl": "https://x.com/Nazik2053/status/2137481186683290041",
+  "date": "2026-12-28",
+  "engagement": "29 likes, 19 bookmarks, 4 reposts, 1,889 views"
+}

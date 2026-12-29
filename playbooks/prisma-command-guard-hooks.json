@@ -1,0 +1,15 @@
+{
+  "slug": "prisma-command-guard-hooks",
+  "origin": "Community",
+  "title": "Enforce repo rules with Claude Code hooks",
+  "category": "Hardening & Security",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Adapt Prisma's hook setup to catch the wrong package manager, suggest a focused test command and format only the file Claude just edited.",
+  "prompt": "Read the repo rules, scripts and existing Claude Code settings. Show me every file you would add or change, what each hook would run and how to disable it. Get my approval for each file before editing. Record the starting commit and work on a separate local branch. Preserve existing hooks. Get independent review before deleting any code.\n\nIn .claude/settings.json, add a PreToolUse hook for Bash. Block only commands the repo disallows, such as the wrong package manager or a full local test run. Return the exact approved alternative for the affected package. Test the hook with blocked and allowed examples without executing the input commands.\n\nAdd a PostToolUse hook for Write|Edit. Run the repo's formatter only on the changed file after checking that its path stays inside the worktree.\n\nUse WorktreeCreate to fetch origin/main and create each new worktree from that fresh base. Stop if the fetch fails. Write a note in the new worktree's CLAUDE.local.md restricting reads, writes and commands to that directory. The note alone cannot enforce access limits.\n\nFor each check, name the defect that would turn it red. Show each regression test failing before the fix and passing afterward. Reject tests that merely repeat the implementation. Keep related changes together and skip one-line chore PRs. If review flags a defect, fix every instance in the diff.\n\nExercise the hooks in a disposable worktree and run the approved repo checks. Report the results, diff and rollback steps. Ask before pushing, merging or deploying.",
+  "authorHandle": "@thenowhereway",
+  "sourceUrl": "https://x.com/thenowhereway/status/2137777546683191701",
+  "date": "2026-12-29",
+  "engagement": "102 likes, 12 bookmarks, 4 reposts, 1,664 views"
+}

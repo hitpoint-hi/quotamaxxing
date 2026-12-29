@@ -1,0 +1,15 @@
+{
+  "slug": "game-council-hill-climb",
+  "origin": "Community",
+  "title": "Improve a game with three independent reviewers",
+  "category": "Overnight & Meta",
+  "size": "Overnight Swarm",
+  "safety": "PR-Producing",
+  "agent": "Multi-Agent",
+  "summary": "Replay the same scene after each change. Compare footage, gameplay and frame times with the best working build before keeping a change.",
+  "prompt": "Get my approval for the game or interactive 3D scene, scope, success criteria and overnight time and compute budget before editing. Record the starting commit and work on a separate local branch. Keep the best playable build available throughout. Get independent review before deleting any code.\n\nRun the build. Record the scene, camera path, inputs, seed, hardware and graphics settings so you can repeat the run. Capture screenshots, gameplay with audio and frame times.\n\nGive the evidence to three independent review agents. Have the first assess graphics, lighting, materials and cinematography. The second covers physics, animation, controls, audio and immersion. The third reviews creative direction, technical quality and performance. Have each score their assigned dimensions individually from 1 to 10 and cite a frame, clip or measurement for each score. Mark missing evidence as unassessed. Never invent scores.\n\nFor the biggest gap, propose competing fixes and predict what each would improve. Try one change at a time. Run the tests, replay the same sequence under identical conditions and have the reviewers compare the captures and measurements. Save a new best build only when you measure an improvement. Revert your change if it causes a regression. Never hide flaws behind heavy bloom, fog or blur. If progress stalls, try a different rendering, shader or simulation approach within scope.\n\nRepeat within budget, reserving time to verify the best build. Stop at the limit. Leave a playable build, a before and after scorecard with evidence, check results, unresolved flaws and rollback steps. Ask before pushing, merging or deploying.",
+  "authorHandle": "@jankrom123",
+  "sourceUrl": "https://x.com/jankrom123/status/2137807115720765486",
+  "date": "2026-12-29",
+  "engagement": "777 likes, 1,659 bookmarks, 38 reposts, 84.4K views"
+}
