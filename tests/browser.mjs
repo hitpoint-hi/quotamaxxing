@@ -5,6 +5,8 @@ import { chromium } from "playwright-core";
 import { AxeBuilder } from "@axe-core/playwright";
 
 const origin = process.env.ORIGIN || "http://127.0.0.1:5191";
+const screenshots = process.env.SCREENSHOTS || "screenshots";
+const paste = process.platform === "darwin" ? "Meta+v" : "Control+v";
 const browser = await chromium.launch();
 try {
   const context = await browser.newContext();
@@ -36,6 +38,7 @@ try {
     [1440, 900, "dark", "dark"],
     [375, 812, "light", "mobile"],
     [390, 844, "dark", "mobile-dark"],
+    [1280, 800, "light"],
     [900, 560, "light"],
     [1024, 768, "dark"],
     [320, 640, "light"],
@@ -50,10 +53,28 @@ try {
       await page.evaluate(() => document.documentElement.scrollWidth),
       width,
     );
-    if (name) await page.screenshot({ path: "screenshots/" + name + ".png" });
+    if (name) await page.screenshot({ path: screenshots + "/" + name + ".png" });
     console.log(width, colorScheme, "OK");
-    if (width === 1440 || width === 375) {
-      await checkA11y(name);
+    if ([1440, 375, 390, 1280].includes(width)) await checkA11y(name || width);
+    if (width === 390) {
+      assert.ok(await page.locator(".plan strong").isVisible());
+      await page.locator(".notice summary").click();
+      assert.ok(await page.locator(".notice a").evaluateAll((links) =>
+        links.length === 2 && links.every((a) => getComputedStyle(a).display === "inline")));
+    }
+    if (width === 1280) {
+      await page.getByLabel("Category", { exact: true }).selectOption("Hardening & Security");
+      const firstCard = page.locator("article").first();
+      await firstCard.locator(".add").click();
+      const bar = await page.locator(".plan-bar").boundingBox();
+      assert.ok(bar && bar.y + bar.height <= height);
+      for (const card of (await page.locator("article").all()).slice(0, 3)) {
+        for (const action of ["Copy Prompt", "View Full"]) {
+          const box = await card.getByText(action).boundingBox();
+          assert.ok(box && box.y + box.height <= bar.y);
+        }
+      }
+      await firstCard.locator(".add").click();
     }
   }
   page.setDefaultTimeout(4500);
@@ -81,8 +102,15 @@ try {
   const input = page.getByRole("searchbox");
   assert.ok(await input.evaluate((el) => el === document.activeElement));
   await page.getByRole("button", { name: "Hand to an agent" }).click();
+  const dialog = page.getByRole("dialog");
+  assert.equal(await dialog.locator("pre").innerText(), HANDOFF);
+  assert.deepEqual(await dialog.locator("a").evaluateAll((links) => links.map((a) => a.pathname)),
+    ["/llms.txt", "/prompts.json", "/agent.md", "/llms-full.txt"]);
+  await dialog.getByText("Copy starter prompt").click();
+  await dialog.getByText("Copied").waitFor();
+  await page.keyboard.press("Escape");
   await input.focus();
-  await page.keyboard.press("Control+v");
+  await page.keyboard.press(paste);
   assert.equal(await input.inputValue(), HANDOFF);
   await input.fill("@theo");
   await page
@@ -92,7 +120,7 @@ try {
     .getByLabel("Agent Mode", { exact: true })
     .selectOption({ label: "Multi-Agent" });
   await page
-    .getByLabel("Burn Size", { exact: true })
+    .getByLabel("Time / Size", { exact: true })
     .selectOption({ label: "1h Deep Audit" });
   await page
     .getByLabel("Safety Mode", { exact: true })
@@ -105,11 +133,10 @@ try {
   await first.getByText("Copied").waitFor();
   await input.focus();
   await input.selectText();
-  await page.keyboard.press("Control+v");
+  await page.keyboard.press(paste);
   assert.match(await input.inputValue(), /^Read only.*Read every source/);
   await input.fill("@theo");
   await first.getByText("View Full").click();
-  const dialog = page.getByRole("dialog");
   await dialog.waitFor();
   assert.ok(page.url().endsWith("#slop-audit"));
   await dialog
@@ -118,7 +145,7 @@ try {
   assert.ok(
     (await dialog.locator("pre").innerText()).startsWith("Claude Code"),
   );
-  await context.grantPermissions(["clipboard-read"], { origin });
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
   await dialog.getByText("Copy permalink").click();
   await dialog.getByText("Copied").waitFor();
   assert.equal(
@@ -144,7 +171,9 @@ try {
   await page.reload();
   await page.waitForSelector('[data-theme="dark"]');
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.locator(".plan").click();
+  const bar = page.locator(".plan-bar");
+  assert.equal(await bar.innerText(), "Burn Plan (3) · Review & Copy");
+  await bar.click();
   await dialog.waitFor();
   assert.deepEqual(await dialog.locator(".row span").allInnerTexts(), [
     "1. Find agent bottlenecks",
@@ -160,11 +189,19 @@ try {
     .first()
     .click();
   assert.equal(await dialog.locator(".row").count(), 2);
+  await dialog.getByText("Clear all").click();
+  await dialog.getByText("Browse playbooks").waitFor();
+  assert.equal(await bar.count(), 0);
+  assert.equal(await page.evaluate(() => localStorage.getItem("plan")), "[]");
   await page.keyboard.press("Escape");
+  assert.ok(await page.locator(".plan:focus").isVisible());
   await first.getByText("View Full").click();
   await dialog.waitFor();
   assert.equal(await dialog.evaluate((el) => el.scrollWidth), 375);
   await checkA11y("prompt sheet");
+  await dialog.locator(".fade").waitFor();
+  await dialog.locator(".drawer-body").evaluate((el) => el.scrollTop = el.scrollHeight);
+  await dialog.locator(".fade").waitFor({ state: "detached" });
   await dialog.locator(".primary").click();
   await dialog.getByText("Copied").waitFor();
   // With the app bundle held back, the saved theme must already override the OS.
@@ -213,11 +250,11 @@ try {
   await page.locator("header").getByText("Submit").click();
   assert.equal(page.url(), origin + "/submit");
   await page.evaluate(() => localStorage.clear());
-  for (const [width, height, colorScheme, name, actionName] of [
-    [1440, 940, "light", "submit-light", "Open PR on GitHub"],
-    [1440, 940, "dark", "submit-dark", "Submit via GitHub Issue"],
-    [375, 812, "light", "submit-mobile", "Copy JSON"],
-    [320, 640, "dark", undefined, "Open PR on GitHub"],
+  for (const [width, height, colorScheme, name] of [
+    [1440, 940, "light", "submit-light"],
+    [1440, 940, "dark", "submit-dark"],
+    [375, 812, "light", "submit-mobile"],
+    [320, 640, "dark", undefined],
   ]) {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ colorScheme });
@@ -235,7 +272,7 @@ try {
       assert.equal(await link.getAttribute("rel"), "noopener noreferrer");
       assert.equal(await link.evaluate((a) => getComputedStyle(a).display), "inline");
     }
-    const inactive = page.locator('.exports button[aria-disabled="true"]:enabled');
+    const inactive = page.locator(".exports button:disabled");
     assert.equal(await inactive.count(), 3);
     for (const button of await inactive.all()) {
       await button.hover();
@@ -245,17 +282,16 @@ try {
       );
     }
     if (width === 1440) await checkA11y("empty form " + name);
-    // Playwright treats aria-disabled as disabled, so use real keyboard/pointer input.
-    const action = page.getByRole("button", { name: actionName, exact: true });
-    if (width === 1440) await action.click({ force: true });
-    else await action.press("Enter");
-    await page.locator("#title:focus").waitFor({ timeout: 3000 });
-    for (const key of ["title", "slug", "summary", "prompt", "authorHandle", "sourceUrl"]) {
-      assert.ok(await page.locator(`#${key}[aria-invalid="true"]`).isVisible());
-      assert.ok(await page.locator(`small#${key}-error`).isVisible());
+    const issues = page.locator(".issues a");
+    assert.equal(await issues.first().getAttribute("href"), "#title");
+    assert.equal(await issues.nth(1).getAttribute("href"), "#slug");
+    for (const key of ["slug", "title"]) {
+      await page.locator(`.issues a[href="#${key}"]`).click();
+      await page.locator(`#${key}:focus`).waitFor();
+      assert.ok(await page.locator("#" + key).evaluate((field) =>
+        field.closest("label").getBoundingClientRect().top >= document.querySelector(".mast").getBoundingClientRect().bottom));
     }
     const alert = page.getByRole("alert");
-    assert.match(await alert.innerText(), /Complete the 6 highlighted fields/);
     await page.locator("#title").fill("Check local documentation links");
     assert.equal(await alert.count(), 0);
     assert.equal(
@@ -280,11 +316,15 @@ try {
     await handle.fill("hitpoint_hi");
     await handle.blur();
     assert.equal(await handle.inputValue(), "@hitpoint_hi");
+    await page.getByText("Ready to submit").waitFor();
+    const original = new URL(await page.locator(".exports a").first().getAttribute("href"));
+    assert.ok(!("sourceUrl" in JSON.parse(original.searchParams.get("value"))));
     await page.locator("#sourceUrl").fill("http://example.org/docs");
     assert.equal(await page.locator(".exports a[href]").count(), 0);
-    await action.press("Enter");
-    await page.locator("#sourceUrl:focus").waitFor({ timeout: 3000 });
-    assert.match(await alert.innerText(), /Complete the highlighted field above/);
+    assert.equal(await inactive.count(), 3);
+    await page.locator('.issues a[href="#sourceUrl"]').click();
+    await page.locator("#sourceUrl:focus").waitFor();
+    assert.match(await page.locator("#sourceUrl-error").innerText(), /public HTTPS/);
     await page.locator("#sourceUrl").fill("https://example.org/docs");
     await page.getByText("Ready to submit").waitFor();
     assert.equal(
@@ -319,7 +359,7 @@ try {
     });
     if (name)
       await page.screenshot({
-        path: "screenshots/" + name + ".png",
+        path: screenshots + "/" + name + ".png",
         fullPage: true,
       });
     await checkA11y(name);
@@ -334,11 +374,13 @@ try {
     });
     assert.notEqual(foreground, background);
     await copy.click();
+    // Wait for the asynchronous clipboard write before sending the paste shortcut.
+    await page.getByRole("button", { name: "Copied", exact: true }).waitFor();
     assert.equal(await handle.inputValue(), "hitpoint_hi");
     assert.equal(await alert.count(), 0);
     await page.locator("#prompt").focus();
     await page.locator("#prompt").selectText();
-    await page.keyboard.press("Control+v");
+    await page.keyboard.press(paste);
     assert.equal(
       await page.locator("#prompt").inputValue(),
       url.searchParams.get("value"),

@@ -156,7 +156,21 @@ test("a fresh catalog works over stdio and escapes HTML separately from Markdown
   );
   assert.deepEqual(readdirSync(join(cwd, "public")), []);
   assert.ok(!existsSync(join(cwd, "src/catalog.generated.json")));
+  const original = {
+    origin: "Community", slug: "original", title: "Original", authorHandle: "@example",
+    category: entry.category, size: entry.size, safety: entry.safety, agent: entry.agent,
+    prompt: "Check the docs.", summary: "Find outdated examples.",
+  };
+  writeFileSync(join(cwd, "playbooks/original.json"), JSON.stringify(original));
   execFileSync(process.execPath, ["scripts/generate.ts"], { cwd });
+  const markdown = read(join(cwd, "public/playbooks/original.md"));
+  assert.match(markdown, /Community\n- @example\n/);
+  assert.doesNotMatch(markdown, /undefined|<>/);
+  assert.ok(read(join(cwd, "public/llms-full.txt")).includes(markdown));
+  const feed = JSON.parse(read(join(cwd, "public/prompts.json")));
+  assert.deepEqual(feed.playbooks.at(-1).posts, [
+    { author: "@example", date: null, engagement: null },
+  ]);
   const home = read(join(cwd, "index.html"));
   assert.ok(
     home.includes(`property="og:title" content="${escaped} · QuotaMaxxing"`),

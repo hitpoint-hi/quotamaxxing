@@ -14,8 +14,13 @@ const reviewedPosts = new Set([
 export const verifiedSourceCount = new Set(
   catalog.flatMap((p) =>
     p.origin === "X adaptation" ||
-    (p.origin === "Community" && reviewedPosts.has(p.sourceUrl))
+    (p.origin === "Community" && p.sourceUrl && reviewedPosts.has(p.sourceUrl))
       ? [p.sourceUrl]
       : [],
   ),
 ).size;
+
+export function isSharedThread(url: string) {
+  return /^https:\/\/x\.com\/\w+\/status\/\d+/.test(url) &&
+    catalog.filter((p) => p.posts.some((post) => post.url === url)).length > 1;
+}

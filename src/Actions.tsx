@@ -11,9 +11,10 @@ import {
   Eye,
   BadgeCheck,
   MessageCircle,
+  Layers,
 } from "lucide-react";
-import { SITE_URL } from "./config.ts";
-import { catalog, type Playbook } from "./catalog.ts";
+import { HANDOFF, SITE_URL } from "./config.ts";
+import { catalog, isSharedThread, type Playbook } from "./catalog.ts";
 import {
   ordered,
   phase,
@@ -104,7 +105,11 @@ export function CopyButton({
   );
 }
 
-export type Selection = { list: Playbook[]; toggle: (p: Playbook) => void };
+export type Selection = {
+  list: Playbook[];
+  toggle: (p: Playbook) => void;
+  clear: () => void;
+};
 export function Add({
   p,
   plan,
@@ -152,14 +157,20 @@ export function Credit({ p, full = false }: { p: Playbook; full?: boolean }) {
         );
         const bookmarks = s.engagement?.match(/([\d,.]+[KM]?) bookmarks?\b/);
         return (
-          <div key={s.url} className="credits">
-            <a target="_blank" rel="noreferrer" href={s.url}>
-              {s.author}
-              <ArrowUpRight />
-            </a>
+          <div key={s.url ?? s.author} className="credits">
+            {s.url ? (
+              <a target="_blank" rel="noreferrer" href={s.url}>
+                {s.author}
+                <ArrowUpRight />
+              </a>
+            ) : (
+              <strong>{s.author}</strong>
+            )}
             {full ? (
               <span>
+                {" · "}
                 {[s.date, s.engagement].filter(Boolean).join(" · ") || fallback}
+                {s.url && isSharedThread(s.url) && " · from shared X thread"}
               </span>
             ) : (
               <>
@@ -211,7 +222,11 @@ export function Drawer({
     if (!dialog.open) dialog.showModal();
     return () => {
       dialog.close();
-      trigger?.focus({ preventScroll: true });
+      // Clearing the plan can remove the button that opened this drawer.
+      const restore = trigger?.isConnected
+        ? trigger
+        : document.querySelector<HTMLButtonElement>(".plan");
+      restore?.focus({ preventScroll: true });
     };
   }, []);
   return (
@@ -239,17 +254,61 @@ export function Drawer({
   );
 }
 
+export function Handoff({ close }: { close: () => void }) {
+  return (
+    <Drawer title="Hand to an agent" close={close}>
+      <div className="drawer-body starter">
+        <h3>Starter prompt</h3>
+        <pre>{HANDOFF}</pre>
+        <h3>Inspect the files</h3>
+        <div className="agent-files">
+          {["/llms.txt", "/prompts.json", "/agent.md", "/llms-full.txt"].map((path) => (
+            <a key={path} href={path} target="_blank" rel="noreferrer">
+              {path} <ArrowUpRight />
+            </a>
+          ))}
+        </div>
+      </div>
+      <div className="sticky">
+        <CopyButton value={HANDOFF} label="Copy starter prompt" />
+      </div>
+    </Drawer>
+  );
+}
+
+export function PlanBar({ count, open }: { count: number; open: () => void }) {
+  return count ? (
+    <button className="plan-bar primary" aria-haspopup="dialog" onClick={open}>
+      <Layers />
+      Burn Plan ({count}) · Review &amp; Copy
+    </button>
+  ) : null;
+}
+
 export function Detail({ p, plan }: { p: Playbook; plan: Selection }) {
   const [target, setTarget] = useState<Wrapper>(wrappers[0]);
   const value = wrap(p, target);
+  const end = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const marker = end.current!;
+    const observer = new IntersectionObserver(
+      ([entry]) => setMore(!entry.isIntersecting),
+      { root: marker.parentElement },
+    );
+    observer.observe(marker);
+    return () => observer.disconnect();
+  }, []);
   return (
     <>
       <div className="drawer-body">
         <p>
           {p.category} · {p.size} · {p.safety} · {p.agent}
         </p>
+        <h3>{p.origin === "X adaptation" ? "Source · Adapted from X" : "Source"}</h3>
+        <Credit p={p} full />
         <label className="target">
-          Target wrapper
+          Format for
           <select
             value={target}
             onChange={(e) => setTarget(e.target.value as Wrapper)}
@@ -260,10 +319,7 @@ export function Detail({ p, plan }: { p: Playbook; plan: Selection }) {
           </select>
         </label>
         {target === wrappers[1] && (
-          <p>
-            Set read-only permissions in Claude Code before pasting. A prompt
-            alone cannot enforce them.
-          </p>
+          <p>Set read-only permissions in Claude Code. The prompt can’t enforce them.</p>
         )}
         <pre tabIndex={0}>{value}</pre>
         {p.why && (
@@ -272,8 +328,6 @@ export function Detail({ p, plan }: { p: Playbook; plan: Selection }) {
             <p>{p.why}</p>
           </>
         )}
-        <h3>{p.origin === "X adaptation" ? "Adapted from X" : "Source"}</h3>
-        <Credit p={p} full />
         {p.excerpts.length > 0 && (
           <details>
             <summary>Verbatim source excerpts</summary>
@@ -290,8 +344,9 @@ export function Detail({ p, plan }: { p: Playbook; plan: Selection }) {
             value={`${SITE_URL}/#${p.id}`}
           />
         </div>
+        <div ref={end} aria-hidden="true" />
       </div>
-      <div className="sticky">
+      <div className={more ? "sticky fade" : "sticky"}>
         <CopyButton key={target} value={value} />
       </div>
     </>
@@ -316,6 +371,9 @@ export function Plan({ plan, close }: { plan: Selection; close: () => void }) {
   return (
     <>
       <div className="drawer-body">
+        <button className="secondary clear-plan" onClick={plan.clear}>
+          Clear all
+        </button>
         {rows.map((p, i) => (
           <div key={p.id}>
             {(i === 0 || phase(rows[i - 1]) !== phase(p)) && (
@@ -335,7 +393,8 @@ export function Plan({ plan, close }: { plan: Selection; close: () => void }) {
             </div>
           </div>
         ))}
-        <h3>Meta-Dispatcher Prompt</h3>
+        <h3>Combined Prompt Preview</h3>
+        <p>Every selected prompt appears in full after the opening instructions.</p>
         <pre tabIndex={0}>{prompt}</pre>
         <p>
           Inspired by{" "}

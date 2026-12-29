@@ -33,6 +33,9 @@ test("robots, sitemap and fallback are published at the site root", () => {
     urls,
     Object.keys(titles).map((path) => SITE_URL + path),
   );
+  for (const path of ["/llms.txt", "/llms-full.txt", "/agent.md", "/playbooks/*"]) {
+    assert.ok(read("_headers").includes(path + "\n  Content-Type: text/plain; charset=utf-8"));
+  }
   assert.equal(read("_redirects").trim(), "/* /index.html 200");
 });
 

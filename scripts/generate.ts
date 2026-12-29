@@ -33,7 +33,7 @@ function markdown(p: Playbook) {
   const credits = p.posts.map(
     (s) =>
       "- " +
-      [s.author, "<" + s.url + ">", s.date, s.engagement && md(s.engagement)]
+      [s.author, s.url && "<" + s.url + ">", s.date, s.engagement && md(s.engagement)]
         .filter(Boolean)
         .join(" · "),
   );
@@ -96,7 +96,7 @@ function routeContent(route: Exclude<keyof typeof pages, "/">) {
   <h1>Submit a playbook</h1>
   <ol>
     <li>Describe one task, the expected result and when the agent should stop. Keep private details out of your draft.</li>
-    <li>Copy the JSON example from the <a href="${REPO_URL}/blob/main/CONTRIBUTING.md">contribution guide</a>. Include the author's handle and a public HTTPS source.</li>
+    <li>Copy the JSON example from the <a href="${REPO_URL}/blob/main/CONTRIBUTING.md">contribution guide</a>. Include the author's X or GitHub handle. Omit the source URL for an original unpublished prompt. Otherwise, include a public HTTPS link.</li>
     <li>Add one new file named <code>playbooks/&lt;slug&gt;.json</code> with <code>origin</code> set to <code>Community</code>. Use a unique lowercase slug with hyphens.</li>
     <li>Run <code>npm run validate</code>, <code>npm run typecheck</code>, <code>npm test</code> and <code>npm run build</code>. Open a <a href="${REPO_URL}/pulls">pull request</a> with only that file, or paste your JSON into a <a href="${REPO_URL}/issues/new">GitHub issue</a> for review.</li>
   </ol>

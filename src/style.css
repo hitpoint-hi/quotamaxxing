@@ -194,7 +194,7 @@ html {
 .plan {
   border-radius: 24px;
 }
-.plan span {
+.plan > span {
   display: grid;
   place-items: center;
   min-width: 20px;
@@ -205,6 +205,28 @@ html {
   font-size: 12px;
   padding: 0 4px;
 }
+/* Reserve a separate row so the floating button never covers a card or footer. */
+#root:has(.catalog-page) {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.catalog-page {
+  overflow-y: auto;
+  scroll-padding-top: 80px;
+  flex: 1;
+}
+body:has(dialog[open]) .catalog-page {
+  overflow: hidden;
+}
+.plan-bar {
+  flex: none;
+  align-self: center;
+  margin: 8px auto max(8px, env(safe-area-inset-bottom));
+  border-radius: 24px;
+  min-height: 48px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
+}
 .plan:hover,
 .primary:hover {
   color: var(--paper);
@@ -214,7 +236,7 @@ html {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 40px 0 32px;
+  padding: 24px 0 20px;
   gap: 16px;
 }
 h1 {
@@ -226,7 +248,7 @@ h1 {
 .chart {
   color: var(--art);
   width: 40%;
-  max-height: 172px;
+  max-height: 144px;
   flex-shrink: 1;
 }
 .stats {
@@ -298,7 +320,7 @@ code {
 }
 search {
   display: block;
-  margin: 28px 0 20px;
+  margin: 16px 0;
 }
 .bar {
   gap: 12px;
@@ -369,9 +391,9 @@ article:hover {
   border-color: currentColor;
 }
 .results {
-  gap: 20px;
+  gap: 12px;
   font-size: 14px;
-  margin-top: 8px;
+  margin-bottom: -8px;
 }
 .results button {
   color: var(--accent);
@@ -385,7 +407,7 @@ article {
   border-radius: 12px;
   border: 1px solid var(--line);
   background: var(--paper);
-  padding: 20px 24px;
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -396,7 +418,7 @@ article {
   justify-content: space-between;
 }
 .top {
-  margin: 0 -8px 12px 0;
+  margin: 0 -8px 8px 0;
 }
 .badge {
   font-size: 12px;
@@ -438,7 +460,7 @@ article p {
   color: var(--muted);
   font-size: 14px;
   line-height: 1.55;
-  margin: 8px 0 20px;
+  margin: 8px 0 12px;
   flex: 1;
 }
 .meta,
@@ -453,7 +475,7 @@ article p {
   color: var(--muted);
 }
 .meta {
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 .meta span,
 .credits a,
@@ -483,8 +505,8 @@ article p {
 }
 .card-actions {
   border-top: 1px solid var(--line);
-  padding-top: 16px;
-  margin-top: 16px;
+  padding-top: 12px;
+  margin-top: 12px;
   flex-wrap: wrap;
 }
 .card-actions .primary {
@@ -590,8 +612,15 @@ pre {
 .sources .credits {
   display: block;
   line-height: 1.7;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
   text-wrap: pretty;
+}
+.sources .credits a {
+  display: inline-flex;
+  vertical-align: middle;
+}
+.sources .credits span {
+  display: inline;
 }
 .drawer-body summary {
   text-decoration: underline;
@@ -613,6 +642,37 @@ blockquote {
   border-top: 1px solid var(--line);
   border-bottom: none;
   padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+.sticky.fade {
+  position: relative;
+}
+.sticky.fade::before {
+  content: "";
+  position: absolute;
+  inset: -32px 0 100%;
+  pointer-events: none;
+  background: linear-gradient(transparent, var(--paper));
+}
+.clear-plan {
+  float: right;
+}
+.starter h3:first-child {
+  margin-top: 0;
+}
+dialog:has(.starter) {
+  height: fit-content;
+  inset-inline: 0;
+  margin: auto;
+  border-radius: 16px;
+  width: min(520px, 100%);
+}
+.agent-files {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  font-size: 14px;
+}
+.agent-files a {
+  min-height: 44px;
 }
 .sticky button {
   width: 100%;
@@ -662,6 +722,17 @@ blockquote {
 .builder form {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px 16px;
+}
+@media (min-width: 1200px) and (max-height: 840px) {
+  .hero {
+    padding-block: 16px;
+  }
+  .hero h1 {
+    font-size: 36px;
+  }
+  .chart {
+    max-height: 120px;
+  }
 }
 @media (max-width: 1199px) {
   .meta,
@@ -752,6 +823,15 @@ blockquote {
   .bar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .facet.active {
+    height: auto;
+    min-height: 44px;
+  }
+  .facet.active span {
+    white-space: normal;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
   article {
     padding: 16px 20px;
   }
@@ -770,7 +850,7 @@ blockquote {
   }
   .handoff .primary {
     width: 100%;
-    min-height: 40px;
+    min-height: 44px;
   }
   .mast:has(.handoff) {
     position: relative;
@@ -799,11 +879,14 @@ blockquote {
   button,
   .icon,
   footer a,
-  .credits a,
+  .byline .credits a,
   .legal > a,
   h2 a,
   .drawer-body p a {
     min-height: 44px;
+  }
+  .sources .credits a {
+    display: inline;
   }
   .drawer-body p a {
     display: inline-flex;
@@ -846,11 +929,6 @@ blockquote {
   }
   .notice details div {
     padding-top: 8px;
-  }
-  .notice a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
   }
   search {
     margin: 20px 0 16px;
@@ -925,19 +1003,25 @@ blockquote {
   .submit-link {
     font-size: 13px;
   }
-  .plan .plan-label {
+  .plan svg {
+    display: none;
+  }
+  dialog:has(.starter) {
+    margin-bottom: 0;
+    border-radius: 16px 16px 0 0;
+  }
+}
+@media (max-width: 389px) {
+  .plan strong span {
     position: absolute;
     clip-path: inset(50%);
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    white-space: nowrap;
-  }
-  .plan svg {
-    display: block;
+    white-space: pre;
   }
 }
 @media (max-width: 359px) {
+  .mast .container {
+    gap: 0;
+  }
   .brand img {
     display: none;
   }
@@ -984,15 +1068,6 @@ blockquote {
   color: var(--accent);
   border-color: currentColor;
 }
-.handoff .manual {
-  position: absolute;
-  background: var(--paper);
-  padding: 12px;
-  max-width: min(320px, 90vw);
-}
-.handoff textarea {
-  min-height: 160px;
-}
 .builder label {
   display: grid;
   gap: 6px;
@@ -1001,6 +1076,7 @@ blockquote {
   min-width: 0;
 }
 .builder :is(input, select, textarea) {
+  scroll-margin-top: 48px;
   width: 100%;
   min-width: 0;
   padding: 10px 12px;
@@ -1103,13 +1179,13 @@ article,
   color: var(--ink);
   background: transparent;
 }
-.exports button:not([aria-disabled="true"]):hover {
+.exports button:enabled:hover {
   background: transparent;
   color: var(--accent);
   border-color: var(--accent);
 }
-.exports button[aria-disabled="true"],
-.exports button[aria-disabled="true"]:hover {
+.exports button:disabled,
+.exports button:disabled:hover {
   background: transparent;
   color: var(--muted);
   cursor: not-allowed;

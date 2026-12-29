@@ -29,10 +29,19 @@ test("PR scope uses the merge's first parent when the base has advanced", (t) =>
   git("commit", "--allow-empty", "-m", "Initial");
   const base = git("rev-parse", "HEAD");
   git("checkout", "-b", "submission");
-  writeFileSync(join(cwd, "playbooks/example.json"), '{"origin":"Community"}');
+  const original = {
+    origin: "Community", slug: "example", title: "Example", authorHandle: "@example",
+    category: "Docs & Context Diet", size: "15m Quick Win", safety: "Read-Only Audit",
+    agent: "Single Prompt", summary: "Check docs.", prompt: "Read the README.",
+  };
+  const file = join(cwd, "playbooks/example.json");
+  writeFileSync(file, JSON.stringify(original));
   git("add", "playbooks/example.json");
   git("commit", "-m", "Submit one file");
   check(base);
+  writeFileSync(file, JSON.stringify({ ...original, sourceUrl: "http://example.org" }));
+  assert.throws(() => check(base), /public HTTPS/);
+  writeFileSync(file, JSON.stringify(original));
   git("checkout", "main");
   writeFileSync(join(cwd, "README.md"), "Unrelated base change");
   git("add", "README.md");

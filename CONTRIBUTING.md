@@ -1,6 +1,6 @@
 # Share a playbook
 
-Open the [submission form](https://quotamaxxing.dev/submit). Describe one task, choose its estimated burn size and explain what the agent should return. Include a public HTTPS source and the author's handle. Keep secrets, private code and personal information out of the form.
+Open the [submission form](https://quotamaxxing.dev/submit). Describe one task, estimate how long it takes and explain what the agent should return. Include the author's X or GitHub handle. For your own unpublished prompt, omit `sourceUrl`. Otherwise, provide a public HTTPS link. Keep secrets, private code and personal information out of the form.
 
 Choose **Open PR on GitHub** to open the file editor in [hitpoint-hi/quotamaxxing](https://github.com/hitpoint-hi/quotamaxxing). Review the JSON, save it to a new branch and propose a pull request. GitHub may ask you to sign in or fork first. For long prompts, copy the JSON and paste it into the blank editor. You can also open an issue and paste the JSON there. The links prepare drafts. You decide when to submit.
 
