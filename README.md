@@ -8,7 +8,7 @@ Clone [the repository](https://github.com/hitpoint-hi/quotamaxxing) and use Node
 
 Run `npm run build` to generate the static pages and agent feeds in `dist/`. Serve the build with `npm run preview` and open [http://127.0.0.1:5191](http://127.0.0.1:5191). To change the address, set `HOST` and `PORT` for the server and the matching `ORIGIN` for the browser tests.
 
-Use `npm run validate`, `npm run typecheck` and `npm test` to check the catalog and logic. With the server running and Playwright Chromium installed, `npm run test:browser` checks seven homepage and four submission viewport/theme combinations, exercises keyboard and clipboard behavior, runs accessibility checks and captures screenshots. The tests use an isolated browser context.
+Use `npm run validate`, `npm run typecheck` and `npm test` to check the catalog and logic. With the server running and Playwright Chromium installed, `npm run test:browser` checks eight homepage and four submission viewport/theme combinations, exercises keyboard and clipboard behavior, runs accessibility checks and captures screenshots. The tests use an isolated browser context. Set `SCREENSHOTS` to save images outside the tracked screenshots directory.
 
 ## Sources
 

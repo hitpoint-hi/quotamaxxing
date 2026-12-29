@@ -5,6 +5,7 @@ import {
   Sun,
   Moon,
   Layers,
+  FileText,
   LayoutGrid,
   Clock,
   ShieldCheck,
@@ -15,15 +16,14 @@ import {
 import { catalog, filter, type Playbook } from "./catalog.ts";
 import { keys, parseFilters, dimensions, type Filters } from "./engine.ts";
 import {
-  CopyButton,
+  Handoff,
+  PlanBar,
   Plan,
   Detail,
   Drawer,
-  type Selection,
 } from "./Actions.tsx";
 import { Card } from "./Card.tsx";
 import { Submit } from "./Submit.tsx";
-import { HANDOFF } from "./config.ts";
 import { pages } from "./pages.ts";
 import { Hero } from "./Hero.tsx";
 
@@ -41,8 +41,8 @@ function save(key: string, value: string) {
     /* Storage may be disabled. */
   }
 }
-const media = matchMedia("(prefers-color-scheme: dark)");
 function Theme() {
+  const [media] = useState(() => matchMedia("(prefers-color-scheme: dark)"));
   const [dark, set] = useState(() => {
     const saved = document.documentElement.dataset.theme || local("theme");
     return saved ? saved === "dark" : media.matches;
@@ -70,7 +70,7 @@ function Theme() {
 }
 const facets = {
   category: ["Category", LayoutGrid],
-  size: ["Burn Size", Clock],
+  size: ["Time / Size", Clock],
   safety: ["Safety Mode", ShieldCheck],
   agent: ["Agent Mode", Users],
 } as const;
@@ -158,27 +158,33 @@ const readUrl = () => ({
   filters: parseFilters(new URLSearchParams(location.search)),
   id: location.hash.slice(1),
 });
+export function restorePlan(saved: string | null): Playbook[] {
+  try {
+    const ids: unknown = JSON.parse(saved || "[]");
+    return Array.isArray(ids)
+      ? [...new Set(ids)].flatMap((id) => catalog.filter((p) => p.id === id))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 function App() {
   const [{ filters, id }, setUrl] = useState(readUrl);
-  const [show, setShow] = useState(false);
-  const [list, setList] = useState<Playbook[]>(() => {
-    try {
-      const ids: unknown = JSON.parse(local("plan") || "[]");
-      return Array.isArray(ids)
-        ? [...new Set(ids)].flatMap((id) => catalog.filter((p) => p.id === id))
-        : [];
-    } catch {
-      return [];
-    }
-  });
+  const [show, setShow] = useState<"plan" | "handoff" | null>(null);
+  const [list, setList] = useState(() => restorePlan(local("plan")));
+  function savePlan(next: Playbook[]) {
+    setList(next);
+    save("plan", JSON.stringify(next.map((row) => row.id)));
+  }
   const plan = {
+    clear: () => savePlan([]),
     list,
     toggle(p: Playbook) {
       const next = list.includes(p)
         ? list.filter((row) => row !== p)
         : [...list, p];
-      setList(next);
-      save("plan", JSON.stringify(next.map((row) => row.id)));
+      savePlan(next);
     },
   };
   const path = location.pathname.replace(/\/(?:index\.html)?$/, "");
@@ -188,7 +194,7 @@ function App() {
   const matches = filter(filters);
   useEffect(() => {
     const sync = () => {
-      setShow(false);
+      setShow(null);
       setUrl(readUrl());
     };
     window.addEventListener("popstate", sync);
@@ -229,7 +235,7 @@ function App() {
   }
   function close() {
     if (show) {
-      setShow(false);
+      setShow(null);
       return;
     }
     if (history.state?.detail) history.back();
@@ -237,61 +243,79 @@ function App() {
   }
   return (
     <>
-      <a className="skip" href="#content">
-        Skip to content
-      </a>
-      <header className="mast">
-        <div className="container">
-          <a href="/" className="brand">
-            <img src="/flame.svg" width="24" height="32" alt="" />
-            QuotaMaxxing
-          </a>
-          <a className="submit-link" href={submit ? "/" : "/submit"}>
-            {submit ? "Back" : "Submit"}
-          </a>
-          {!submit && (
-            <div className="handoff">
-              <CopyButton label="Hand to an agent" value={HANDOFF} />
-            </div>
-          )}
-          <Theme />
-          <button className="plan" onClick={() => setShow(true)}>
-            <Layers />
-            <strong className="plan-label">Burn Plan</strong>{" "}
-            <span>{list.length}</span>
-          </button>
-        </div>
-      </header>
-      <main className="container" id="content" tabIndex={-1}>
-        {submit ? (
-          <Submit />
-        ) : (
-          <>
-            <Hero />
-            <Toolbar values={filters} update={update} count={matches.length} />
-            <section className="grid" aria-label="Playbooks">
-              {matches.map((p) => (
-                <Card key={p.id} p={p} open={() => open(p)} plan={plan} />
-              ))}
-            </section>
-            {!matches.length && (
-              <section className="empty">
-                <h2>No playbooks match</h2>
-                <p>Try a shorter search or clear a filter.</p>
-              </section>
+      <div className={!submit || list.length ? "catalog-page" : undefined}>
+        <a className="skip" href="#content">
+          Skip to content
+        </a>
+        <header className="mast">
+          <div className="container">
+            <a href="/" className="brand">
+              <img src="/flame.svg" width="24" height="32" alt="" />
+              QuotaMaxxing
+            </a>
+            <a className="submit-link" href={submit ? "/" : "/submit"}>
+              {submit ? "Back" : "Submit"}
+            </a>
+            {!submit && (
+              <div className="handoff">
+                <button
+                  className="primary"
+                  aria-haspopup="dialog"
+                  onClick={() => setShow("handoff")}
+                >
+                  <FileText />
+                  Hand to an agent
+                </button>
+              </div>
             )}
-          </>
-        )}
-      </main>
-      <footer className="container">
-        <a href="/">QuotaMaxxing · quotamaxxing.dev</a>
-        <a href="/submit">Submit</a>
-        <a href="/privacy">Privacy</a>
-        <a href="/terms">Terms</a>
-        <a href="/prompts.json">prompts.json</a>
-        <a href="/llms.txt">llms.txt</a>
-      </footer>
-      {show ? (
+            <Theme />
+            <button
+              className="plan"
+              aria-haspopup="dialog"
+              aria-live="polite"
+              aria-atomic="true"
+              onClick={() => setShow("plan")}
+            >
+              <Layers />
+              <strong><span>Burn </span>Plan</strong>{" "}
+              <span>{list.length}</span>
+            </button>
+          </div>
+        </header>
+        <main className="container" id="content" tabIndex={-1}>
+          {submit ? (
+            <Submit />
+          ) : (
+            <>
+              <Hero />
+              <Toolbar values={filters} update={update} count={matches.length} />
+              <section className="grid" aria-label="Playbooks">
+                {matches.map((p) => (
+                  <Card key={p.id} p={p} open={() => open(p)} plan={plan} />
+                ))}
+              </section>
+              {!matches.length && (
+                <section className="empty">
+                  <h2>No playbooks match</h2>
+                  <p>Try a shorter search or clear a filter.</p>
+                </section>
+              )}
+            </>
+          )}
+        </main>
+        <footer className="container">
+          <a href="/">QuotaMaxxing · quotamaxxing.dev</a>
+          <a href="/submit">Submit</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+          <a href="/prompts.json">prompts.json</a>
+          <a href="/llms.txt">llms.txt</a>
+        </footer>
+      </div>
+      <PlanBar count={list.length} open={() => setShow("plan")} />
+      {show === "handoff" ? (
+        <Handoff close={close} />
+      ) : show === "plan" ? (
         <Drawer close={close} title={"Burn Plan (" + list.length + ")"}>
           <Plan plan={plan} close={close} />
         </Drawer>
@@ -306,4 +330,5 @@ function App() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+if (typeof document !== "undefined")
+  createRoot(document.getElementById("root")!).render(<App />);

@@ -1,6 +1,14 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { validateEntry, type Entry } from "../src/schema.ts";
+
+export function loadEntry(path: string, taken: ReadonlySet<string> = new Set()): Entry {
+  const entry = JSON.parse(readFileSync(path, "utf8"));
+  const issues = validateEntry(entry, basename(path), taken);
+  const messages = Object.entries(issues).map(([key, message]) => key + ": " + message);
+  if (messages.length) throw Error(messages.join("\n"));
+  return entry;
+}
 
 export function loadEntries() {
   const dir = join(import.meta.dirname, "../playbooks");
@@ -14,13 +22,9 @@ export function loadEntries() {
       continue;
     }
     try {
-      const entry = JSON.parse(readFileSync(join(dir, name), "utf8"));
-      const issues = validateEntry(entry, name, slugs);
-      if (Object.keys(issues).length) {
-        for (const [key, message] of Object.entries(issues))
-          errors.push(name + " (" + key + "): " + message);
-      } else entries.push(entry);
-      if (typeof entry?.slug === "string") slugs.add(entry.slug);
+      const entry = loadEntry(join(dir, name), slugs);
+      entries.push(entry);
+      slugs.add(entry.slug);
     } catch (e) {
       errors.push(name + ": " + String(e));
     }

@@ -34,9 +34,25 @@ test("handle cleanup adds one prefix and leaves invalid handles for validation",
   }
 });
 
-test("validator requires every submission field, strict options and an HTTPS source", () => {
+test("original Community drafts omit the source in JSON and GitHub drafts", () => {
+  const { sourceUrl, ...original } = draft;
+  assert.deepEqual(validateEntry(original, "doc-map.json", taken), {});
+  const { output } = prepareSubmission(original, taken);
+  assert.ok(output);
+  assert.deepEqual(JSON.parse(output.json), original);
+  assert.deepEqual(JSON.parse(new URL(output.pr).searchParams.get("value")!), original);
+  assert.doesNotMatch(new URL(output.issue).searchParams.get("body")!, /sourceUrl/);
+  assert.equal(toPlaybook(original).posts[0].author, original.authorHandle);
+  assert.equal(toPlaybook(original).posts[0].url, undefined);
+  const snapshot = JSON.parse(readFileSync("playbooks/slop-audit.json", "utf8"));
+  delete snapshot.sourceUrl;
+  assert.ok(validateEntry(snapshot, "slop-audit.json", new Set()).sourceUrl);
+});
+
+test("validator requires core fields, strict options and HTTPS for supplied sources", () => {
   assert.deepEqual(errors(draft), {});
   for (const key of Object.keys(draft)) {
+    if (key === "sourceUrl") continue;
     const copy: Record<string, unknown> = { ...draft };
     delete copy[key];
     assert.ok(Object.keys(errors(copy)).length, key);
@@ -55,6 +71,7 @@ test("validator requires every submission field, strict options and an HTTPS sou
     assert.ok(Object.keys(errors({ ...draft, ...field })).length);
   }
   for (const sourceUrl of [
+    "", " ", null, 0, false,
     "http://example.net",
     "https:///",
     "javascript:void(0)",

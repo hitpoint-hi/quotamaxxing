@@ -33,18 +33,20 @@ type Fields = {
 type Source = { authorHandle: string; sourceUrl: string };
 type Post = {
   author: string;
-  url: string;
+  url?: string;
   date: string | null;
   engagement: string | null;
 };
 type Snapshot = {
   why: string;
   refs: string[];
-  posts: Post[];
+  posts: (Post & { url: string })[];
   excerpts: string[];
   order: number;
 };
-export type Submission = Fields & Source & {
+export type Submission = Fields & {
+  authorHandle: string;
+  sourceUrl?: string;
   origin: "Community";
   date?: string;
   engagement?: string;
@@ -75,7 +77,7 @@ export function toPlaybook(entry: Entry): Playbook {
     posts: [
       {
         author: entry.authorHandle,
-        url: entry.sourceUrl,
+        ...(entry.sourceUrl && { url: entry.sourceUrl }),
         date: entry.date ?? null,
         engagement: entry.engagement ?? null,
       },
@@ -191,7 +193,7 @@ export function validateEntry(
       errors[key] = "Choose a valid " + key + ".";
   if (p.origin !== "Personal HQ Playbook") {
     allowed.push("sourceUrl", "authorHandle");
-    if (!sourceUrl(p.sourceUrl))
+    if ((p.origin !== "Community" || "sourceUrl" in p) && !sourceUrl(p.sourceUrl))
       errors.sourceUrl = "Use a public HTTPS source URL.";
     if (!nonempty(p.authorHandle) || !/^@[\w.-]{1,64}$/.test(p.authorHandle))
       errors.authorHandle = "Add an author handle starting with @.";

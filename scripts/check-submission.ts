@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { lstatSync, readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import type { Entry } from "../src/schema.ts";
+import { loadEntry } from "./validate.ts";
 
 const playbookPath = /^playbooks\/[a-z0-9-]+\.json$/;
 
@@ -86,7 +87,7 @@ if (import.meta.main) {
   for (const path of paths) {
     if (
       !lstatSync(path).isFile() ||
-      JSON.parse(readFileSync(path, "utf8")).origin !== "Community"
+      loadEntry(path).origin !== "Community"
     )
       throw Error("Submit a regular JSON file with origin Community.");
   }

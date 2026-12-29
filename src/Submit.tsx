@@ -21,7 +21,7 @@ import { CopyButton, copyText } from "./Actions.tsx";
 const taken = new Set(catalog.map((p) => p.slug));
 const options = {
   category: "Category",
-  size: "Burn size",
+  size: "Time / Size",
   safety: "Safety mode",
   agent: "Agent mode",
 };
@@ -47,11 +47,9 @@ function ExportLink({
   href,
   className,
   onClick,
-  onBlocked,
   children,
 }: {
   href?: string;
-  onBlocked: () => void;
   className: string;
   onClick?: React.MouseEventHandler<HTMLAnchorElement>;
   children: ReactNode;
@@ -67,41 +65,34 @@ function ExportLink({
       {children}
     </a>
   ) : (
-    <button
-      type="button"
-      className={className}
-      aria-disabled="true"
-      onClick={onBlocked}
-    >
+    <button type="button" className={className} disabled>
       {children}
     </button>
   );
+}
+
+export function prepareDraft(draft: Submission) {
+  // Export clicks can leave the handle focused, so normalize without relying on blur.
+  const { sourceUrl = "", ...rest } = draft;
+  const effectiveDraft = {
+    ...rest,
+    authorHandle: normalizeHandle(draft.authorHandle),
+    ...(sourceUrl === "" ? {} : { sourceUrl }),
+  };
+  return { effectiveDraft, ...prepareSubmission(effectiveDraft, taken) };
 }
 
 export function Submit() {
   const [draft, setDraft] = useState(initial);
   const [manualSlug, setManualSlug] = useState(false);
   const [touched, setTouched] = useState(new Set<string>());
-  const [blocked, setBlocked] = useState(false);
   const [pasteResult, setPasteResult] = useState<{
     href: string;
     copied: boolean;
   }>();
-  // Export clicks can leave the handle focused, so validate without relying on blur.
-  const effectiveDraft = { ...draft, authorHandle: normalizeHandle(draft.authorHandle) };
-  const { errors, output } = prepareSubmission(effectiveDraft, taken);
-  const count = Object.keys(errors).length;
-  function showErrors() {
-    setTouched(new Set(fields));
-    setBlocked(true);
-    const first = fields.find((key) => errors[key]);
-    if (!first) return;
-    requestAnimationFrame(() => {
-      const field = document.getElementById(first);
-      field?.focus({ preventScroll: true });
-      field?.scrollIntoView({ behavior: "smooth", block: "center" });
-    });
-  }
+  const { effectiveDraft, errors, output } = prepareDraft(draft);
+  const invalidFields = fields.filter((key) => errors[key]);
+  const count = invalidFields.length;
   function showError(key: keyof Submission) {
     return !!errors[key] && (touched.has(key) || !!draft[key]);
   }
@@ -109,14 +100,14 @@ export function Submit() {
     const invalid = showError(key);
     return {
       id: key,
-      value: draft[key],
-      required: true,
+      value: draft[key] ?? "",
+      required: key !== "sourceUrl",
       "aria-invalid": invalid,
       "aria-describedby": invalid ? key + "-error" : undefined,
       onBlur: () => {
         setTouched((prev) => new Set(prev).add(key));
         if (key === "authorHandle" && effectiveDraft.authorHandle !== draft.authorHandle) {
-          setDraft(effectiveDraft);
+          setDraft({ ...draft, authorHandle: effectiveDraft.authorHandle });
         }
       },
       onChange: (
@@ -125,7 +116,6 @@ export function Submit() {
         >,
       ) => {
         const value = e.target.value;
-        setBlocked(false);
         setPasteResult(undefined);
         if (key === "slug") setManualSlug(!!value);
         setDraft({
@@ -151,13 +141,14 @@ export function Submit() {
     <section className="builder">
       <h1>Submit a playbook</h1>
       <p>
-        Share a prompt that worked in your repo. Keep private details out of the
-        draft.
+        Prepare a GitHub pull request or issue draft. Nothing is published here.
+        Leave out private details. Fields marked * are required. We generate
+        the slug from your title. You can edit it.
       </p>
       <div className="workspace">
         <form onSubmit={(e) => e.preventDefault()}>
           <label>
-            Title
+            Title *
             <input
               {...input("title")}
               placeholder="Check local documentation links"
@@ -165,7 +156,7 @@ export function Submit() {
             {issue("title")}
           </label>
           <label>
-            Slug
+            Slug *
             <input
               {...input("slug")}
               placeholder="check-local-documentation-links"
@@ -175,7 +166,7 @@ export function Submit() {
           </label>
           {(Object.keys(options) as (keyof typeof options)[]).map((key) => (
             <label key={key}>
-              {options[key]}
+              {options[key]} *
               <select {...input(key)}>
                 {dimensions[key].map((text) => (
                   <option key={text}>{text}</option>
@@ -185,7 +176,7 @@ export function Submit() {
             </label>
           ))}
           <label className="wide">
-            Summary
+            Summary *
             <textarea
               {...input("summary")}
               rows={2}
@@ -194,7 +185,7 @@ export function Submit() {
             {issue("summary")}
           </label>
           <label className="wide">
-            Full prompt
+            Full prompt *
             <textarea
               {...input("prompt")}
               rows={6}
@@ -203,7 +194,7 @@ export function Submit() {
             {issue("prompt")}
           </label>
           <label>
-            Author handle
+            Author handle (@X or @GitHub) *
             <input
               {...input("authorHandle")}
               placeholder="@author"
@@ -212,7 +203,7 @@ export function Submit() {
             {issue("authorHandle")}
           </label>
           <label>
-            Source URL
+            Source URL (optional for original prompts)
             <input
               {...input("sourceUrl")}
               type="url"
@@ -240,9 +231,9 @@ export function Submit() {
           </div>
           {count > 0 && (
             <ul className="issues">
-              {Object.entries(errors).map(([key, message]) => (
+              {invalidFields.map((key) => (
                 <li key={key}>
-                  <a href={"#" + key}>{message}</a>
+                  <a href={"#" + key}>{errors[key]}</a>
                 </li>
               ))}
             </ul>
@@ -253,9 +244,11 @@ export function Submit() {
               GitHub so you can paste the JSON there.
             </p>
           )}
+          {!output && (
+            <p>Fix the fields above to open a GitHub draft or copy the JSON.</p>
+          )}
           <div className="exports">
             <ExportLink
-              onBlocked={showErrors}
               href={output?.pr}
               className="primary"
               onClick={output?.pastePR ? paste : undefined}
@@ -267,7 +260,6 @@ export function Submit() {
               <ExternalLink />
             </ExportLink>
             <ExportLink
-              onBlocked={showErrors}
               href={output?.issue}
               className="secondary"
               onClick={output?.pasteIssue ? paste : undefined}
@@ -285,18 +277,12 @@ export function Submit() {
                 label={"Copy " + output.path}
               />
             ) : (
-              <button type="button" aria-disabled="true" onClick={showErrors}>
+              <button type="button" disabled>
                 <Copy />
                 Copy JSON
               </button>
             )}
           </div>
-          {blocked && !output && (
-            <p role="alert">
-              Complete the {count === 1 ? "highlighted field" : count + " highlighted fields"}{" "}
-              above to submit on GitHub or copy JSON.
-            </p>
-          )}
           {pasteResult && (
             <p role={pasteResult.copied ? "status" : "alert"}>
               {pasteResult.copied
@@ -308,9 +294,6 @@ export function Submit() {
               .
             </p>
           )}
-          <p>
-            GitHub opens a draft for you to review. Nothing is published here.
-          </p>
           <p>
             Prefer to draft directly on GitHub? Open a{" "}
             <a
