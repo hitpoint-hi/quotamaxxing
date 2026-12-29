@@ -1,0 +1,13 @@
+{
+  "slug": "five-visitors-usability-test",
+  "origin": "Community",
+  "title": "Send five goal-driven visitors through the UI",
+  "category": "UI/UX & De-Slop",
+  "size": "1h Deep Audit",
+  "safety": "Read-Only Audit",
+  "agent": "Multi-Agent",
+  "summary": "Give five browser agents different reasons to visit the same page. Catch the first guess each makes on a phone and a laptop, even when they guess right.",
+  "prompt": "Confirm the page and five realistic visitor goals with me. Use only an approved local or staging preview with disposable fixtures. Keep the audit read-only. Make no file changes or external changes, and stop before any action that would save data or send a request with side effects.\n\nSend five independent browser agents to the page. Give each a different goal in the visitor's words, without hints about where to click. For example, ask when the next payment is due without naming the billing tab. Have each agent try its goal at both phone and laptop widths. Start each run in a fresh session without notes from earlier attempts.\n\nAt the first moment the visitor has to guess, record the exact viewport in pixels, the step and the UI element. Quote the visible label or describe where the control sits. What did the visitor expect to happen, and what happened next? Keep correct guesses in the report. If the visitor never had to guess, say how far they got.\n\nAccount for all ten runs. Group repeated guesses and put the worst problem first, weighing blocked goals and how many visitors stumbled. Turn each problem into a multiple-choice product decision. Give me concrete alternatives with the trade-off for each and recommend one based on what the visitors saw. Return the report in chat.",
+  "authorHandle": "@Voxyz_ai",
+  "sourceUrl": "https://x.com/Voxyz_ai/status/2137594440478806140"
+}

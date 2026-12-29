@@ -1,0 +1,13 @@
+{
+  "slug": "three-worktree-arena",
+  "origin": "Community",
+  "title": "Pit three isolated implementations in a test arena",
+  "category": "Overnight & Meta",
+  "size": "Overnight Swarm",
+  "safety": "PR-Producing",
+  "agent": "Multi-Agent",
+  "summary": "Have three agents build the same feature independently. Each gets to challenge the other two with failing tests. Keep every valid test, including the ones the winner already passes.",
+  "prompt": "Agree on one feature spec with me. Lock the acceptance criteria and the test command before anyone starts coding. Record the baseline commit and suite results. Get my approval to give three agents the same spec, each on its own local branch in a separate worktree at that commit. Keep their code and notes private from one another until all three finish.\n\nFreeze the three versions. Have each agent write tests against both of the others. A hit counts only if a test fails repeatedly on a clean run of the challenged version and the expected result follows from an agreed criterion. Reject flaky tests and demands outside the spec. Count duplicate reports of the same defect once per implementation.\n\nShow me a matrix with reviewers as rows and implementations as columns. Link each hit to its test and criterion, and explain any exclusions. Recommend the version with the fewest distinct hits. If there's a tie, let me choose. Wait for my approval before combining any work.\n\nBring the winner onto a separate target branch locally. Add every valid test from all six reviews to the final suite, including tests that only caught defects in the other versions. Reproduce each hit against the winner and fix it. Before removing code, have a second agent check who still uses it. Run the full suite and compare it with the baseline. Leave the results and rollback steps to return to the starting commit. Ask before pushing, publishing, merging or deploying.",
+  "authorHandle": "@Voxyz_ai",
+  "sourceUrl": "https://x.com/Voxyz_ai/status/2137594441267286315"
+}
