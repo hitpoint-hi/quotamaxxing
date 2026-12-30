@@ -1,0 +1,15 @@
+{
+  "slug": "rubric-gated-subagent-loop",
+  "origin": "Community",
+  "title": "Iterate until an independent reviewer scores 9 out of 10",
+  "category": "Overnight & Meta",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Multi-Agent",
+  "summary": "Pair a builder loop with a fresh subagent that scores each pass against an explicit rubric, removing self-review bias until every principle hits 9+/10 or the round cap stops it.",
+  "prompt": "Agree with me on the task scope, 3 to 5 concrete evaluation principles, the target threshold (at least 9 out of 10 on every principle) and a hard maximum number of rounds (default 4) before editing files. Record the starting commit, work on a separate local branch and get independent review before deleting any code.\n\nImplement or refine the target work and run the relevant build, lint, test or visual verification checks.\n\nAt the end of each round, launch a fresh independent subagent reviewer that has not seen your internal reasoning or prior self-assessments. Give the reviewer only the task requirements, the numbered rubric principles, the exact diff and objective verification evidence (test output or rendered screenshots). Ask the reviewer to score each principle from 1 to 10, cite concrete file paths or evidence for every deduction and list the highest-impact gaps needed to reach 9+. Require the reviewer to mark missing evidence as unassessed rather than guessing.\n\nAddress the cited gaps in the next pass without weakening checks or inflating scope, then re-verify and send the updated diff to a fresh reviewer pass. Repeat until every principle scores 9 or higher, or stop cleanly when the round limit is reached or progress stalls across two consecutive rounds.\n\nReport the round-by-round scorecard, final check results, any remaining gaps under 9 and rollback steps to return to the starting commit. Ask before pushing, merging or deploying.",
+  "authorHandle": "@Gabe_Kauffman",
+  "sourceUrl": "https://x.com/Gabe_Kauffman/status/2138021805818569212",
+  "date": "2026-12-29",
+  "engagement": "93 likes, 81 bookmarks, 5 reposts, 4,132 views"
+}

@@ -1,0 +1,15 @@
+{
+  "slug": "property-based-invariant-proofs",
+  "origin": "Community",
+  "title": "Prove critical invariants with property tests",
+  "category": "Tests & Regressions",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Turn plain-English rules for your highest-risk flow into property-based tests that try to break the code, with locked specs and deliberate counterexamples.",
+  "prompt": "Start with a baseline on a separate local branch and record the starting commit. Get my approval on the target flow, invariants and test dependencies before editing files. Get independent review before deleting any code.\n\nPick the single part of this codebase that would hurt most if it broke (such as billing, permissions, state sync, parsers or data persistence). Propose 3 concise plain-English invariants covering both safety rules (bad things never happen, such as double charges, lost writes or cross-tenant leaks) and liveness rules (valid actions eventually complete). Write down explicit assumptions next to each rule, explain each rule back in plain language and give one concrete input that should violate it. Wait for my sign-off, then lock those rules so they are not weakened later.\n\nTurn the approved invariants into deterministic seeded property tests using the repo's native stack (for example fast-check for TypeScript, hypothesis for Python, proptest for Rust or Go fuzzing). Cover round-trips, idempotency on duplicate calls, conservation laws, nasty boundary inputs, action sequences and injected external failures. Next to each rule, verify a deliberately broken input or mutation makes the check fail so no spec passes vacuously. Never add skipped tests or escape hatches.\n\nShrink every real failure to the smallest counterexample and keep it as a permanent regression unit test. If concurrency or ordering is central to the flow, draft one small state-machine or ordering check covering crashes, retries and duplicate delivery.\n\nDiff the final rules against the approved originals to confirm nothing was weakened. Report the exact checker output (not a summary), which invariants are covered under which assumptions, any real bugs found and rollback steps. Ask before pushing, merging or deploying.",
+  "authorHandle": "@0xRajat",
+  "sourceUrl": "https://x.com/0xRajat/status/2137874719076721125",
+  "date": "2026-12-29",
+  "engagement": "55 likes, 72 bookmarks, 1 repost, 4,596 views"
+}

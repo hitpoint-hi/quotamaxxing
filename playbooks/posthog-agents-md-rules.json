@@ -1,0 +1,15 @@
+{
+  "slug": "posthog-agents-md-rules",
+  "origin": "Community",
+  "title": "Harden AGENTS.md with public-PR guardrails",
+  "category": "Docs & Context Diet",
+  "size": "15m Quick Win",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Apply PostHog's AGENTS.md structure to keep root instructions short, enforce rendered UI checks, block silent CI warning suppression and require regression justification for new tests.",
+  "prompt": "Inspect this repo's root AGENTS.md (or CLAUDE.md), linked topic guides, CI workflows and test conventions. Before changing any file, show me the proposed plan and wait for my approval. Record the starting commit, work on a separate local branch and get independent review before deleting any rules or docs.\n\nAdapt these seven rules to fit this repository's real commands and structure:\n1. Keep the root instruction file short because it loads on every session. Move topic-specific rules into linked guides and state clearly when an agent should read each one.\n2. If an instruction file disagrees with the code, follow the code and update the instruction in the same diff.\n3. For visual or UX changes, render the affected screen and compare before and after. Reading code alone is not proof.\n4. Before the first push of a branch, scan the diff for secrets, private session notes or personal data because a push cannot be undone cleanly.\n5. After every push, read the CI report and fix or explain every open warning. Never silence a warning by raising a budget, adding an ignore or dropping a check.\n6. Never merge or enqueue a pull request without explicit human approval.\n7. Before adding a new test, state what realistic regression it catches that no existing test covers.\n\nVerify every linked path and command mentioned in the updated docs exists in this repo, run the repo's validation or doc checks and leave a concise diff summary with rollback steps. Ask before pushing, merging or deploying.",
+  "authorHandle": "@thenowhereway",
+  "sourceUrl": "https://x.com/thenowhereway/status/2138138012001489353",
+  "date": "2026-12-30",
+  "engagement": "93 likes, 16 bookmarks, 5 reposts, 2,350 views"
+}
