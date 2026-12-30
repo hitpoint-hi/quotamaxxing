@@ -1,0 +1,15 @@
+{
+  "slug": "planted-bug-test-audit",
+  "origin": "Community",
+  "title": "Find the bugs your tests would miss",
+  "category": "Tests & Regressions",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Score your test suite by planting 10 realistic bugs one at a time in a separate worktree, restoring the code after each run and writing minimal tests for every user-visible miss.",
+  "prompt": "Work on a separate local branch in a disposable git worktree. Record the starting commit, run the existing test suite once and record anything that already fails. Get my approval on the frozen bug list before editing files.\n\nBefore reading the test files, pick the 10 behaviors in this codebase that would hurt most if they broke silently. For each behavior, define one realistic bug a tired developer or coding agent could ship: a flipped condition, a missing permission check, a wrong default or a swallowed error. Use past bug fixes for ideas. Freeze the list and never swap a bug out because the tests caught it.\n\nLoop through the frozen list one bug at a time:\n1. Plant the single bug and verify the project still builds.\n2. Run the tests that cover that area and record whether the suite caught or missed it.\n3. Count a miss only if a real user or caller could observe the broken behavior, and show that visible difference.\n4. Restore the production code to clean state before moving to the next bug.\n\nClose the gaps in tests only. For each miss, write the smallest test that fails with the bug planted and passes with the code restored. Test observable caller behavior rather than internals. If an existing test should have caught the miss, repair that test instead of stacking a duplicate. Never weaken or delete an existing test to get a pass, and get independent review before deleting any test code. If you uncover a real bug in production code, leave production code untouched and report it separately with a failing test. If one planted bug blocks you, record why and finish the rest.\n\nWrite TEST_GAPS.md with the caught-out-of-10 score before and after, the worst miss and what a user would have seen, and a table listing each behavior, planted bug, caught or missed status and the new or repaired test. Confirm production files have zero diff against the starting commit, run the full test suite and include rollback steps. Ask before pushing, merging or deploying.",
+  "authorHandle": "@markomarinovic",
+  "sourceUrl": "https://x.com/markomarinovic/status/2137947362634990007",
+  "date": "2026-12-29",
+  "engagement": "85 likes, 90 bookmarks, 5 reposts, 3,029 views"
+}
