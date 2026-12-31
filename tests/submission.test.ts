@@ -233,9 +233,14 @@ test("source URLs reject local names and non-public IP literals", () => {
   for (const host of [
     "localhost",
     "LOCALHOST.:443",
+    "localhost..",
     "app.localhost",
     "router.local",
+    "router.local..",
     "intranet",
+    "intranet..",
+    ".example.com",
+    "a..example.com",
     "0.0.0.0",
     "127.1",
     "0x7f000001",
@@ -263,6 +268,7 @@ test("source URLs reject local names and non-public IP literals", () => {
   }
   for (const host of [
     "localhost.example.org",
+    "example.com.",
     "172.32.0.1",
     "8.8.8.8",
     "[2606:4700:4700::1111]",

@@ -44,7 +44,7 @@ test("zero-JS HTML includes discovery, guardrails and every categorized entry", 
     /<script[^>]*>[\s\S]*?<\/script>/g,
     "",
   );
-  for (const path of ["/llms.txt", "/llms-full.txt", "/prompts.json"]) {
+  for (const path of ["/llms.txt", "/llms-full.txt", "/agent.md", "/prompts.json"]) {
     const type = path.endsWith(".json") ? "application/json" : "text/plain";
     assert.ok(
       html
@@ -92,9 +92,27 @@ test("routing guide and triage instructions set the approval gate before executi
 test("individual Markdown files and full catalog retain exact prompts and every credit", () => {
   assert.equal(readdirSync("public/playbooks").length, catalog.length);
   const full = read("public/llms-full.txt");
+  const known = new Set(paths);
   for (const [i, p] of catalog.entries()) {
     const text = read("public" + paths[i]);
-    assert.ok(full.includes(text));
+    const [core, relatedSection] = text.split("\n## Related playbooks\n\n");
+    assert.ok(full.includes(core), p.slug);
+    assert.ok(relatedSection, p.slug);
+    const relatedLinks = [
+      ...relatedSection.matchAll(
+        /^- \[.+\]\((\/playbooks\/[a-z0-9-]+\.md)\) — /gm,
+      ),
+    ].map((m) => m[1]);
+    assert.equal(relatedLinks.length, 3, p.slug);
+    assert.equal(new Set(relatedLinks).size, 3, p.slug);
+    for (const link of relatedLinks) {
+      assert.ok(known.has(link), `${p.slug} -> ${link}`);
+      assert.notEqual(link, paths[i], p.slug);
+    }
+    assert.ok(
+      relatedSection.endsWith("\n\n[All playbooks](/llms.txt)\n"),
+      p.slug,
+    );
     for (const s of [
       p.prompt,
       p.origin,
@@ -156,17 +174,51 @@ test("a fresh catalog works over stdio and escapes HTML separately from Markdown
   );
   assert.deepEqual(readdirSync(join(cwd, "public")), []);
   assert.ok(!existsSync(join(cwd, "src/catalog.generated.json")));
+  execFileSync(process.execPath, ["scripts/generate.ts"], { cwd });
+  const singleDoc = read(join(cwd, "public/playbooks", entry.slug + ".md"));
+  assert.doesNotMatch(singleDoc, /## Related playbooks/);
+  assert.ok(singleDoc.endsWith("\n[All playbooks](/llms.txt)\n"));
   const original = {
     origin: "Community", slug: "original", title: "Original", authorHandle: "@example",
     category: entry.category, size: entry.size, safety: entry.safety, agent: entry.agent,
-    prompt: "Check the docs.", summary: "Find outdated examples.",
+    prompt: "Check the docs.\n\nRun:\n```sh\nnpm test\n```\nReport failures.",
+    summary: "Find outdated examples.",
   };
   writeFileSync(join(cwd, "playbooks/original.json"), JSON.stringify(original));
   execFileSync(process.execPath, ["scripts/generate.ts"], { cwd });
   const markdown = read(join(cwd, "public/playbooks/original.md"));
   assert.match(markdown, /Community\n- @example\n/);
   assert.doesNotMatch(markdown, /undefined|<>/);
-  assert.ok(read(join(cwd, "public/llms-full.txt")).includes(markdown));
+  const [originalCore, originalRelated] = markdown.split(
+    "\n## Related playbooks\n\n",
+  );
+  const fullCatalog = read(join(cwd, "public/llms-full.txt"));
+  assert.ok(fullCatalog.includes(originalCore));
+  assert.doesNotMatch(fullCatalog, /## Related playbooks/);
+  assert.ok(originalRelated);
+  const relatedTargets = [
+    ...originalRelated.matchAll(/^- \[.+\]\((\/playbooks\/[^)]+\.md)\) — /gm),
+  ].map((m) => m[1]);
+  assert.deepEqual(relatedTargets, [`/playbooks/${entry.slug}.md`]);
+  assert.ok(originalRelated.endsWith("\n\n[All playbooks](/llms.txt)\n"));
+  function extractPromptBlock(source: string) {
+    const afterPrompt = source.split("## Prompt\n\n")[1];
+    assert.ok(afterPrompt);
+    const open = afterPrompt.match(/^(`{3,})text\n/);
+    assert.ok(open);
+    const fence = open[1];
+    const body = afterPrompt.slice(open[0].length);
+    const close = body.indexOf("\n" + fence + "\n");
+    assert.notEqual(close, -1);
+    return { fence, prompt: body.slice(0, close) };
+  }
+  const mdBlock = extractPromptBlock(markdown);
+  assert.ok(mdBlock.fence.length >= 4);
+  assert.equal(mdBlock.prompt, original.prompt);
+  const fullOriginalSection = fullCatalog.slice(fullCatalog.indexOf("# Original\n"));
+  const fullBlock = extractPromptBlock(fullOriginalSection);
+  assert.ok(fullBlock.fence.length >= 4);
+  assert.equal(fullBlock.prompt, original.prompt);
   const feed = JSON.parse(read(join(cwd, "public/prompts.json")));
   assert.deepEqual(feed.playbooks.at(-1).posts, [
     { author: "@example", date: null, engagement: null },
@@ -176,6 +228,13 @@ test("a fresh catalog works over stdio and escapes HTML separately from Markdown
     home.includes(`property="og:title" content="${escaped} · QuotaMaxxing"`),
   );
   assert.ok(home.includes(`>${escaped}</a>`));
+  const ldRaw = home.match(
+    /<script type="application\/ld\+json">([\s\S]*?)<\/script>/,
+  )?.[1];
+  assert.ok(ldRaw);
+  assert.doesNotMatch(ldRaw, /<tag>/);
+  const ld = JSON.parse(ldRaw);
+  assert.equal(ld["@graph"][2].itemListElement[0].name, value);
   assert.ok(
     read(join(cwd, "terms/index.html")).includes(`<h1>${escaped}</h1>`),
   );

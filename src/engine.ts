@@ -6,7 +6,7 @@ import {
   type Playbook,
 } from "./schema.ts";
 export { dimensions };
-export type Dimension = keyof typeof dimensions;
+type Dimension = keyof typeof dimensions;
 export const keys = Object.keys(dimensions) as Dimension[];
 export type Filters = Partial<Record<Dimension | "q", string>>;
 

@@ -42,19 +42,27 @@ function save(key: string, value: string) {
   }
 }
 function Theme() {
-  const [media] = useState(() => matchMedia("(prefers-color-scheme: dark)"));
+  const [media] = useState(() =>
+    typeof matchMedia === "function"
+      ? matchMedia("(prefers-color-scheme: dark)")
+      : null,
+  );
   const [dark, set] = useState(() => {
-    const saved = document.documentElement.dataset.theme || local("theme");
-    return saved ? saved === "dark" : media.matches;
+    const saved =
+      (typeof document !== "undefined"
+        ? document.documentElement.dataset.theme
+        : undefined) || local("theme");
+    return saved ? saved === "dark" : Boolean(media?.matches);
   });
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
+    if (!media) return;
     const change = () => {
       if (!local("theme")) set(media.matches);
     };
     media.addEventListener("change", change);
     return () => media.removeEventListener("change", change);
-  }, [dark]);
+  }, [dark, media]);
   return (
     <button
       className="icon theme"
@@ -169,7 +177,7 @@ export function restorePlan(saved: string | null): Playbook[] {
   }
 }
 
-function App() {
+export function App() {
   const [{ filters, id }, setUrl] = useState(readUrl);
   const [show, setShow] = useState<"plan" | "handoff" | null>(null);
   const [list, setList] = useState(() => restorePlan(local("plan")));
@@ -330,5 +338,6 @@ function App() {
   );
 }
 
-if (typeof document !== "undefined")
-  createRoot(document.getElementById("root")!).render(<App />);
+const root =
+  typeof document !== "undefined" ? document.getElementById("root") : null;
+if (root) createRoot(root).render(<App />);

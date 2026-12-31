@@ -92,6 +92,8 @@ const object = (x: unknown): x is Record<string, unknown> =>
 // URL normalizes alternate IPv4 spellings and compresses IPv6 before this check.
 function publicHost(hostname: string) {
   const host = hostname.replace(/\.$/, "");
+  if (!host || host.startsWith(".") || host.endsWith(".") || host.includes(".."))
+    return false;
   if (host.startsWith("[")) {
     // Only accept global unicast literals. This also excludes IPv4-mapped addresses.
     return /^\[[23][\da-f]{3}:/.test(host) && !host.startsWith("[2001:db8:");
