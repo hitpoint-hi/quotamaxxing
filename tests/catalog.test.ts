@@ -24,7 +24,19 @@ const community = catalog.filter((p) => p.origin === "X adaptation");
 const pick = (id: string) => catalog.find((p) => p.id === id)!;
 test("At least 96 complete, unique, linkable playbooks", () => {
   assert.ok(catalog.length >= 96);
-  assert.ok(verifiedSourceCount >= 50);
+  const xAdaptationSources = new Set(
+    catalog
+      .filter((p) => p.origin === "X adaptation")
+      .map((p) => p.sourceUrl),
+  ).size;
+  const allSourced = new Set(
+    catalog.flatMap((p) =>
+      p.origin !== "Personal HQ Playbook" && p.sourceUrl ? [p.sourceUrl] : [],
+    ),
+  ).size;
+  assert.equal(verifiedSourceCount, xAdaptationSources + 3);
+  assert.equal(verifiedSourceCount, 50);
+  assert.ok(verifiedSourceCount < allSourced);
   assert.equal(new Set(catalog.map((p) => p.id)).size, catalog.length);
   assert.equal(new Set(catalog.map((p) => p.prompt)).size, catalog.length);
   for (const p of catalog) {
@@ -179,6 +191,18 @@ test("all wrapper choices are distinct and Claude mode suppresses implementation
   assert.equal(new Set(wrappers.map((w) => wrap(p, w))).size, 4);
   assert.match(wrap(p, wrappers[1]), /Report only/);
   assert.doesNotMatch(wrap(p, wrappers[1]), /Work on a separate local branch/);
+});
+test("T3 Code Orchestrator wrapper adapts instructions to Single Prompt vs Multi-Agent", () => {
+  const single = pick("small-cleanup");
+  const multi = pick("slop-audit");
+  assert.equal(single.agent, agents[0]);
+  assert.equal(multi.agent, agents[1]);
+  const singleWrapped = wrap(single, "T3 Code Orchestrator");
+  const multiWrapped = wrap(multi, "T3 Code Orchestrator");
+  assert.match(singleWrapped, /single task without subagents/i);
+  assert.doesNotMatch(singleWrapped, /bounded workers/i);
+  assert.match(multiWrapped, /bounded workers/i);
+  assert.doesNotMatch(multiWrapped, /without subagents/i);
 });
 test("read-only wrapper keeps a task without a separate preamble", () => {
   for (const prompt of ["Check the docs.", "Check the docs.\n\n  "]) {

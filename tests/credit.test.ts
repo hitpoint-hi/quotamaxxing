@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test, { type TestContext } from "node:test";
 import { HANDOFF } from "../src/config.ts";
-import { catalog, isSharedThread } from "../src/catalog.ts";
+import { catalog, isSharedThread, verifiedSourceCount } from "../src/catalog.ts";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
@@ -97,4 +97,41 @@ test("shared X threads are identified by post URL independently of author", asyn
 test("draft exports and saved plans only use allowed data", async (t) => {
   const { checkDraftAndPlan } = await load(t, "/tests/ui-fixtures.ts");
   checkDraftAndPlan();
+});
+
+test("Hero displays the verified X source count", async (t) => {
+  const { Hero } = await load(t, "/src/Hero.tsx");
+  const html = renderToStaticMarkup(createElement(Hero));
+  assert.ok(html.includes(`${verifiedSourceCount} verified X sources`));
+});
+
+test("App opens a playbook drawer from a #<slug> deep link and renders no dialog without a hash", async (t) => {
+  const { App } = await load(t, "/src/main.tsx");
+  const previousLocation = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "location",
+  );
+  const target = catalog.find((p) => p.slug === "slop-audit")!;
+  const renderAt = (hash: string) => {
+    Object.defineProperty(globalThis, "location", {
+      configurable: true,
+      value: { pathname: "/", search: "", hash },
+    });
+    return renderToStaticMarkup(createElement(App));
+  };
+  try {
+    const opened = renderAt("#slop-audit");
+    assert.match(opened, /<dialog\b[^>]*>[\s\S]*Two-agent slop audit/);
+    const escapedPrompt = renderToStaticMarkup(
+      createElement("pre", null, target.prompt),
+    ).slice("<pre>".length, -"</pre>".length);
+    assert.ok(opened.includes(escapedPrompt));
+
+    const closed = renderAt("");
+    assert.doesNotMatch(closed, /<dialog\b/);
+  } finally {
+    if (previousLocation)
+      Object.defineProperty(globalThis, "location", previousLocation);
+    else Reflect.deleteProperty(globalThis, "location");
+  }
 });

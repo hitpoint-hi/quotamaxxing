@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { build } from "vite";
+import { catalog } from "../src/catalog.ts";
 import { REPO_URL, SITE_URL } from "../src/config.ts";
 
 const outDir = mkdtempSync(join(tmpdir(), "quotamaxxing-site-"));
@@ -46,19 +47,41 @@ test("each static page has its own canonical URL, title and social tags", () => 
     const url = SITE_URL + path;
     assert.ok(head.includes(`<title>${title}</title>`));
     assert.ok(head.includes(`rel="canonical" href="${url}"`));
+    assert.ok(head.includes('rel="icon" type="image/svg+xml" href="/flame.svg"'));
+    assert.ok(
+      head.includes(
+        'name="theme-color" content="#efece6" media="(prefers-color-scheme: light)"',
+      ),
+    );
+    assert.ok(
+      head.includes(
+        'name="theme-color" content="#161618" media="(prefers-color-scheme: dark)"',
+      ),
+    );
+    assert.ok(
+      head.includes(
+        'rel="alternate" type="text/plain" href="/agent.md" title="QuotaMaxxing Agent Triage Rules"',
+      ),
+    );
     const description = head.match(/name="description" content="([^"]+)"/)?.[1];
     assert.ok(description);
     for (const [key, value] of Object.entries({
       "og:url": url,
+      "og:locale": "en_US",
       "og:title": title,
       "og:description": description,
       "og:image": SITE_URL + "/og-card.png",
+      "og:image:type": "image/png",
       "og:image:width": "1200",
       "og:image:height": "630",
+      "og:image:alt":
+        "QuotaMaxxing catalog of coding playbooks for spare AI coding quota",
       "twitter:card": "summary_large_image",
       "twitter:title": title,
       "twitter:description": description,
       "twitter:image": SITE_URL + "/og-card.png",
+      "twitter:image:alt":
+        "QuotaMaxxing catalog of coding playbooks for spare AI coding quota",
     })) {
       const attribute = key.startsWith("og:") ? "property" : "name";
       assert.ok(
@@ -67,6 +90,46 @@ test("each static page has its own canonical URL, title and social tags", () => 
       );
     }
   }
+});
+
+test("home page emits valid JSON-LD while secondary legal routes emit zero scripts", () => {
+  const homeHead = read("index.html").split("</head>")[0];
+  const matches = [
+    ...homeHead.matchAll(
+      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,
+    ),
+  ];
+  assert.equal(matches.length, 1);
+  const data = JSON.parse(matches[0][1]);
+  assert.equal(data["@context"], "https://schema.org");
+  assert.ok(Array.isArray(data["@graph"]));
+  const website = data["@graph"].find(
+    (node: { "@type": string }) => node["@type"] === "WebSite",
+  );
+  const collection = data["@graph"].find(
+    (node: { "@type": string }) => node["@type"] === "CollectionPage",
+  );
+  const itemList = data["@graph"].find(
+    (node: { "@type": string }) => node["@type"] === "ItemList",
+  );
+  assert.equal(website.url, SITE_URL);
+  assert.equal(website.potentialAction["@type"], "SearchAction");
+  assert.equal(
+    website.potentialAction.target,
+    SITE_URL + "/?q={search_term_string}",
+  );
+  assert.equal(collection.isPartOf["@id"], SITE_URL + "/#website");
+  assert.equal(collection.mainEntity["@id"], SITE_URL + "/#playbooks");
+  assert.equal(itemList.numberOfItems, catalog.length);
+  assert.equal(itemList.itemListElement.length, catalog.length);
+  assert.equal(
+    itemList.itemListElement[0].url,
+    `${SITE_URL}/playbooks/${catalog[0].slug}.md`,
+  );
+
+  assert.doesNotMatch(read("submit/index.html"), /application\/ld\+json/);
+  assert.doesNotMatch(read("privacy/index.html"), /<script\b/i);
+  assert.doesNotMatch(read("terms/index.html"), /<script\b/i);
 });
 
 test("without scripts each secondary route contains its own main content", () => {

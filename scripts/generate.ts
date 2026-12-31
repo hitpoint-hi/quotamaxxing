@@ -18,6 +18,87 @@ const html = (s: string) =>
     .replaceAll("'", "&#39;");
 const md = (s: string) =>
   s.replace(/[\r\n]+/g, " ").replace(/[\\[\]*_`<>]/g, "\\$&");
+const jsonLdScript = (value: unknown) =>
+  `<script type="application/ld+json">${JSON.stringify(value)
+    .replaceAll("<", "\\u003c")
+    .replaceAll(">", "\\u003e")
+    .replaceAll("&", "\\u0026")
+    .replaceAll("\u2028", "\\u2028")
+    .replaceAll("\u2029", "\\u2029")}</script>`;
+const ogImageAlt =
+  "QuotaMaxxing catalog of coding playbooks for spare AI coding quota";
+const stopwords = new Set([
+  "about", "after", "all", "also", "and", "any", "are", "before", "but", "can",
+  "could", "each", "for", "from", "has", "have", "into", "its", "just", "keep",
+  "make", "more", "most", "not", "one", "only", "our", "out", "over", "should",
+  "some", "such", "than", "that", "the", "their", "them", "then", "there",
+  "these", "they", "this", "those", "through", "under", "use", "using", "what",
+  "when", "where", "which", "while", "who", "will", "with", "without", "would",
+  "you", "your",
+]);
+function tokenize(text: string) {
+  return (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter(
+    (token) => token.length >= 3 && !stopwords.has(token),
+  );
+}
+function computeRelated(items: Playbook[]) {
+  const n = items.length;
+  const tfs = items.map((p) => {
+    const counts = new Map<string, number>();
+    const add = (text: string | undefined, weight: number) => {
+      if (!text) return;
+      for (const token of tokenize(text))
+        counts.set(token, (counts.get(token) ?? 0) + weight);
+    };
+    add(p.title, 3);
+    add(p.slug, 3);
+    add(p.summary, 2);
+    add(p.why, 1);
+    add(p.prompt, 1);
+    return counts;
+  });
+  const df = new Map<string, number>();
+  for (const counts of tfs)
+    for (const token of counts.keys()) df.set(token, (df.get(token) ?? 0) + 1);
+  const vectors = tfs.map((counts) => {
+    const weights = new Map<string, number>();
+    let sumSq = 0;
+    for (const [token, tf] of counts) {
+      const w = tf * (Math.log((n + 1) / ((df.get(token) ?? 0) + 1)) + 1);
+      weights.set(token, w);
+      sumSq += w * w;
+    }
+    return { weights, norm: Math.sqrt(sumSq) };
+  });
+  return items.map((p, i) => {
+    const a = vectors[i];
+    const scored: { item: Playbook; score: number }[] = [];
+    for (let j = 0; j < n; j++) {
+      if (i === j) continue;
+      const b = vectors[j];
+      let cosine = 0;
+      if (a.norm > 0 && b.norm > 0) {
+        let dot = 0;
+        const [smaller, larger] =
+          a.weights.size <= b.weights.size
+            ? [a.weights, b.weights]
+            : [b.weights, a.weights];
+        for (const [token, w] of smaller) {
+          const other = larger.get(token);
+          if (other) dot += w * other;
+        }
+        cosine = dot / (a.norm * b.norm);
+      }
+      const score = cosine + (p.category === items[j].category ? 0.04 : 0);
+      scored.push({ item: items[j], score });
+    }
+    scored.sort((x, y) => {
+      if (Math.abs(y.score - x.score) > 1e-12) return y.score - x.score;
+      return x.item.slug < y.item.slug ? -1 : x.item.slug > y.item.slug ? 1 : 0;
+    });
+    return scored.slice(0, 3).map(({ item }) => item);
+  });
+}
 const groups = categories.map((category) => ({
   category,
   items: catalog.filter((p) => p.category === category),
@@ -54,6 +135,18 @@ function markdown(p: Playbook) {
         : []),
       SITE_URL + "/#" + p.slug,
     ].join("\n\n") + "\n"
+  );
+}
+function renderPlaybookMd(p: Playbook, related: Playbook[]) {
+  const base = markdown(p);
+  if (!related.length) return base + "\n[All playbooks](/llms.txt)\n";
+  return (
+    base +
+    "\n## Related playbooks\n\n" +
+    related
+      .map((r) => `- [${md(r.title)}](${path(r)}) — ${md(r.summary)}`)
+      .join("\n") +
+    "\n\n[All playbooks](/llms.txt)\n"
   );
 }
 const index = groups
@@ -129,6 +222,45 @@ function routeContent(route: Exclude<keyof typeof pages, "/">) {
 </footer>`;
 }
 
+const homeJsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": SITE_URL + "/#website",
+      url: SITE_URL,
+      name: "QuotaMaxxing",
+      description: pages["/"].description,
+      inLanguage: "en",
+      potentialAction: {
+        "@type": "SearchAction",
+        target: SITE_URL + "/?q={search_term_string}",
+        "query-input": "required name=search_term_string",
+      },
+    },
+    {
+      "@type": "CollectionPage",
+      "@id": SITE_URL + "/#collection",
+      url: SITE_URL,
+      name: pages["/"].title + " · QuotaMaxxing",
+      description: pages["/"].description,
+      isPartOf: { "@id": SITE_URL + "/#website" },
+      mainEntity: { "@id": SITE_URL + "/#playbooks" },
+    },
+    {
+      "@type": "ItemList",
+      "@id": SITE_URL + "/#playbooks",
+      numberOfItems: catalog.length,
+      itemListElement: catalog.map((p, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name: p.title,
+        description: p.summary,
+        url: SITE_URL + path(p),
+      })),
+    },
+  ],
+};
 const pagePaths = Object.keys(pages) as (keyof typeof pages)[];
 for (const route of pagePaths) {
   const interactive = route === "/" || route === "/submit";
@@ -146,26 +278,33 @@ for (const route of pagePaths) {
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="referrer" content="no-referrer" />
     <meta name="description" content="${description}" />
+    <meta name="theme-color" content="#efece6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#161618" media="(prefers-color-scheme: dark)" />
     ${interactive ? `<script>${themeInit}</script>` : ""}
     <link rel="stylesheet" href="/src/style.css" />
-    <link rel="icon" href="/flame.svg" />
+    <link rel="icon" type="image/svg+xml" href="/flame.svg" />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="QuotaMaxxing Agent Index (llms.txt)">
     <link rel="alternate" type="text/plain" href="/llms-full.txt" title="QuotaMaxxing Full Playbook Catalog">
+    <link rel="alternate" type="text/plain" href="/agent.md" title="QuotaMaxxing Agent Triage Rules" />
     <link rel="alternate" type="application/json" href="/prompts.json" title="QuotaMaxxing Playbooks JSON">
     <link rel="canonical" href="${url}" />
     <meta property="og:url" content="${url}" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="QuotaMaxxing" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />
     <meta property="og:image" content="${SITE_URL}/og-card.png" />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="${ogImageAlt}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${title}" />
     <meta name="twitter:description" content="${description}" />
     <meta name="twitter:image" content="${SITE_URL}/og-card.png" />
-    <title>${title}</title>
+    <meta name="twitter:image:alt" content="${ogImageAlt}" />
+    <title>${title}</title>${route === "/" ? "\n    " + jsonLdScript(homeJsonLd) : ""}
   </head>
   <body>
     <div id="root">${route === "/" ? fallback : routeContent(route)}</div>
@@ -208,9 +347,9 @@ const files = new Set(catalog.map((p) => p.slug + ".md"));
 for (const file of readdirSync("public/playbooks"))
   if (file.endsWith(".md") && !files.has(file))
     unlinkSync("public/playbooks/" + file);
-const docs = catalog.map((p) => {
-  const text = markdown(p);
-  writeFileSync("public" + path(p), text);
-  return text;
+const relatedByIndex = computeRelated(catalog);
+const docs = catalog.map((p, i) => {
+  writeFileSync("public" + path(p), renderPlaybookMd(p, relatedByIndex[i]));
+  return markdown(p);
 });
 writeFileSync("public/llms-full.txt", guide + "\n" + docs.join("\n---\n\n"));

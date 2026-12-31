@@ -355,7 +355,8 @@ search {
   width: 100%;
   min-width: 0;
 }
-input::placeholder {
+input::placeholder,
+textarea::placeholder {
   color: var(--muted);
   opacity: 1;
 }
@@ -484,11 +485,6 @@ article p {
 .credits a,
 .credits span {
   gap: 4px;
-}
-.meta svg,
-.credits svg {
-  height: 16px;
-  width: 16px;
 }
 .credits {
   gap: 12px;
@@ -951,7 +947,6 @@ dialog:has(.starter) {
   .notice summary {
     min-height: 44px;
     gap: 4px;
-    padding-top: 8px;
   }
   .warn {
     padding: 0 0 8px;
@@ -998,7 +993,6 @@ dialog:has(.starter) {
   }
   .card-actions {
     margin-top: 4px;
-    padding-top: 12px;
   }
   .card-actions .primary {
     min-width: 140px;
@@ -1022,9 +1016,6 @@ dialog:has(.starter) {
   }
   .sheet header {
     padding-block: 8px;
-  }
-  .actions {
-    gap: 8px;
   }
   .builder form {
     grid-template-columns: minmax(0, 1fr);
@@ -1123,10 +1114,6 @@ dialog:has(.starter) {
 .builder textarea {
   resize: vertical;
   display: block;
-}
-.builder :is(input, textarea)::placeholder {
-  color: var(--muted);
-  opacity: 1;
 }
 .builder [aria-invalid="true"] {
   border-color: var(--accent);
