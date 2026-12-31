@@ -1,0 +1,15 @@
+{
+  "slug": "conviction-stress-test",
+  "origin": "Community",
+  "title": "Stress-test recommendations for high conviction",
+  "category": "Overnight & Meta",
+  "size": "15m Quick Win",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Recheck each recommendation against the current code and test results. Find the assumptions behind uncertain calls and the quickest way to test each one.",
+  "prompt": "Would you stake everything on these decisions? Revisit every recommendation in your plan or review. Keep this read-only. Do not edit files or apply any of the changes.\n\nCheck each claim against the current files, relevant tests and project constraints. Read what the tests actually assert. Look for a case that would overturn your advice. Your earlier explanation counts as a claim to check, never as evidence.\n\nPut each recommendation in one group.\n\n1. High conviction. Cite the exact lines or measured output that support the decision and explain why the strongest objection falls short.\n2. Conditional. Name the unverified assumption and say how the decision changes if it proves false.\n3. Downgraded or retracted. Identify the guess or weak evidence that led you there. State what you would change or drop.\n\nFor every uncertain decision, give me the single fastest empirical check that would settle it. Specify the result that would change your mind. Leave any check that requires changes for me to approve.",
+  "authorHandle": "@poteto",
+  "sourceUrl": "https://x.com/poteto/status/2138460115108057535",
+  "date": "2026-12-31",
+  "engagement": "16,533 likes, 9,026 bookmarks, 676 reposts, 823,213 views"
+}
