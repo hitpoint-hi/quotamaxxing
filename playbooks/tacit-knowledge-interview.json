@@ -1,0 +1,15 @@
+{
+  "slug": "tacit-knowledge-interview",
+  "origin": "Community",
+  "title": "Interview me for tacit rules before automating",
+  "category": "Docs & Context Diet",
+  "size": "15m Quick Win",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Walk through a recurring task one question at a time. Find the judgment calls missing from the instructions and test the written process against real examples.",
+  "prompt": "Keep this interview read-only. Write the process in chat. Do not edit files, build an automation or run the process for me.\n\nAsk me about the last time I did this task. Ask one focused question at a time and wait for my answer. When I say something like \"I check that it looks right,\" ask what would make me send it back.\n\nTrace each decision to the information I use. Which source do I trust when two disagree? Find out how I check the finished work and exactly when an agent should stop and ask me for help. Show me the gaps in your notes and follow up on each one.\n\nWalk me through two or three realistic examples step by step, including one where the usual rule breaks down. Pause at each decision so I can correct your reasoning.\n\nUse my corrections to write a short process spec in chat. Mark any open questions and ask me to confirm the spec. Stop there. Automation needs separate approval.",
+  "authorHandle": "@poteto",
+  "sourceUrl": "https://x.com/0xGently/status/2138627233346363631",
+  "date": "2026-12-31",
+  "engagement": "178 likes, 261 bookmarks, 3 reposts, 7,752 views (via @0xGently roundup)"
+}

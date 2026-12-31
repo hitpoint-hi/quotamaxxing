@@ -1,0 +1,15 @@
+{
+  "slug": "anti-default-prototypes",
+  "origin": "Community",
+  "title": "Ignore ten defaults and build five rough prototypes",
+  "category": "UI/UX & De-Slop",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Rule out ten familiar ways to design a screen. Try the same task in five rough prototypes with a local switcher, then pick the ideas worth keeping from each.",
+  "prompt": "What screen or feature should we rethink, and what should someone be able to do with it? List the ten most common ways people design it. Show me the list and wait for me to confirm the target and all ten defaults to avoid before editing anything.\n\nRecord the starting commit and work on a separate local branch. Leave production routes alone. Build five throwaway prototypes behind one local switcher so I can try the same task with the same sample data in each.\n\nAvoid all ten defaults in every version. Push the designs as far apart as you can. If two versions take me through the same steps with different styling, rethink how one of them works. Keep each just finished enough to try the main interaction.\n\nRun the existing tests and build. Report the results and give me steps to switch between versions and roll back to the starting point without losing other work. Point out one idea worth borrowing from each version, even if the rest of it fails.\n\nAsk which ideas I want to refine. Wait for my approval before adopting any design. Before deleting code, have an independent reviewer check its callers. Ask before pushing, publishing, merging or deploying.",
+  "authorHandle": "@poteto",
+  "sourceUrl": "https://x.com/0xGently/status/2138627233346363631",
+  "date": "2026-12-31",
+  "engagement": "178 likes, 261 bookmarks, 3 reposts, 7,752 views (via @0xGently roundup)"
+}

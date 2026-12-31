@@ -1,0 +1,15 @@
+{
+  "slug": "root-cause-pr-interrogation",
+  "origin": "Community",
+  "title": "Trace a PR to prove it fixes the root cause",
+  "category": "Hardening & Security",
+  "size": "15m Quick Win",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Follow the same failing input through both versions of a PR. Find the line that prevents the failure or show where a retry or fallback still hides it.",
+  "prompt": "Keep this review read-only. Leave the files and PR untouched. Ask which PR and subsystem to trace if either is unclear.\n\nPick one concrete failure from the report or a regression test. State what should happen. Starting at the caller on the base commit, trace the input through the subsystem and show the exact step where things go wrong. Explain why that step produces the reported symptom.\n\nFollow the same input from the same caller at the PR head. Cite files and lines in both revisions. Where do the paths first diverge? Show what now prevents the bad state, or explain how it can still occur.\n\nCheck sibling callers and edge cases that could reach the same failure. If a retry, fallback or guard makes the symptom disappear, trace what happens to the underlying state. For example, could a retry report success after the first attempt already saved the record?\n\nGive a verdict for each affected path. Cite the code or test that supports it. If the evidence falls short, name the smallest regression case that would settle the question.",
+  "authorHandle": "@poteto",
+  "sourceUrl": "https://x.com/0xGently/status/2138627233346363631",
+  "date": "2026-12-31",
+  "engagement": "178 likes, 261 bookmarks, 3 reposts, 7,752 views (via @0xGently roundup)"
+}

@@ -1,0 +1,15 @@
+{
+  "slug": "expert-vocabulary-unblocker",
+  "origin": "Community",
+  "title": "Teach me the expert words for what I am building",
+  "category": "Docs & Context Diet",
+  "size": "15m Quick Win",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Learn the terms that would change how you describe or build a feature. See where each one applies in your code and how to use it in your next prompt.",
+  "prompt": "Stay read-only. Do not edit files or run anything that changes the project.\n\nStart with my plain-English description of what I want. If you need it, ask me for an example of how the feature should behave. Read the relevant files and follow the code that handles that example.\n\nTeach me 8 to 12 precise terms experts use for the patterns or trade-offs in this work. Rank them by how much knowing the term could change a design or implementation decision here.\n\nFor each term, quote the part of my description it explains and cite the exact file and lines where the concept shows up today. If the code lacks a pattern I described, point to the closest decision in the code and label the pattern as a proposal.\n\nExplain each term in plain language. What choice does it give me, and what would I give up? Finish by rewriting my original request with the most useful terms and give me a specific architecture question I can ask next.",
+  "authorHandle": "@poteto",
+  "sourceUrl": "https://x.com/0xGently/status/2138627233346363631",
+  "date": "2026-12-31",
+  "engagement": "178 likes, 261 bookmarks, 3 reposts, 7,752 views (via @0xGently roundup)"
+}
