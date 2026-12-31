@@ -1,0 +1,15 @@
+{
+  "slug": "fold-unnecessary-subagents",
+  "origin": "Community",
+  "title": "Fold unnecessary subagents into one main agent loop",
+  "category": "Overnight & Meta",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Audit org-chart subagent sprawl in your agent harness, fold one subagent at a time into a single loop with thin tools and on-demand skills, and keep splits only where evals prove a win.",
+  "prompt": "Work on a separate local branch, record the starting commit, show me the subagent inventory and fold order and wait for my approval before editing any files. Get independent review before deleting any subagent prompts, routing code or tools.\n\nInspect every subagent, orchestrator prompt, tool definition, skill and eval suite in this repository:\n1. Classify each subagent as justified (strict context isolation, genuine parallel execution or separate tool selection that a single agent reliably confuses) versus org-chart sprawl (split by team or role without a measurable technical boundary).\n2. Measure baseline eval pass rates, latency and token usage before changing anything. Where no eval exists for a subagent, add a lightweight benchmark first or mark its baseline UNKNOWN and defer folding it until a comparable baseline exists.\n3. Define a simpler single-loop target: one clear system prompt, 4 to 5 thin data tools, on-demand skills loaded only when relevant and explicit output guardrails.\n4. Migrate one candidate subagent with a comparable baseline at a time: fold it into the main agent loop, run the exact same evals and test suite and keep the folded design only when quality holds or improves. If the folded version scores worse, revert and keep that subagent separate with the evidence recorded.\n\nFinish with a comparison table showing each subagent, baseline versus folded quality, latency, token usage and keep-or-fold (or deferred) decision, plus full test results and rollback steps. Ask before pushing, merging or deploying.",
+  "authorHandle": "@suraj_sharma14",
+  "sourceUrl": "https://x.com/suraj_sharma14/status/2138492847448006887",
+  "date": "2026-12-31",
+  "engagement": "42 likes, 40 bookmarks, 2 reposts, 4,406 views"
+}
