@@ -1,0 +1,15 @@
+{
+  "slug": "de-micromanage-agent-instructions",
+  "origin": "Community",
+  "title": "Rewrite micromanaged CLAUDE.md and AGENTS.md rules",
+  "category": "Docs & Context Diet",
+  "size": "15m Quick Win",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Audit CLAUDE.md and AGENTS.md to replace step-by-step instructions, shouted ALL-CAPS rules and nagging with end-goal checks, repo-specific facts and hard hooks.",
+  "prompt": "Keep this audit strictly read-only. Do not edit any files yet; show me a numbered before/after proposal first.\n\nAudit my CLAUDE.md and AGENTS.md (plus any linked repo instruction files) for current frontier coding models:\n1. Find rules that dictate HOW to do a task step by step. Rewrite each one as the underlying problem or end goal plus how to verify it is done.\n2. Find shouted directives in ALL CAPS such as CRITICAL, MUST, IMPORTANT and NEVER. Rewrite them in plain, proportional language because newer models over-apply shouted rules.\n3. Find nagging phrases such as \"keep going\", \"don't be lazy\" or \"think hard\". Replace each with a concrete completion check such as passing tests, typechecks or rendered proof.\n4. Find anything the agent can discover directly from the codebase, such as folder structure, framework versions or tech stack. Mark it for deletion.\n5. Keep operational facts that cannot be inferred from the code: exact test commands, live legacy directories, non-obvious invariants and deployment rules.\n6. For any rule that must never bend, recommend moving it out of prose into a deterministic hook, linter or permission deny rule instead.\n\nReturn a before/after diff for every proposed change, grouped by the six categories above, along with current versus proposed line and byte counts. Flag any unclear rule for my decision instead of guessing.",
+  "authorHandle": "@hannes_2p",
+  "sourceUrl": "https://x.com/hannes_2p/status/2138274677227139402",
+  "date": "2026-12-30",
+  "engagement": "351 likes, 539 bookmarks, 21 reposts, 46,013 views"
+}

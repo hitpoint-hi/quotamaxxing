@@ -1,0 +1,15 @@
+{
+  "slug": "local-breakit-security-audit",
+  "origin": "Community",
+  "title": "Break your local app like an attacker, then fix and prove it",
+  "category": "Hardening & Security",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Run an adversarial pre-launch security test against a local test instance with fake accounts, then write failing regression tests, fix root causes and re-run every attack.",
+  "prompt": "Work on a separate local branch, record the starting commit and show me the prioritized findings before editing any files. Only attack a local or disposable test instance using fake accounts and a test database. Never touch production, real user data or third-party systems. Ask before changing database schemas, deleting code or adding new packages, and get independent review before deleting any code.\n\nFirst inspect the stack, active diff (or the whole app if there are no active changes) and what an attacker would want from it. Skip any area this app does not have (auth, payments, teams, uploads, mobile or AI) instead of inventing features, and list what you skipped.\n\nProbe the local instance across six attack surfaces:\n1. Access control: list every page, route, server action, webhook and upload with the exact line that checks authorization. Try logged-out access, cross-user read/edit/delete, normal-user admin calls, mass-assigning role: \"admin\" and cross-tenant or removed-member access.\n2. Direct data access: check database, RLS and storage bucket rules directly outside the UI, test whether private files open by raw URL and check if APIs return more user fields than the screen needs.\n3. Billing and quotas: test tampered price, plan, quantity or credit values, free access to paid endpoints, forged or replayed test webhooks, concurrent credit double-spend and canceled or refunded access.\n4. Hostile inputs: send empty, oversized, negative and wrong-type values, test for SQL injection, XSS, CSRF, SSRF and path traversal, and test invalid or oversized file uploads.\n5. Secrets and costly routes: scan code, git history, client bundles and logs for secrets (never print a real key in full; give rotation steps instead), verify rate limits on login, OTP, reset, AI and email routes and check dependency advisories.\n6. Mobile or AI features if present: check token storage, deep links, indirect prompt injection through untrusted content, prompt or cross-user leakage and unauthorized tool actions.\n\nExplain every confirmed finding in plain English, worst first. After approval, write a failing test for each real issue, fix the root cause without stripping features, re-run the exact attack to prove it now fails and run the full test suite. Finish with a table of what broke, impact, severity and fix status, manual steps I must take, everything you could not test, rollback steps and a clear launch or do-not-launch verdict. Ask before pushing, merging or deploying.",
+  "authorHandle": "@itsmeekaran",
+  "sourceUrl": "https://x.com/itsmeekaran/status/2138608131580350703",
+  "date": "2026-12-31",
+  "engagement": "90 likes, 167 bookmarks, 5 reposts, 9,714 views"
+}
