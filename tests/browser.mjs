@@ -1,5 +1,5 @@
 import { HANDOFF, SITE_URL } from "../src/config.ts";
-import { catalog } from "../src/catalog.ts";
+import { catalog, filter } from "../src/catalog.ts";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { AxeBuilder } from "@axe-core/playwright";
@@ -12,6 +12,30 @@ try {
   const context = await browser.newContext();
   const page = await context.newPage();
   const errors = [];
+  async function checkFooter() {
+    assert.deepEqual(
+      await page.locator("footer a").evaluateAll((links) => links.map((a) => a.pathname)),
+      ["/", "/submit", "/privacy", "/terms", "/prompts.json", "/llms.txt", "/llms-full.txt", "/agent.md"],
+    );
+  }
+  async function checkTapTargets(...selectors) {
+    for (const selector of selectors) {
+      const targets = await page.locator(selector).all();
+      assert.ok(targets.length, selector);
+      for (const target of targets) {
+        const box = await target.boundingBox();
+        assert.ok(box && box.width >= 44 && box.height >= 44, selector + " " + JSON.stringify(box));
+      }
+    }
+  }
+  async function checkWidth() {
+    const overflow = await page.locator("html, .catalog-page, .drawer-body").evaluateAll(
+      (elements) => elements
+        .filter((el) => el.scrollWidth > el.clientWidth)
+        .map((el) => el.className || el.tagName),
+    );
+    assert.deepEqual(overflow, []);
+  }
   async function checkA11y(label) {
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -33,6 +57,11 @@ try {
   page.on("request", (req) => {
     if (!req.url().startsWith(origin)) errors.push(req.url());
   });
+  for (const path of ["/llms.txt", "/llms-full.txt", "/agent.md", "/playbooks/slop-audit.md"]) {
+    const response = await context.request.get(origin + path);
+    assert.equal(response.status(), 200, path);
+    assert.equal(response.headers()["content-type"], "text/plain; charset=utf-8", path);
+  }
   for (const [width, height, colorScheme, name] of [
     [1440, 900, "light", "light"],
     [1440, 900, "dark", "dark"],
@@ -49,14 +78,17 @@ try {
     await page.waitForSelector("article");
     await page.waitForSelector('[data-theme="' + colorScheme + '"]');
     assert.equal(await page.locator("article").count(), catalog.length);
+    await checkWidth();
     assert.equal(
-      await page.evaluate(() => document.documentElement.scrollWidth),
-      width,
+      await page.evaluate(() => getComputedStyle(document.body).fontVariantNumeric),
+      "tabular-nums",
     );
     if (name) await page.screenshot({ path: screenshots + "/" + name + ".png" });
     console.log(width, colorScheme, "OK");
     if ([1440, 375, 390, 1280].includes(width)) await checkA11y(name || width);
     if (width === 390) {
+      await checkFooter();
+      await checkTapTargets(".submit-link", "a.brand", "footer a", ".stats a");
       assert.ok(await page.locator(".plan strong").isVisible());
       await page.locator(".notice summary").click();
       assert.ok(await page.locator(".notice a").evaluateAll((links) =>
@@ -107,6 +139,9 @@ try {
   );
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
+  assert.equal(await page.locator(".stats a:focus-visible").getAttribute("href"), "/llms.txt");
+  assert.equal(await page.locator(".missing-slug").count(), 0);
+  await page.keyboard.press("Tab");
   assert.ok(
     await page.evaluate(
       () =>
@@ -131,12 +166,21 @@ try {
   await input.focus();
   await page.keyboard.press(paste);
   assert.equal(await input.inputValue(), HANDOFF);
+  await input.fill("claude ui audit");
+  const hint = page.locator(".search-hint");
+  assert.match(await hint.innerText(), /Claude Code, Codex, or any other coding agent/);
+  assert.equal(await page.locator("article").count(), filter({ q: "claude ui audit" }).length);
+  await hint.getByRole("button", { name: "Remove tool names" }).click();
+  assert.equal(await input.inputValue(), "ui audit");
+  assert.equal(new URL(page.url()).searchParams.get("q"), "ui audit");
+  assert.equal(await page.locator("article").count(), filter({ q: "ui audit" }).length);
+  assert.equal(await hint.count(), 0);
   await input.fill("@theo");
   await page
     .getByLabel("Category", { exact: true })
     .selectOption({ label: "Code Cleanup & Slop" });
   await page
-    .getByLabel("Agent Mode", { exact: true })
+    .getByLabel("Run Mode", { exact: true })
     .selectOption({ label: "Multi-Agent" });
   await page
     .getByLabel("Time / Size", { exact: true })
@@ -241,6 +285,7 @@ try {
   for (const path of ["/privacy", "/terms"]) {
     await page.goto(origin + path);
     await page.waitForSelector("h1");
+    await checkFooter();
     assert.equal(
       await page.locator("script, link[rel=modulepreload]").count(),
       0,
@@ -265,20 +310,60 @@ try {
       375,
     );
   }
-  await page.goto(origin);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(origin + "/#slop-audit");
+  const heading = dialog.locator("#dialog-title:focus");
+  assert.equal(await heading.evaluate((el) => getComputedStyle(el).outlineStyle), "none");
+  assert.equal(
+    await dialog.locator(".detail-summary").innerText(),
+    catalog.find((p) => p.slug === "slop-audit").summary,
+  );
+  await checkWidth();
+  const sticky = await dialog.locator(".sticky").boundingBox();
+  for (const label of ["Add to Burn Plan", "Copy permalink"]) {
+    const box = await dialog.getByText(label).boundingBox();
+    assert.ok(box && box.y > 0 && box.y + box.height <= sticky.y, label);
+  }
+  await page.keyboard.press("Tab");
+  const close = dialog.getByRole("button", { name: "Close" });
+  assert.ok(await close.evaluate((el) =>
+    el.matches(":focus-visible") && getComputedStyle(el).outlineStyle === "solid"));
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await page.goto(origin + "/#unknown-slug");
+  const missing = page.locator(".missing-slug");
+  assert.equal(await missing.locator("code").innerText(), "#unknown-slug");
+  assert.equal(await page.locator("dialog").count(), 0);
+  await checkWidth();
+  await checkA11y("unknown slug");
+  await missing.getByRole("button", { name: "Dismiss" }).click();
+  assert.equal(page.url(), origin + "/");
+  assert.equal(await missing.count(), 0);
+  await page.locator(".plan").click();
+  await dialog.getByRole("button", { name: "Browse playbooks" }).click();
+  await page.locator(".plan:focus").waitFor();
   await page.locator("header").getByText("Submit").click();
   assert.equal(page.url(), origin + "/submit");
+  await page.locator(".plan").click();
+  await dialog.getByRole("link", { name: "Browse playbooks" }).click();
+  await page.waitForURL(origin + "/");
+  await page.locator(".grid").waitFor();
   await page.evaluate(() => localStorage.clear());
   for (const [width, height, colorScheme, name] of [
     [1440, 940, "light", "submit-light"],
     [1440, 940, "dark", "submit-dark"],
     [375, 812, "light", "submit-mobile"],
+    [390, 844, "dark"],
     [320, 640, "dark", undefined],
   ]) {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ colorScheme });
     await page.goto(origin + "/submit");
     await page.waitForSelector('[data-theme="' + colorScheme + '"]');
+    const issues = page.locator(".issues a");
+    await page.getByText("Fill in the required fields to create a GitHub draft.").waitFor();
+    assert.equal(await issues.count(), 0);
+    await checkWidth();
     assert.equal(await page.locator(".exports a[href]").count(), 0);
     const repo = "https://github.com/hitpoint-hi/quotamaxxing";
     for (const [name, path] of [
@@ -301,14 +386,23 @@ try {
       );
     }
     if (width === 1440) await checkA11y("empty form " + name);
-    const issues = page.locator(".issues a");
+    await page.locator("#title").focus();
+    await page.locator("#title").blur();
     assert.equal(await issues.first().getAttribute("href"), "#title");
     assert.equal(await issues.nth(1).getAttribute("href"), "#slug");
+    if (width === 390) {
+      await checkFooter();
+      await checkTapTargets(".submit-link", ".issues a", "a.brand", "footer a");
+      await checkA11y("submission issues");
+    }
     for (const key of ["slug", "title"]) {
       await page.locator(`.issues a[href="#${key}"]`).click();
       await page.locator(`#${key}:focus`).waitFor();
-      assert.ok(await page.locator("#" + key).evaluate((field) =>
-        field.closest("label").getBoundingClientRect().top >= document.querySelector(".mast").getBoundingClientRect().bottom));
+      assert.ok(await page.locator("#" + key).evaluate((field) => {
+        const label = field.closest("label").getBoundingClientRect();
+        const mast = document.querySelector(".mast").getBoundingClientRect();
+        return label.top >= mast.bottom && label.bottom <= window.innerHeight;
+      }));
     }
     const alert = page.getByRole("alert");
     await page.locator("#title").fill("Check local documentation links");
@@ -458,7 +552,7 @@ try {
   }
   assert.deepEqual(await context.cookies(), []);
   console.log(
-    "Keyboard, clipboard, filters, history, mobile drawers, plan, theme, privacy and terms OK",
+    "Keyboard, clipboard, filters, history, drawers, plan, theme, footers, feeds and mobile targets OK",
   );
   assert.deepEqual(errors, []);
 } finally {

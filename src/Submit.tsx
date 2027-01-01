@@ -23,7 +23,7 @@ const options = {
   category: "Category",
   size: "Time / Size",
   safety: "Safety mode",
-  agent: "Agent mode",
+  agent: "Run mode",
 };
 const fields = [
   "title", "slug", ...Object.keys(options), "summary", "prompt",
@@ -93,6 +93,7 @@ export function Submit() {
   const { effectiveDraft, errors, output } = prepareDraft(draft);
   const invalidFields = fields.filter((key) => errors[key]);
   const count = invalidFields.length;
+  const started = touched.size > 0 || draft !== initial;
   function showError(key: keyof Submission) {
     return !!errors[key] && (touched.has(key) || !!draft[key]);
   }
@@ -216,12 +217,14 @@ export function Submit() {
         <aside className="preview">
           <h2>Live card preview</h2>
           <Card p={toPlaybook(effectiveDraft)} />
-          <div className="feedback" role="status">
+          <div className={output ? "feedback ready" : "feedback"} role="status">
             {output ? (
               <>
                 <CheckCircle2 />
                 Ready to submit
               </>
+            ) : !started ? (
+              "Fill in the required fields to create a GitHub draft."
             ) : (
               <>
                 <CircleDot />
@@ -229,7 +232,7 @@ export function Submit() {
               </>
             )}
           </div>
-          {count > 0 && (
+          {started && count > 0 && (
             <ul className="issues">
               {invalidFields.map((key) => (
                 <li key={key}>
@@ -244,7 +247,7 @@ export function Submit() {
               GitHub so you can paste the JSON there.
             </p>
           )}
-          {!output && (
+          {started && !output && (
             <p>Fix the fields above to open a GitHub draft or copy the JSON.</p>
           )}
           <div className="exports">

@@ -219,6 +219,8 @@ function routeContent(route: Exclude<keyof typeof pages, "/">) {
   <a href="/terms">Terms</a>
   <a href="/prompts.json">prompts.json</a>
   <a href="/llms.txt">llms.txt</a>
+  <a href="/llms-full.txt">llms-full.txt</a>
+  <a href="/agent.md">agent.md</a>
 </footer>`;
 }
 

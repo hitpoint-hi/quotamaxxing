@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test, { type TestContext } from "node:test";
-import { HANDOFF } from "../src/config.ts";
+import { HANDOFF, SITE_URL } from "../src/config.ts";
 import { catalog, isSharedThread, verifiedSourceCount } from "../src/catalog.ts";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -105,33 +105,47 @@ test("Hero displays the verified X source count", async (t) => {
   assert.ok(html.includes(`${verifiedSourceCount} verified X sources`));
 });
 
-test("App opens a playbook drawer from a #<slug> deep link and renders no dialog without a hash", async (t) => {
+async function loadApp(t: TestContext) {
   const { App } = await load(t, "/src/main.tsx");
-  const previousLocation = Object.getOwnPropertyDescriptor(
-    globalThis,
-    "location",
-  );
-  const target = catalog.find((p) => p.slug === "slop-audit")!;
-  const renderAt = (hash: string) => {
-    Object.defineProperty(globalThis, "location", {
-      configurable: true,
-      value: { pathname: "/", search: "", hash },
-    });
-    return renderToStaticMarkup(createElement(App));
-  };
-  try {
-    const opened = renderAt("#slop-audit");
-    assert.match(opened, /<dialog\b[^>]*>[\s\S]*Two-agent slop audit/);
-    const escapedPrompt = renderToStaticMarkup(
-      createElement("pre", null, target.prompt),
-    ).slice("<pre>".length, -"</pre>".length);
-    assert.ok(opened.includes(escapedPrompt));
-
-    const closed = renderAt("");
-    assert.doesNotMatch(closed, /<dialog\b/);
-  } finally {
+  const previousLocation = Object.getOwnPropertyDescriptor(globalThis, "location");
+  t.after(() => {
     if (previousLocation)
       Object.defineProperty(globalThis, "location", previousLocation);
     else Reflect.deleteProperty(globalThis, "location");
+  });
+  return (path: string) => {
+    Object.defineProperty(globalThis, "location", {
+      configurable: true,
+      value: new URL(path, SITE_URL),
+    });
+    return renderToStaticMarkup(createElement(App));
+  };
+}
+
+test("playbook links open a drawer, unknown slugs get a notice and page anchors stay quiet", async (t) => {
+  const renderAt = await loadApp(t);
+  const target = catalog.find((p) => p.slug === "slop-audit")!;
+  const opened = renderAt("/#slop-audit");
+  assert.match(opened, /<dialog\b[^>]*>[\s\S]*Two-agent slop audit/);
+  assert.match(opened, /detail-summary.*Add to Burn Plan.*Copy permalink.*<pre/s);
+  const escapedPrompt = renderToStaticMarkup(
+    createElement("pre", null, target.prompt),
+  ).slice("<pre>".length, -"</pre>".length);
+  assert.ok(opened.includes(escapedPrompt));
+
+  const missing = renderAt("/#unknown-slug");
+  assert.match(missing, /missing-slug.*No playbook found.*#unknown-slug.*Dismiss/s);
+  assert.doesNotMatch(missing, /<dialog\b/);
+  for (const path of ["/", "/#content", "/submit#slug"]) {
+    assert.doesNotMatch(renderAt(path), /missing-slug|<dialog\b/);
   }
+});
+
+test("only sparse multi-term searches with a tool name offer to remove it", async (t) => {
+  const renderAt = await loadApp(t);
+  const search = (q: string) => renderAt("/?" + new URLSearchParams({ q }));
+  for (const q of ["claude ui audit", "ui CODEX audit", "claude codex"])
+    assert.match(search(q), /Claude Code, Codex, or any other coding agent.*Remove tool names/s);
+  for (const q of ["codex", "claude code", "codexes audit", "ui audit"])
+    assert.doesNotMatch(search(q), /Remove tool names/);
 });
