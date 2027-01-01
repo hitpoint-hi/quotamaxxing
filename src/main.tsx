@@ -80,7 +80,7 @@ const facets = {
   category: ["Category", LayoutGrid],
   size: ["Time / Size", Clock],
   safety: ["Safety Mode", ShieldCheck],
-  agent: ["Agent Mode", Users],
+  agent: ["Run Mode", Users],
 } as const;
 
 function Toolbar({
@@ -93,6 +93,10 @@ function Toolbar({
   count: number;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const query = (values.q || "").trim();
+  const withoutTools = query.replace(/\b(claude|codex)\b/gi, "");
+  const showHint =
+    count <= 2 && query.split(/\s+/).length >= 2 && withoutTools !== query;
   useEffect(() => {
     function key(event: KeyboardEvent) {
       if (
@@ -154,6 +158,19 @@ function Toolbar({
             <button onClick={() => update({})}>
               Clear filters
               <X />
+            </button>
+          </div>
+        )}
+        {showHint && (
+          <div className="search-hint">
+            Playbooks work with Claude Code, Codex, or any other coding agent.
+            <button
+              onClick={() => {
+                update({ ...values, q: withoutTools.trim().replace(/\s+/g, " ") });
+                input.current?.focus();
+              }}
+            >
+              Remove tool names
             </button>
           </div>
         )}
@@ -297,6 +314,12 @@ export function App() {
             <>
               <Hero />
               <Toolbar values={filters} update={update} count={matches.length} />
+              {id && !current && id !== "content" && (
+                <aside className="missing-slug" role="status">
+                  <p>No playbook found for <code>#{id}</code>.</p>
+                  <button onClick={() => update(filters)}>Dismiss</button>
+                </aside>
+              )}
               <section className="grid" aria-label="Playbooks">
                 {matches.map((p) => (
                   <Card key={p.id} p={p} open={() => open(p)} plan={plan} />
@@ -318,6 +341,8 @@ export function App() {
           <a href="/terms">Terms</a>
           <a href="/prompts.json">prompts.json</a>
           <a href="/llms.txt">llms.txt</a>
+          <a href="/llms-full.txt">llms-full.txt</a>
+          <a href="/agent.md">agent.md</a>
         </footer>
       </div>
       <PlanBar count={list.length} open={() => setShow("plan")} />
@@ -325,7 +350,7 @@ export function App() {
         <Handoff close={close} />
       ) : show === "plan" ? (
         <Drawer close={close} title={"Burn Plan (" + list.length + ")"}>
-          <Plan plan={plan} close={close} />
+          <Plan plan={plan} close={close} submit={submit} />
         </Drawer>
       ) : (
         current && (

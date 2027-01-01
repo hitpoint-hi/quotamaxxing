@@ -9,7 +9,7 @@ const types = {
   css: "text/css",
   js: "text/javascript",
   json: "application/json",
-  md: "text/markdown",
+  md: "text/plain",
   txt: "text/plain",
   png: "image/png",
   xml: "application/xml",

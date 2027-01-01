@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   BookOpen,
   Boxes,
+  FileText,
   ShieldAlert,
   ChevronDown,
   X,
@@ -88,6 +89,10 @@ export function Hero() {
               {verifiedSourceCount}{" "}
               verified X sources
             </span>
+            <a href="/llms.txt">
+              <FileText />
+              llms.txt
+            </a>
           </div>
         </div>
         <Illustration />

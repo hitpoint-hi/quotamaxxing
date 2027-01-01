@@ -217,6 +217,7 @@ export function Drawer({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const trigger = document.activeElement as HTMLElement | null;
     // Hiding the bar expands the scrollport and can clamp its bottom offset.
@@ -224,6 +225,7 @@ export function Drawer({
     const scrollTop = page?.scrollTop ?? 0;
     const dialog = ref.current!;
     if (!dialog.open) dialog.showModal();
+    headingRef.current?.focus({ preventScroll: true });
     return () => {
       dialog.close();
       if (page) page.scrollTop = scrollTop;
@@ -248,7 +250,7 @@ export function Drawer({
     >
       <div className="sheet">
         <header>
-          <h2 id="dialog-title">{title}</h2>
+          <h2 id="dialog-title" tabIndex={-1} ref={headingRef}>{title}</h2>
           <button aria-label="Close" className="icon" onClick={close}>
             <X />
           </button>
@@ -314,9 +316,18 @@ export function Detail({ p, plan }: { p: Playbook; plan: Selection }) {
   return (
     <>
       <div className="drawer-body">
+        <p className="detail-summary">{p.summary}</p>
         <p>
           {p.category} · {p.size} · {p.safety} · {p.agent}
         </p>
+        <div className="actions">
+          <Add p={p} plan={plan} />
+          <CopyButton
+            label="Copy permalink"
+            link
+            value={`${SITE_URL}/#${p.id}`}
+          />
+        </div>
         <h3>{p.origin === "X adaptation" ? "Source · Adapted from X" : "Source"}</h3>
         <Credit p={p} full />
         <label className="target">
@@ -349,14 +360,6 @@ export function Detail({ p, plan }: { p: Playbook; plan: Selection }) {
             ))}
           </details>
         )}
-        <div className="actions">
-          <Add p={p} plan={plan} />
-          <CopyButton
-            label="Copy permalink"
-            link
-            value={`${SITE_URL}/#${p.id}`}
-          />
-        </div>
         <div ref={end} aria-hidden="true" />
       </div>
       <div className={more ? "sticky fade" : "sticky"}>
@@ -366,7 +369,15 @@ export function Detail({ p, plan }: { p: Playbook; plan: Selection }) {
   );
 }
 
-export function Plan({ plan, close }: { plan: Selection; close: () => void }) {
+export function Plan({
+  plan,
+  close,
+  submit,
+}: {
+  plan: Selection;
+  close: () => void;
+  submit: boolean;
+}) {
   const rows = ordered(plan.list);
   if (!rows.length)
     return (
@@ -375,9 +386,13 @@ export function Plan({ plan, close }: { plan: Selection; close: () => void }) {
           Use the + on any playbook to add it here. Your selections become one
           ordered prompt.
         </p>
-        <button className="primary" onClick={close}>
-          Browse playbooks
-        </button>
+        {submit ? (
+          <a href="/" className="primary">Browse playbooks</a>
+        ) : (
+          <button className="primary" onClick={close}>
+            Browse playbooks
+          </button>
+        )}
       </div>
     );
   const prompt = dispatch(rows);

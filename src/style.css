@@ -17,7 +17,6 @@
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
-  font-variant-numeric: tabular-nums;
   color: var(--ink);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -63,6 +62,9 @@ pre,
 blockquote {
   margin: 0;
 }
+body {
+  font-variant-numeric: tabular-nums;
+}
 body:has(dialog[open]) {
   overflow: hidden;
 }
@@ -105,12 +107,17 @@ footer,
   align-items: center;
   gap: 8px;
 }
-button {
+button,
+a.primary {
   font-size: 14px;
   font-weight: 600;
   justify-content: center;
   min-height: 40px;
   border-radius: 8px;
+}
+.drawer-body > a.primary {
+  width: fit-content;
+  text-decoration: none;
 }
 a {
   color: inherit;
@@ -132,7 +139,8 @@ svg:not(.chart) {
   outline: 3px solid var(--accent);
   outline-offset: 4px;
 }
-main:focus {
+main:focus,
+#dialog-title:focus {
   outline: none;
 }
 html {
@@ -256,11 +264,20 @@ h1 {
 }
 .stats {
   display: flex;
-  gap: 20px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 20px;
   color: var(--muted);
   font-size: 14px;
   margin-top: 20px;
   font-weight: 500;
+}
+.stats a {
+  color: var(--blue);
+  font-weight: 600;
+}
+.stats a:hover {
+  color: var(--accent);
 }
 .notice {
   background: color-mix(in srgb, var(--amber) 6%, transparent);
@@ -401,6 +418,31 @@ article:hover {
 }
 .results button {
   color: var(--accent);
+}
+.search-hint,
+.missing-slug {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  padding: 4px 16px;
+  font-size: 14px;
+  background: var(--paper);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.search-hint {
+  margin-top: 12px;
+}
+.missing-slug {
+  margin-bottom: 16px;
+  justify-content: space-between;
+}
+.search-hint button,
+.missing-slug button {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .grid {
   display: grid;
@@ -583,6 +625,11 @@ dialog::backdrop {
   color: var(--muted);
   margin-bottom: 16px;
 }
+.drawer-body .detail-summary {
+  color: var(--ink);
+  font-size: 16px;
+  margin-bottom: 8px;
+}
 .drawer-body h3,
 .target {
   font-weight: 650;
@@ -641,7 +688,6 @@ blockquote {
 }
 .actions {
   flex-wrap: wrap;
-  margin-top: 24px;
 }
 .secondary {
   border: 1px solid var(--edge);
@@ -730,6 +776,7 @@ dialog:has(.starter) {
   font-size: 14px;
   font-weight: 600;
   min-height: 44px;
+  justify-content: center;
   text-decoration: none;
 }
 .builder {
@@ -905,9 +952,17 @@ dialog:has(.starter) {
     padding: 0 8px;
     font-size: 12px;
   }
-  button,
-  .icon,
+  .brand,
+  .submit-link,
   footer a,
+  .issues a,
+  .stats a {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  button,
+  a.primary,
+  .icon,
   .byline .credits a,
   .legal > a,
   h2 a,
@@ -928,16 +983,22 @@ dialog:has(.starter) {
     line-height: 1.16;
   }
   .stats {
-    gap: 12px;
+    display: grid;
+    grid-template-columns: max-content max-content;
+    gap: 0 20px;
     font-size: 12px;
     margin-top: 12px;
-    flex-wrap: wrap;
   }
-  .stats span {
+  .stats span,
+  .stats a {
     gap: 4px;
   }
-  .stats svg {
-    display: none;
+  .stats a {
+    width: fit-content;
+  }
+  .search-hint,
+  .missing-slug {
+    padding-top: 12px;
   }
   .notice {
     font-size: 12px;
@@ -979,7 +1040,7 @@ dialog:has(.starter) {
     padding: 12px 16px 16px;
   }
   .hero {
-    padding: 20px 0;
+    padding: 16px 0 0;
   }
   .top {
     margin-bottom: 4px;
@@ -998,8 +1059,18 @@ dialog:has(.starter) {
     min-width: 140px;
   }
   footer.container {
-    gap: 16px;
+    display: grid;
+    grid-template-columns: repeat(4, max-content);
+    justify-content: space-between;
+    justify-items: start;
+    gap: 0 12px;
     font-size: 12px;
+  }
+  footer a:first-child {
+    grid-column: 1 / -1;
+  }
+  footer a[href="/prompts.json"] {
+    grid-column-start: 1;
   }
   dialog {
     inset: auto 0 0;
@@ -1013,6 +1084,10 @@ dialog:has(.starter) {
   }
   .drawer-body {
     padding-top: 16px;
+  }
+  .actions .secondary {
+    flex: 1 0 auto;
+    max-width: 100%;
   }
   .sheet header {
     padding-block: 8px;
@@ -1148,9 +1223,15 @@ article,
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 14px;
   margin-top: 8px;
+  color: var(--muted);
+}
+.feedback.ready,
+.feedback:has(+ .issues) {
+  font-weight: 600;
+}
+.feedback.ready {
   color: var(--green);
 }
 .feedback:has(+ .issues) {
@@ -1171,6 +1252,7 @@ article,
 }
 .preview > p a {
   display: inline;
+  white-space: nowrap;
 }
 .issues a {
   text-decoration: underline;
