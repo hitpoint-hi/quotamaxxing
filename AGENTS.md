@@ -22,6 +22,7 @@ a clean `git status` after the build.
 Vite copies `public/_headers` to `dist/_headers`. Preserve
 `Content-Type: text/plain; charset=utf-8` for `/llms.txt`, `/llms-full.txt`,
 `/agent.md` and `/playbooks/*`.
+Use `.agents/skills/verify/SKILL.md` for browser, UI, routing, generator, `/submit` and feed checks against a local production build.
 
 ## Community submissions
 
