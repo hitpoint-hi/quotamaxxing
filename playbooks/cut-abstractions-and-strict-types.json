@@ -1,0 +1,15 @@
+{
+  "slug": "cut-abstractions-and-strict-types",
+  "origin": "Community",
+  "title": "Cut abstractions, branches, and loose types",
+  "category": "Code Cleanup & Slop",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Question every big-picture abstraction in a fast-built codebase, cut branch count and LOC by 2-4x, model states with strict discriminated unions, and lock in strict linting rules.",
+  "prompt": "Work on a separate local branch and record the starting commit. Before editing files, read the core modules and present a ranked simplification plan with file paths, current LOC and branch hotspots, which abstractions you want to collapse or delete, and what stays untouched; wait for approval before rewriting.\n\n1. Question every big-picture abstraction: remove single-caller wrappers, pass-through layers, redundant adapters, and speculative config flags. Collapse indirection until control flow reads top to bottom.\n2. Cut branches and LOC aggressively (aim for 2-4x fewer lines and branches in over-built modules) without dropping tested behavior or public contracts.\n3. Replace loose booleans, optional-field bags, and stringly-typed flags with strict types and discriminated unions with exhaustive checks so invalid states cannot compile.\n4. Audit the repo's linter and compiler config against current strict rules for AI-written code (strict type checking, exhaustive switch, complexity/branch caps, no unsafe casts, unused code) and tighten rules where the codebase can pass cleanly.\n\nKeep commits small and reversible, get an independent review before deleting major abstractions, and run the project's lint, typecheck, and test suite. Finish with a before/after summary of files, LOC, branch hotspots, new lint rules, and exact check results. Ask before pushing, merging, or deploying.",
+  "authorHandle": "@gabriel1",
+  "sourceUrl": "https://x.com/gabriel1/status/2129588890600423774",
+  "date": "2026-12-06",
+  "engagement": "5,446 likes, 9,852 bookmarks, 135 reposts, 437,845 views"
+}

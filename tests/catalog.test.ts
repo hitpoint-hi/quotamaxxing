@@ -22,8 +22,8 @@ import {
 
 const community = catalog.filter((p) => p.origin === "X adaptation");
 const pick = (id: string) => catalog.find((p) => p.id === id)!;
-test("At least 96 complete, unique, linkable playbooks", () => {
-  assert.ok(catalog.length >= 96);
+test("At least 97 complete, unique, linkable playbooks", () => {
+  assert.ok(catalog.length >= 97);
   const xAdaptationSources = new Set(
     catalog
       .filter((p) => p.origin === "X adaptation")
