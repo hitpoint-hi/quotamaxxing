@@ -1,0 +1,15 @@
+{
+  "slug": "fix-layout-shift",
+  "origin": "Community",
+  "title": "Fix load and interaction layout shift",
+  "category": "UI/UX & De-Slop",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Catch jumps on slow page loads and after clicks. Record the same steps before and after each fix so you can see whether the target stays put.",
+  "prompt": "Use Playwright to load every page at mobile and desktop widths with the cache disabled and the connection throttled. Start recording before navigation. Keep the video or frame capture running as you click through the main flows so it catches jumps after each interaction, too.\n\nLog every jump, including ones the browser excludes from its layout shift score after input. Note the route, viewport, trigger and element that moved. Watch for late fonts, images and async data. Can a button slip away just before a click? Does an updating number push its label sideways?\n\nShow me the shift list with clips and likely causes. Wait for my approval before editing on a separate local branch. Get my explicit approval and an independent review before deleting any code.\n\nFix the cause of each approved shift. Give images explicit dimensions. If a late response pushes content down the page, reserve space with a skeleton sized to the loaded layout. Use tabular-nums where changing digit widths move nearby text.\n\nReplay the same steps under the same conditions and run the project checks. Pair each original recording with a new capture showing whether the jump is gone. List what changed, why, any remaining shifts and rollback steps. Ask me before pushing, publishing, merging or deploying.",
+  "authorHandle": "@emilkowalski",
+  "sourceUrl": "https://x.com/emilkowalski/status/2127799873571336547",
+  "date": "2026-12-01",
+  "engagement": "3,637 likes, 4,879 bookmarks, 130 reposts, 128,463 views"
+}

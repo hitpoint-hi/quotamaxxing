@@ -1,0 +1,15 @@
+{
+  "slug": "learn-from-last-weeks-bugs",
+  "origin": "Community",
+  "title": "Find architecture changes that kill last week's bugs",
+  "category": "Tests & Regressions",
+  "size": "15m Quick Win",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Group recent fixes by cause and trace each proposed design change back to the bugs it could have prevented.",
+  "prompt": "Keep this review strictly read-only. Make no file edits, write no reports to disk and leave Git state untouched.\n\nInspect bugfix commits from the past seven days. If fewer than 15 landed, use the latest 15 bugfixes across the available history, or all of them if there are fewer. State the range and count. Read the diffs to confirm what broke and group the fixes by root cause and affected files.\n\nIf we started over today, which decisions would prevent a whole group of these bugs? Look for a boundary that could own a rule, a data invariant that could rule out a bad state or a feature we could simplify. For each proposal, cite exact commit IDs and file paths. Explain how the change would have prevented those failures and where it would fall short.\n\nReturn a short brief in chat. Rank the proposals by how many related failures they could prevent weighed against migration risk. Flag any cause the history leaves uncertain.",
+  "authorHandle": "@steveruizok",
+  "sourceUrl": "https://x.com/steveruizok/status/2124233664326467953",
+  "date": "2026-11-21",
+  "engagement": "1,190 likes, 1,487 bookmarks, 17 reposts, 78,619 views"
+}

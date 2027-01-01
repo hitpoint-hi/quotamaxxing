@@ -1,0 +1,15 @@
+{
+  "slug": "keyboard-only-audit",
+  "origin": "Community",
+  "title": "Walk every screen using only the keyboard",
+  "category": "UI/UX & De-Slop",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Find the exact keystroke where focus gets lost, then replay the sequence after fixing the control.",
+  "prompt": "Open the app in a real browser and leave the mouse alone. Tab forward and backward through every screen. Use the keyboard to open and close each menu and modal, fill out every form and submit it with safe local test data. If a submission could affect a real account or send a message, stop and ask me first.\n\nRecord the screen and keystrokes wherever focus disappears, gets trapped, skips a control or lands off-screen. Note where focus goes after closing a dialog and after a form fails validation.\n\nShow me the report and wait for my approval before editing on a separate local branch. Any code deletion needs my explicit approval and an independent review first.\n\nUse native buttons for actions and connect labels to their inputs. Restore a visible :focus-visible ring. Avoid positive tabindex values and click handlers on plain divs. Check that Escape closes each dismissible dialog and focus returns to the opener.\n\nRepeat every flow with the keyboard alone. Report the result for each failed sequence, run the project checks and give me rollback steps. Ask before pushing, publishing, merging or deploying.",
+  "authorHandle": "@MohakBajaj5",
+  "sourceUrl": "https://x.com/MohakBajaj5/status/2130587888920490099",
+  "date": "2026-12-09",
+  "engagement": "46 likes, 53 bookmarks, 1 repost, 1,754 views"
+}

@@ -1,0 +1,15 @@
+{
+  "slug": "blind-ab-rival-hill-climber",
+  "origin": "Community",
+  "title": "Run a blind A/B rival hill-climber up to 20 rounds",
+  "category": "Overnight & Meta",
+  "size": "Overnight Swarm",
+  "safety": "PR-Producing",
+  "agent": "Multi-Agent",
+  "summary": "Compare one change at a time against the current winner. A fresh judge sees both versions in random order and scores them against public rivals.",
+  "prompt": "Before starting, agree with me on the target feature, scope, judging criteria and budget for time, agent calls and spend. Study the leading public rivals and cite examples of what they do well. Turn those examples into a concrete standard for the same user task.\n\nLeave the original branch and working files untouched. Use a separate local branch in an isolated worktree. Get my approval for the proposed edits and the rules for discarding losing copies before making changes. Ask again for anything outside that plan. Every code deletion requires my explicit approval and independent review in advance.\n\nStart with the original as the incumbent. In each round, copy the incumbent and make one change to address the biggest remaining gap. Run the build, tests and project checks. A failed check counts as a loss.\n\nFor a passing candidate, capture both versions with identical inputs. Strip identifying labels and metadata from the screenshots, traces or diffs. Randomly assign A and B and keep the key private. Give a fresh judge only the anonymous pair, the task and the rival criteria. Have it choose a winner and cite evidence before revealing the key.\n\nKeep only a verified blind win as the next incumbent. Count ties as losses. Discard losing copies under the approved cleanup rules and preserve the last winner. Log each round's change, checks, verdict and evidence, including any failure that skipped judging.\n\nStop as soon as the rival standard is met, after two consecutive losses or before exceeding the budget. Never exceed 20 rounds. Report the winning changes and remaining gaps with the round log and rollback steps. Ask me before pushing, publishing, merging or deploying.",
+  "authorHandle": "@Voxyz_ai",
+  "sourceUrl": "https://x.com/Voxyz_ai/status/2138991133204021635",
+  "date": "2027-01-01",
+  "engagement": "140 likes, 239 bookmarks, 9 reposts, 8,297 views"
+}

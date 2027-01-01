@@ -1,0 +1,15 @@
+{
+  "slug": "list-design-decisions",
+  "origin": "Community",
+  "title": "Surface every unrequested design choice you made",
+  "category": "Code Cleanup & Slop",
+  "size": "15m Quick Win",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Give reviewers a numbered list of defaults they can change, with the alternatives you considered and the cost of switching.",
+  "prompt": "Treat this as a read-only review. Make no file edits or changes to Git state. If this is part of an implementation request, keep the list in memory as you work. This instruction alone authorizes no changes.\n\nCompare my request with the work you did or the current diff. Track every choice I left open, from the wording of a button to API behavior and architecture. Skip decisions I explicitly specified.\n\nFinish with a concise numbered log in chat. For each entry, name the exact file and component or symbol, state what you chose and list the concrete alternatives you considered. Tell me how hard it would be to switch and what else would have to change. If the diff gives no evidence of alternatives, say so. Keep suggested options separate from ones you actually considered.",
+  "authorHandle": "@trq212",
+  "sourceUrl": "https://x.com/trq212/status/2136923689232855137",
+  "date": "2026-12-26",
+  "engagement": "23,879 likes, 33,896 bookmarks, 1,081 reposts, 1,775,206 views"
+}

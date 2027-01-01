@@ -1,0 +1,15 @@
+{
+  "slug": "rebuild-on-a-scale",
+  "origin": "Community",
+  "title": "Rebuild messy screens on a strict design scale",
+  "category": "UI/UX & De-Slop",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Rank the five biggest hierarchy and density problems, agree on a small set of design tokens and compare the rebuilt screens at two widths.",
+  "prompt": "Run the app locally. Open every screen in a real browser and take screenshots at 1440px and 390px wide.\n\nLead with the five biggest problems in visual hierarchy and density. Point to each one in a screenshot and explain what a user could miss. Propose a spacing scale, a type scale and at most five color tokens. Show which screens you would change and how. Skip decorative gradients.\n\nWait for my approval of the tokens and plan before editing on a separate local branch. Get my explicit approval and an independent review before deleting code. Rebuild only the agreed screens using those tokens. Preserve behavior and accessibility, including keyboard order, visible focus and contrast.\n\nCapture the same screens at 1440px and 390px again. Compare them side by side with the originals, fix remaining layout problems within scope and capture the result. Run the project checks and report any gaps. Include rollback steps and ask before pushing, publishing, merging or deploying.",
+  "authorHandle": "@Voxyz_ai",
+  "sourceUrl": "https://x.com/Voxyz_ai/status/2121981549713457427",
+  "date": "2026-11-15",
+  "engagement": "710 likes, 1,083 bookmarks, 28 reposts, 49,463 views"
+}
