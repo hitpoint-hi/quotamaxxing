@@ -274,6 +274,7 @@ export function Handoff({ close }: { close: () => void }) {
             ["/prompts.json", "Structured JSON catalog"],
             ["/agent.md", "Agent triage rules"],
             ["/llms-full.txt", "All prompts in Markdown"],
+            ["/skills/quotamaxx/SKILL.md", "Official /quotamaxx agent skill"],
           ].map(([path, description]) => (
             <a key={path} href={path} target="_blank" rel="noreferrer">
               <span>{path} <ArrowUpRight /></span>

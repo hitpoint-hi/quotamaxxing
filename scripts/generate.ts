@@ -221,6 +221,7 @@ function routeContent(route: Exclude<keyof typeof pages, "/">) {
   <a href="/llms.txt">llms.txt</a>
   <a href="/llms-full.txt">llms-full.txt</a>
   <a href="/agent.md">agent.md</a>
+  <a href="/skills/quotamaxx/SKILL.md">/quotamaxx skill</a>
 </footer>`;
 }
 
@@ -288,6 +289,7 @@ for (const route of pagePaths) {
     <link rel="alternate" type="text/plain" href="/llms.txt" title="QuotaMaxxing Agent Index (llms.txt)">
     <link rel="alternate" type="text/plain" href="/llms-full.txt" title="QuotaMaxxing Full Playbook Catalog">
     <link rel="alternate" type="text/plain" href="/agent.md" title="QuotaMaxxing Agent Triage Rules" />
+    <link rel="alternate" type="text/plain" href="/skills/quotamaxx/SKILL.md" title="QuotaMaxxing /quotamaxx Agent Skill" />
     <link rel="alternate" type="application/json" href="/prompts.json" title="QuotaMaxxing Playbooks JSON">
     <link rel="canonical" href="${url}" />
     <meta property="og:url" content="${url}" />

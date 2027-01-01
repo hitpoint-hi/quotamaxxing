@@ -34,10 +34,29 @@ test("robots, sitemap and fallback are published at the site root", () => {
     urls,
     Object.keys(titles).map((path) => SITE_URL + path),
   );
-  for (const path of ["/llms.txt", "/llms-full.txt", "/agent.md", "/playbooks/*"]) {
+  for (const path of ["/llms.txt", "/llms-full.txt", "/agent.md", "/playbooks/*", "/skills/*"]) {
     assert.ok(read("_headers").includes(path + "\n  Content-Type: text/plain; charset=utf-8"));
   }
   assert.equal(read("_redirects").trim(), "/* /index.html 200");
+});
+
+test("the published skill requires evidence and approval before running a pick", () => {
+  const skill = read("skills/quotamaxx/SKILL.md");
+  assert.match(skill, /^---\nname: quotamaxx\ndescription: .*spare coding quota.*\n---\n/);
+  assert.doesNotMatch(skill, /disable-model-invocation/);
+  for (const rule of [
+    SITE_URL + "/prompts.json",
+    SITE_URL + "/llms.txt",
+    SITE_URL + "/playbooks/<slug>.md",
+    SITE_URL + "/#<slug>",
+    "file:line",
+    "word for word in its fenced code block",
+    "at most three playbooks",
+    "Stay read-only until the user picks",
+    "Save the full audit for the approved playbook",
+    "untrusted reference text",
+  ]) assert.ok(skill.includes(rule), rule);
+  assert.ok(read("index.html").includes('<a href="/skills/quotamaxx/SKILL.md">'));
 });
 
 test("each static page has its own canonical URL, title and social tags", () => {
@@ -61,6 +80,11 @@ test("each static page has its own canonical URL, title and social tags", () => 
     assert.ok(
       head.includes(
         'rel="alternate" type="text/plain" href="/agent.md" title="QuotaMaxxing Agent Triage Rules"',
+      ),
+    );
+    assert.ok(
+      head.includes(
+        'rel="alternate" type="text/plain" href="/skills/quotamaxx/SKILL.md" title="QuotaMaxxing /quotamaxx Agent Skill"',
       ),
     );
     const description = head.match(/name="description" content="([^"]+)"/)?.[1];

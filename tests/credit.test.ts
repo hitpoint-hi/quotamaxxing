@@ -59,7 +59,7 @@ test("handoff shows the exact starter and inspectable agent files before copy", 
   assert.match(html, /<dialog.*Hand to an agent/);
   assert.ok(html.includes("<pre>" + HANDOFF + "</pre>"));
   assert.match(html, /Copy starter prompt/);
-  for (const path of ["/llms.txt", "/prompts.json", "/agent.md", "/llms-full.txt"])
+  for (const path of ["/llms.txt", "/prompts.json", "/agent.md", "/llms-full.txt", "/skills/quotamaxx/SKILL.md"])
     assert.ok(html.includes('href="' + path + '"'));
 });
 
@@ -99,10 +99,11 @@ test("draft exports and saved plans only use allowed data", async (t) => {
   checkDraftAndPlan();
 });
 
-test("Hero displays the verified X source count", async (t) => {
+test("Hero displays the verified X source count and the official skill", async (t) => {
   const { Hero } = await load(t, "/src/Hero.tsx");
   const html = renderToStaticMarkup(createElement(Hero));
   assert.ok(html.includes(`${verifiedSourceCount} verified X sources`));
+  assert.ok(html.includes('href="/skills/quotamaxx/SKILL.md"'));
 });
 
 async function loadApp(t: TestContext) {

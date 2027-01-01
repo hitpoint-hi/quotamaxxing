@@ -26,7 +26,9 @@ createServer(async (req, res) => {
   const mime = types[file.split(".").pop()];
   if (
     !mime ||
-    (!route && !/^\/((assets|playbooks)\/)?[\w.-]+\.[a-z]+$/.test(file))
+    (!route &&
+      !/^\/((assets|playbooks)\/)?[\w.-]+\.[a-z]+$/.test(file) &&
+      !/^\/skills\/[\w-]+\/[\w-]+\.md$/.test(file))
   ) {
     res.writeHead(404).end();
     return;

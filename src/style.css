@@ -272,6 +272,10 @@ h1 {
   margin-top: 20px;
   font-weight: 500;
 }
+.stats-links {
+  display: flex;
+  gap: 20px;
+}
 .stats a {
   color: var(--blue);
   font-weight: 600;
@@ -601,6 +605,7 @@ dialog::backdrop {
 }
 .sheet {
   height: 100%;
+  max-height: inherit;
   display: flex;
   flex-direction: column;
 }
@@ -735,6 +740,9 @@ dialog:has(.starter) {
   gap: 4px;
   min-height: 44px;
   text-decoration: none;
+}
+.agent-files a:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 .agent-files span {
   display: flex;
@@ -985,9 +993,13 @@ dialog:has(.starter) {
   .stats {
     display: grid;
     grid-template-columns: max-content max-content;
-    gap: 0 20px;
+    gap: 4px 20px;
     font-size: 12px;
     margin-top: 12px;
+  }
+  .stats span:last-of-type,
+  .stats-links {
+    grid-column: 1 / -1;
   }
   .stats span,
   .stats a {
@@ -1066,7 +1078,8 @@ dialog:has(.starter) {
     gap: 0 12px;
     font-size: 12px;
   }
-  footer a:first-child {
+  footer a:first-child,
+  footer a:last-child {
     grid-column: 1 / -1;
   }
   footer a[href="/prompts.json"] {
@@ -1118,6 +1131,13 @@ dialog:has(.starter) {
   }
 }
 @media (max-width: 359px) {
+  .starter pre {
+    padding: 12px;
+    font-size: 12px;
+  }
+  .starter h3 {
+    margin-top: 12px;
+  }
   .mast .container {
     gap: 0;
   }

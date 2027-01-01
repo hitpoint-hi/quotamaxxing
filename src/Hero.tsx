@@ -3,6 +3,7 @@ import {
   BookOpen,
   Boxes,
   FileText,
+  Terminal,
   ShieldAlert,
   ChevronDown,
   X,
@@ -89,10 +90,16 @@ export function Hero() {
               {verifiedSourceCount}{" "}
               verified X sources
             </span>
-            <a href="/llms.txt">
-              <FileText />
-              llms.txt
-            </a>
+            <div className="stats-links">
+              <a href="/llms.txt">
+                <FileText />
+                llms.txt
+              </a>
+              <a href="/skills/quotamaxx/SKILL.md">
+                <Terminal />
+                /quotamaxx skill
+              </a>
+            </div>
           </div>
         </div>
         <Illustration />
@@ -104,8 +111,8 @@ export function Hero() {
               <ShieldAlert />
               <strong>Supply-chain safety notice</strong>
               <span className="warn">
-                Don’t blindly run <code>npx skills find</code>.{" "}
-                <span className="extra">Verify the source first.</span>
+                Verify skills before installing.{" "}
+                <span className="extra">Check the publisher and code.</span>
               </span>
               <ChevronDown className="caret" />
             </summary>
