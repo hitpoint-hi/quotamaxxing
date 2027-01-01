@@ -1,0 +1,15 @@
+{
+  "slug": "smaller-first-load",
+  "origin": "Community",
+  "title": "Trim initial JS bundle and speed up first load",
+  "category": "Perf, CI & SEO",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Measure how much JavaScript each route loads before first paint. Defer heavy modules and compare cold loads on the same device and network.",
+  "prompt": "Run a production build and serve it locally. For each entry route, total the gzipped bytes of its initial JavaScript, counting shared chunks once per load. Measure Largest Contentful Paint (LCP) over repeated cold loads and record the median. Keep the device and network settings fixed.\n\nRank routes and dependencies by their contribution to the initial payload. Trace the largest imports back to the first screen that needs them. Show me which modules can wait until after first paint and where an early fetch might help. Wait for my approval before editing on a separate local branch. Get independent review and my explicit approval before deleting code.\n\nLazy-load the approved modules or routes. Where it saves a wait, prefetch on signs of intent such as link hover or keyboard focus. Check direct links, server rendering where supported, hydration and back navigation. Run the tests and other project checks.\n\nRebuild and repeat the measurements. Give me a before and after table by route with gzipped JS bytes and median LCP in milliseconds. Include the exact commands and rollback steps. Ask me before pushing, publishing, merging or deploying.",
+  "authorHandle": "@pontusab",
+  "sourceUrl": "https://x.com/pontusab/status/2128231120923967979",
+  "date": "2026-12-02",
+  "engagement": "372 likes, 444 bookmarks, 9 reposts, 15,653 views"
+}

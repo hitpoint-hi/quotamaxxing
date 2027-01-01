@@ -1,0 +1,15 @@
+{
+  "slug": "faster-web-fonts",
+  "origin": "Community",
+  "title": "Subset and split web fonts for faster loads",
+  "category": "Perf, CI & SEO",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Measure font downloads per page, then split common characters from the ones only some pages need. Check the result with pixel diffs.",
+  "prompt": "Keep text rendering identical. Leave font-display and fallback stacks alone. Record each font file's size and glyph coverage, then measure which files each page preloads and how many font bytes it downloads with an empty cache.\n\nInspect the content, stylesheets and component overrides for characters, weights, variable axis ranges and OpenType features in use. Include punctuation the browser inserts, such as automatic hyphens. Check font licenses and account for supported languages and dynamic text.\n\nShow me the proposed subsets and wait for my approval before editing on a separate local branch. Get my explicit approval and an independent review before deleting code.\n\nUse a script I can rerun by hand to subset each font to the required coverage. Preload a small core with common characters. Put the rest in an extended file and set unicode-range to match each file's actual glyphs. Verify that only pages using extended characters fetch that file.\n\nRun the project checks. Pixel-diff the same pages with identical content and browser settings after fonts settle. Include accented text, italics and code where available. Explain every difference and fix any visible regression unless I approve it. Report bytes before and after per font and per page, when to rerun the script and rollback steps. Ask before pushing, publishing, merging or deploying.",
+  "authorHandle": "@shuding",
+  "sourceUrl": "https://x.com/shuding/status/2115855028737200211",
+  "date": "2026-10-29",
+  "engagement": "2,000 likes, 3,298 bookmarks, 75 reposts, 162,750 views"
+}

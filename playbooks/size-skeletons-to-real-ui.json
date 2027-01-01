@@ -1,0 +1,15 @@
+{
+  "slug": "size-skeletons-to-real-ui",
+  "origin": "Community",
+  "title": "Match skeleton dimensions to real loaded UI",
+  "category": "UI/UX & De-Slop",
+  "size": "15m Quick Win",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Measure loaded components on mobile and desktop. Size each placeholder so nearby content stays put when the data arrives.",
+  "prompt": "Start with the loaded UI in Playwright. At desktop and mobile widths, measure each component's height, width, line count and spacing. Use realistic data. How tall is a row with a short label? Measure it again with a title long enough to wrap onto a second line.\n\nDelay the same data requests to capture each skeleton. At each viewport width, compare the skeleton with the loaded component and list every mismatch in size, line count or spacing. Measure how far neighboring elements move in pixels.\n\nShow me the measurements and wait for my approval before editing on a separate local branch. Get independent review and my explicit approval before deleting any code. Resize the approved skeletons to match the measured layout at each breakpoint. Leave room for text to wrap in the loaded UI.\n\nReplay each case. Compare before and after captures of the transition and report any movement that remains. Run the tests and other project checks. Include rollback steps. Ask me before pushing, publishing, merging or deploying.",
+  "authorHandle": "@aidenybai",
+  "sourceUrl": "https://x.com/aidenybai/status/2112012000272564532",
+  "date": "2026-10-19",
+  "engagement": "97 likes, 137 bookmarks, 1 repost, 9,168 views"
+}
