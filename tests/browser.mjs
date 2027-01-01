@@ -6,6 +6,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 
 const origin = process.env.ORIGIN || "http://127.0.0.1:5191";
 const screenshots = process.env.SCREENSHOTS || "screenshots";
+const skill = "/skills/quotamaxx/SKILL.md";
 const paste = process.platform === "darwin" ? "Meta+v" : "Control+v";
 const browser = await chromium.launch();
 try {
@@ -15,7 +16,7 @@ try {
   async function checkFooter() {
     assert.deepEqual(
       await page.locator("footer a").evaluateAll((links) => links.map((a) => a.pathname)),
-      ["/", "/submit", "/privacy", "/terms", "/prompts.json", "/llms.txt", "/llms-full.txt", "/agent.md"],
+      ["/", "/submit", "/privacy", "/terms", "/prompts.json", "/llms.txt", "/llms-full.txt", "/agent.md", skill],
     );
   }
   async function checkTapTargets(...selectors) {
@@ -57,7 +58,7 @@ try {
   page.on("request", (req) => {
     if (!req.url().startsWith(origin)) errors.push(req.url());
   });
-  for (const path of ["/llms.txt", "/llms-full.txt", "/agent.md", "/playbooks/slop-audit.md"]) {
+  for (const path of ["/llms.txt", "/llms-full.txt", "/agent.md", "/playbooks/slop-audit.md", skill]) {
     const response = await context.request.get(origin + path);
     assert.equal(response.status(), 200, path);
     assert.equal(response.headers()["content-type"], "text/plain; charset=utf-8", path);
@@ -66,10 +67,13 @@ try {
     [1440, 900, "light", "light"],
     [1440, 900, "dark", "dark"],
     [375, 812, "light", "mobile"],
+    [390, 844, "light"],
     [390, 844, "dark", "mobile-dark"],
     [1280, 800, "light"],
+    [1280, 800, "dark"],
     [900, 560, "light"],
     [1024, 768, "dark"],
+    [320, 640, "dark"],
     [320, 640, "light"],
   ]) {
     await page.setViewportSize({ width, height });
@@ -84,17 +88,30 @@ try {
       "tabular-nums",
     );
     if (name) await page.screenshot({ path: screenshots + "/" + name + ".png" });
-    console.log(width, colorScheme, "OK");
-    if ([1440, 375, 390, 1280].includes(width)) await checkA11y(name || width);
-    if (width === 390) {
+    if ([1440, 375, 390, 320, 1280].includes(width))
+      await checkA11y(`catalog ${width} ${colorScheme}`);
+    if (width <= 390 || width === 1280) {
       await checkFooter();
-      await checkTapTargets(".submit-link", "a.brand", "footer a", ".stats a");
+      if (width <= 390)
+        await checkTapTargets(".submit-link", "a.brand", "footer a", ".stats a");
+      await page.locator(".handoff button").click();
+      await page.locator("dialog[open]").waitFor();
+      await checkWidth();
+      await checkTapTargets(".agent-files a", ".sticky button");
+      const copy = await page.locator(".sticky button").boundingBox();
+      assert.ok(copy && copy.y >= 0 && copy.y + copy.height <= height);
+      await checkA11y(`handoff ${width} ${colorScheme}`);
+      await page.keyboard.press("Escape");
+      await page.locator("dialog").waitFor({ state: "hidden" });
+    }
+    console.log(width, colorScheme, "OK");
+    if (width === 390) {
       assert.ok(await page.locator(".plan strong").isVisible());
       await page.locator(".notice summary").click();
       assert.ok(await page.locator(".notice a").evaluateAll((links) =>
         links.length === 2 && links.every((a) => getComputedStyle(a).display === "inline")));
     }
-    if (width === 1280) {
+    if (width === 1280 && colorScheme === "light") {
       await page.getByLabel("Category", { exact: true }).selectOption("Hardening & Security");
       const firstCard = page.locator("article").first();
       await firstCard.locator(".add").click();
@@ -140,6 +157,8 @@ try {
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
   assert.equal(await page.locator(".stats a:focus-visible").getAttribute("href"), "/llms.txt");
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator(".stats a:focus-visible").getAttribute("href"), skill);
   assert.equal(await page.locator(".missing-slug").count(), 0);
   await page.keyboard.press("Tab");
   assert.ok(
@@ -159,7 +178,7 @@ try {
   const dialog = page.getByRole("dialog");
   assert.equal(await dialog.locator("pre").innerText(), HANDOFF);
   assert.deepEqual(await dialog.locator("a").evaluateAll((links) => links.map((a) => a.pathname)),
-    ["/llms.txt", "/prompts.json", "/agent.md", "/llms-full.txt"]);
+    ["/llms.txt", "/prompts.json", "/agent.md", "/llms-full.txt", skill]);
   await dialog.getByText("Copy starter prompt").click();
   await dialog.getByText("Copied").waitFor();
   await page.keyboard.press("Escape");

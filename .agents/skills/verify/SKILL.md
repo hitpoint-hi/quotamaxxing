@@ -43,8 +43,8 @@ ORIGIN="http://127.0.0.1:5199" SCREENSHOTS="$VERIFY_DIR" npm run test:browser
 
 Require exit 0 from `tests/browser.mjs`.
 
-- Catalog light at 1440×900, 1280×800, 900×560, 375×812 and 320×640.
-  Dark at 1440×900, 1024×768 and 390×844.
+- Catalog in both themes at 1440×900, 1280×800, 390×844 and 320×640.
+  Also check light at 900×560 and 375×812, and dark at 1024×768.
 - Expect 0 console or page errors, 0px horizontal overflow and computed
   `font-variant-numeric: tabular-nums` on `body`. Checked mobile tap targets
   must be >= 44×44px. Require 0 WCAG 2.1 A/AA violations in the
@@ -59,11 +59,11 @@ Require exit 0 from `tests/browser.mjs`.
 
 ## Check feed headers
 
-Playwright checks the four text feeds with GET. Check HEAD too, including JSON.
+Playwright checks the five text feeds with GET. Check HEAD too, including JSON.
 Cloudflare Pages uses `public/_headers` for the same plain-text MIME contract.
 
 ```bash
-for route in /llms.txt /llms-full.txt /agent.md /playbooks/slop-audit.md /prompts.json; do
+for route in /llms.txt /llms-full.txt /agent.md /playbooks/slop-audit.md /skills/quotamaxx/SKILL.md /prompts.json; do
   mime=text/plain
   if [[ $route == /prompts.json ]]; then mime=application/json; fi
   echo "$route"

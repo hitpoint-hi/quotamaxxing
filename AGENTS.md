@@ -21,7 +21,7 @@ a clean `git status` after the build.
 
 Vite copies `public/_headers` to `dist/_headers`. Preserve
 `Content-Type: text/plain; charset=utf-8` for `/llms.txt`, `/llms-full.txt`,
-`/agent.md` and `/playbooks/*`.
+`/agent.md`, `/playbooks/*` and `/skills/*`.
 Use `.agents/skills/verify/SKILL.md` for browser, UI, routing, generator, `/submit` and feed checks against a local production build.
 
 ## Community submissions
@@ -32,7 +32,7 @@ Use `.agents/skills/verify/SKILL.md` for browser, UI, routing, generator, `/subm
 - Include `title`, `summary` and `prompt`. Use the exact `category`, `size`, `safety` and `agent` options in `src/schema.ts`.
 - Use a public HTTPS `sourceUrl` or omit it for your own unpublished prompt.
 - Optional `date` must be a valid `YYYY-MM-DD`. Report only observed counts in `engagement`. Omit unknown counts and never fabricate them.
-- Exclude shell installers such as `curl | sh` and skill discovery or installation commands such as `npx skills find` and `npx skills add`.
+- Exclude shell installers and commands that discover or install skills.
 - Show the owner the file and check results before publishing. Wait for approval.
 
 ## Pull requests

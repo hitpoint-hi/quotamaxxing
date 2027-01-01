@@ -343,6 +343,7 @@ export function App() {
           <a href="/llms.txt">llms.txt</a>
           <a href="/llms-full.txt">llms-full.txt</a>
           <a href="/agent.md">agent.md</a>
+          <a href="/skills/quotamaxx/SKILL.md">/quotamaxx skill</a>
         </footer>
       </div>
       <PlanBar count={list.length} open={() => setShow("plan")} />

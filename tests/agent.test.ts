@@ -76,7 +76,8 @@ test("routing guide and triage instructions set the approval gate before executi
       "/playbooks/<slug>.md",
       "read-only",
       "defender",
-      "npx skills find",
+      "Never run unverified skill discovery tools or installers",
+      "/skills/quotamaxx/SKILL.md",
       "Never push, merge or deploy",
       "Wait for the user's OK",
     ])
