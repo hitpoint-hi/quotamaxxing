@@ -1,0 +1,15 @@
+{
+  "slug": "personal-year-in-review-movie",
+  "origin": "Community",
+  "title": "Turn your year's local archives into a highlight movie",
+  "category": "PoCs & Side Quests",
+  "size": "Overnight Swarm",
+  "safety": "PR-Producing",
+  "agent": "Multi-Agent",
+  "summary": "Point a multi-agent workflow at an opt-in local folder of your year's calendars, photos, journals, and published work to surface themes and render a private year-in-review highlight movie.",
+  "prompt": "Work strictly inside a local private workspace and never upload personal files, commit private data to Git, or publish anything externally. Start by asking me for one local input folder containing only the exports I choose to include for the year (for example: calendar exports, a curated photo folder, journal notes, published posts or shipped projects, and any opted-in message exports) plus a local output directory. Inspect the folder structure first, propose the sub-agent split and privacy boundaries, and wait for approval before processing.\n\n1. Fan out read-only sub-agents by source type (events and milestones from calendars, visual highlights and standout dates from photos, themes and lessons from journals or posts, and shipped achievements from work or side projects). Keep every finding grounded in an actual file or timestamp. Never invent memories, quotes, or dates.\n2. Synthesize a single chronological and thematic year-in-review brief: top milestones, recurring themes, personal and work highlights, and moments I likely forgot.\n3. Turn the approved brief into a structured storyboard and shot list pairing selected local photos, clips, captions, and pacing cues into a 2-4 minute narrative arc, then show me the storyboard for edits before rendering.\n4. Render the highlight video locally (using local tools such as FFmpeg or a local video/motion script) into the private output folder, review the rendered video for timing, legible text, and audio/caption sync, and iterate until clean.\n\nDeliver the narrative brief, storyboard, and final local video path along with a short list of any unreadable or skipped source files. Ask before deleting temp files or sharing anything outside the local folder.",
+  "authorHandle": "@altryne",
+  "sourceUrl": "https://x.com/altryne/status/2138732211943899495",
+  "date": "2026-12-31",
+  "engagement": "5 likes, 10 bookmarks, 1,157 views"
+}
