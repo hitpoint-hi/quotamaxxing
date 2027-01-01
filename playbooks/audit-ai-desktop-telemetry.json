@@ -1,0 +1,15 @@
+{
+  "slug": "audit-ai-desktop-telemetry",
+  "origin": "Community",
+  "title": "Audit installed AI desktop apps for local telemetry and caches",
+  "category": "Hardening & Security",
+  "size": "1h Deep Audit",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Use a separate coding agent to run a read-only forensic check of installed AI desktop apps, caches, archives and logs for unexpected trackers or fingerprinting while redacting personal data.",
+  "prompt": "Run this check with a different coding agent than the desktop app you are inspecting. Perform the entire audit in strict read-only mode: do not modify or delete files, install software, execute suspicious binaries, bypass OS security controls, or upload raw logs and private files. Keep secrets, credentials, account identifiers, and personal data redacted out of all outputs.\n\nConduct a local privacy and telemetry audit of the specified AI desktop app(s) currently or previously installed on this machine:\n1. Inspect current and historical installation directories, app bundles or archives (such as `app.asar`), update histories, application support data, caches, temporary files, local storage, and archived application or system logs.\n2. Check for documented tracking or fingerprinting indicators from reputable public security advisories and official vendor disclosures, and also look beyond exact filenames for unexpected native binaries, hidden worker scripts, or third-party analytics domains.\n3. Determine which app versions were installed, when they were installed or updated, and whether residual artifacts or caches remain after updates or uninstallation.\n4. Review available local caches and log metadata for evidence of hardware fingerprinting, installed-app inventories, background polling, or outbound requests to first-party or third-party tracking hosts (recording destinations, timestamps, and data categories where observable).\n5. Compare observed behavior against the vendor's published privacy disclosures without speculation: do not assume dead code proves execution, do not assume missing logs prove non-execution, and do not label ordinary telemetry as spyware without supporting evidence.\n\nDeliver a plain-English report that clearly separates: what is installed, what was previously installed, what attempted to execute, what demonstrably executed, what data could be collected vs. was actually observed, any discrepancies with vendor disclosures, and what could not be verified. Include timestamps, redacted paths, confidence levels, and recommended cleanup steps, and wait for my explicit approval before changing anything.",
+  "authorHandle": "@stephendayai",
+  "sourceUrl": "https://x.com/stephendayai/status/2138657667715330225",
+  "date": "2026-12-31",
+  "engagement": "465 likes, 923 bookmarks, 88 reposts, 36,212 views"
+}

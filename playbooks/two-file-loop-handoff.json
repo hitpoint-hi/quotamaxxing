@@ -1,0 +1,15 @@
+{
+  "slug": "two-file-loop-handoff",
+  "origin": "Community",
+  "title": "Replace long agent loops with a two-file state handoff",
+  "category": "Overnight & Meta",
+  "size": "15m Quick Win",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Audit recurring agent loops for runaway cache writes and compaction churn, then convert long-running loops to fresh sessions backed by static instructions and a compact state handoff file.",
+  "prompt": "Audit my recurring coding-agent loops and scheduled tasks (such as PR watchers, Slack or issue triagers, CI monitors, and periodic maintenance jobs) to cut wasted cache writes and repeated startup discovery.\n\n1. Inspect each active loop or scheduled task definition and classify it into one of three buckets:\n   - Everyday interactive coding: leave defaults untouched.\n   - Short-running single-goal loop (for example, watching one PR until CI passes): keep the live conversation while prompt caching stays warm.\n   - Long-running recurring loop or multi-hour watcher: convert to a fresh session per run so old build logs and closed items stop accumulating.\n2. Identify any loop running low-threshold auto-compaction (which can trigger repeated summary loops) or re-reading large raw history files on every wake-up to rediscover open work.\n3. For each long-running loop, propose two small local files in its task folder:\n   - `thread-instructions.md` (static): the job, exact verification steps, safety bounds, and clear stop conditions.\n   - `thread-state.md` (replaced each run): only the currently open items, verified root causes, fixes already ruled out, and the exact test or check that proves completion.\n4. Draft the fresh-session scheduled prompt that reads both files, handles only open items, and rewrites `thread-state.md` cleanly at the end of the run (never appending unbounded history).\n\nShow me the classification table, estimated startup-read reduction, and exact proposed files before editing any scheduled task or loop config. Never install third-party mods or auto-modify active schedules without my approval.",
+  "authorHandle": "@Steve8708",
+  "sourceUrl": "https://x.com/Steve8708/status/2138372693275922875",
+  "date": "2026-12-30",
+  "engagement": "374 likes, 913 bookmarks, 28 reposts, 70,179 views"
+}

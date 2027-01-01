@@ -1,0 +1,15 @@
+{
+  "slug": "quote-verified-codebase-reader",
+  "origin": "Community",
+  "title": "Verify low-cost codebase reads with exact file quotes",
+  "category": "Perf, CI & SEO",
+  "size": "15m Quick Win",
+  "safety": "Read-Only Audit",
+  "agent": "Multi-Agent",
+  "summary": "Offload large codebase and log reading to a low-cost, low-reasoning reader subagent, use a local script to verify exact file quotes on disk, and have the main model check that each quote supports its claim.",
+  "prompt": "Keep this workflow strictly read-only. Never read `.env` files, ignored secret paths, or credential stores, and redact any secret-shaped strings before summarizing.\n\nI want to answer a research or debugging question across a large set of files or logs without burning frontier-model context on raw file dumps:\n1. Use local search (`rg` / `git grep`) first to narrow down candidate files and line ranges so only relevant passages are read.\n2. Dispatch a fast, low-cost reader subagent (with low reasoning effort) over the shortlisted passages and require structured JSON findings where EVERY claim includes:\n   - `claim`: one concrete factual statement, including any guarding condition or branch predicate so partial quotes do not invert meaning.\n   - `path`: exact repository-relative file path.\n   - `line`: starting line number.\n   - `quote`: an exact verbatim substring copied from that file around that line.\n   - Explicit permission to return `\"not found\"` whenever the files do not answer part of the question.\n3. Run a deterministic local verification check (script or command, not another LLM opinion) that opens each cited file on disk and confirms `quote` appears verbatim at or near `line`. Automatically drop any claim whose quote fails exact string matching and flag it as unverified.\n4. Treat exact string matching as proof that the text exists, not that the interpretation is complete. Have the main model review each surviving quote and its surrounding conditions or branches to confirm the quote actually supports the claim (re-opening surrounding lines whenever a condition may be missing) before synthesizing a conclusion.\n\nReturn the evidence table (marking quote-matched and semantics-checked claims separately), the count of claims kept vs. dropped, and any open questions or `\"not found\"` gaps that require reading additional files.",
+  "authorHandle": "@inferonai",
+  "sourceUrl": "https://x.com/inferonai/status/2138901854754898279",
+  "date": "2027-01-01",
+  "engagement": "40 likes, 4 bookmarks, 5 reposts, 1,756 views"
+}
