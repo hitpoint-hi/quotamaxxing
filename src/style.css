@@ -376,6 +376,7 @@ search {
   outline: 0;
   width: 100%;
   min-width: 0;
+  scroll-margin-top: 24px;
 }
 input::placeholder,
 textarea::placeholder {

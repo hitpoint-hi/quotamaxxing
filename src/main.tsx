@@ -163,7 +163,7 @@ function Toolbar({
             <button
               onClick={() => {
                 update({});
-                inputRef.current?.focus({ preventScroll: true });
+                inputRef.current?.focus();
               }}
             >
               Clear filters
@@ -180,7 +180,7 @@ function Toolbar({
                   ...values,
                   q: withoutTools.trim().replace(/\s+/g, " "),
                 });
-                inputRef.current?.focus({ preventScroll: true });
+                inputRef.current?.focus();
               }}
             >
               Remove tool names
@@ -292,7 +292,7 @@ export function App() {
     (
       searchInputRef.current ??
       document.getElementById("content")
-    )?.focus({ preventScroll: true });
+    )?.focus();
   }
   function focusAfterNoticeDismiss() {
     (

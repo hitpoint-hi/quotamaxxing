@@ -2119,6 +2119,64 @@ try {
     assert.ok(afterBarClear.cls.includes("plan"));
   });
 
+  // 27. Backward keyboard navigation (Shift+Tab from View Full) to Remove tool names,
+  //     Clear filters, and .missing-slug Dismiss scrolls the focused search input strictly onscreen
+  //     and clear of sticky .mast across mobile and desktop viewports.
+  for (const [label, route, viewport, controlText] of [
+    ["remove-tool-names-390", "/?q=claude+ui+audit", { width: 390, height: 844 }, "Remove tool names"],
+    ["clear-filters-320", "/?q=slop", { width: 320, height: 640 }, "Clear filters"],
+    ["missing-slug-390", "/#unknown-slug", { width: 390, height: 844 }, "Dismiss"],
+    ["clear-filters-1280", "/?q=slop", { width: 1280, height: 800 }, "Clear filters"],
+  ]) {
+    await withContext({ viewport }, async (ctx) => {
+      const p = await ctx.newPage();
+      await p.goto(origin + route);
+      await p.waitForSelector("article");
+      const viewFull = await tabTo(p, (s) => s.text === "View Full");
+      assert.ok(viewFull, `${label}: did not reach View Full`);
+      if (viewport.width >= 1280) {
+        // Scroll further down on desktop so the search pill starts above sticky .mast before Shift+Tab.
+        await p.locator(".catalog-page").evaluate((el) => {
+          el.scrollTop = 260;
+        });
+      }
+      const control = await tabTo(p, (s) => s.text.includes(controlText), 40, true);
+      assert.ok(control, `${label}: Shift+Tab did not reach ${controlText}`);
+      await p.keyboard.press("Enter");
+
+      const check = await p.evaluate(() => {
+        const el = document.activeElement;
+        const wrap = el?.closest(".search");
+        const rect = el?.getBoundingClientRect();
+        const wrapRect = wrap?.getBoundingClientRect();
+        const mast = document.querySelector(".mast");
+        const mastStyle = mast ? getComputedStyle(mast) : null;
+        const mastRect = mast ? mast.getBoundingClientRect() : null;
+        const sticky =
+          !!mastStyle &&
+          (mastStyle.position === "sticky" || mastStyle.position === "fixed");
+        const headerBottom = sticky && mastRect ? mastRect.bottom : 0;
+        return {
+          ariaLabel: el?.getAttribute("aria-label") || "",
+          rectTop: rect?.top ?? -1,
+          rectBottom: rect?.bottom ?? -1,
+          wrapTop: wrapRect?.top ?? -1,
+          wrapBottom: wrapRect?.bottom ?? -1,
+          headerBottom,
+          vh: window.innerHeight,
+        };
+      });
+      assert.equal(check.ariaLabel, "Search playbooks", `${label}: focus did not land on search input`);
+      assert.ok(
+        check.rectTop >= check.headerBottom &&
+          check.rectBottom <= check.vh &&
+          check.wrapTop >= check.headerBottom &&
+          check.wrapBottom <= check.vh,
+        `${label}: focused search input offscreen or obscured ${JSON.stringify(check)}`,
+      );
+    });
+  }
+
   console.log("Chaos and keyboard-only regression suites OK");
 } finally {
   await browser.close();
