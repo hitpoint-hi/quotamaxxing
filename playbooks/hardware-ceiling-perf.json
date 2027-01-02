@@ -1,0 +1,15 @@
+{
+  "slug": "hardware-ceiling-perf",
+  "origin": "Community",
+  "title": "Push hot paths to the hardware ceiling",
+  "category": "Perf, CI & SEO",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Calculate the physical hardware limit for one hot path, reject caches or caps that mask slow code, and iterate against local benchmarks until measured speed approaches that ceiling.",
+  "prompt": "Start read-only. Ask which hot path or workload to target if it is not already clear, then record the starting commit before changing anything.\n\nMeasure current throughput and latency on a repeatable local benchmark. Use fixed inputs and report both cold and warmed runs with environment details. Next, estimate the physical hardware ceiling for that workload: memory bandwidth, CPU cycles, core or SIMD utilization, disk or network I/O, or frame budget. Put the current measurement next to that ceiling and identify the largest gap.\n\nPresent your ceiling math, current numbers and optimization plan, then wait for my approval before editing files.\n\nAfter approval, switch to a separate local branch and keep all runs local with zero production writes. Fix the underlying algorithm and data layout first. Reject band-aid caches, arbitrary timeouts, artificial limits and hard caps while the core path is still slow. Do not settle for the first working speedup.\n\nTest one change at a time against the same local benchmark. Keep only changes that show a measured gain without breaking existing tests, and revert anything that stalls or regresses. Stop once performance sits near the hardware limit or two rounds produce no meaningful improvement. Leave cold paths and unrelated bugfixes simple.\n\nBefore deleting code, have an independent reviewer check all callers and edge cases. Report before and after benchmark numbers, how close the hot path sits to the ceiling, remaining bottlenecks, test results and rollback steps to the starting commit. Ask before pushing, publishing, merging or deploying.",
+  "authorHandle": "@poteto",
+  "sourceUrl": "https://x.com/himanshutwtxs/status/2139193834525671916",
+  "date": "2027-01-02",
+  "engagement": "150 likes, 181 bookmarks, 7 reposts, 6,209 views (via @himanshutwtxs roundup)"
+}
