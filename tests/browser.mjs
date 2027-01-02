@@ -1258,7 +1258,926 @@ try {
     await p.locator("dialog").waitFor({ state: "hidden" });
   });
 
-  console.log("Chaos regression suite OK");
+  // Keyboard-only regression suite (zero mouse clicks).
+  async function getActiveState(p) {
+    return p.evaluate(() => {
+      const el = document.activeElement;
+      if (!el) return { tag: "NONE", isBody: true, inDialog: false, hasOutline: false };
+      const parent = el.parentElement;
+      const style = getComputedStyle(el);
+      const parentStyle = parent ? getComputedStyle(parent) : null;
+      const hasOwnOutline =
+        style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0;
+      const hasParentOutline =
+        !!parent &&
+        (parent.classList.contains("search") || parent.classList.contains("facet")) &&
+        parentStyle.outlineStyle !== "none" &&
+        parseFloat(parentStyle.outlineWidth) > 0;
+      const rect = el.getBoundingClientRect();
+      const mast = document.querySelector(".mast");
+      const mastRect = mast ? mast.getBoundingClientRect() : null;
+      const mastStyle = mast ? getComputedStyle(mast) : null;
+      const mastSticky =
+        !!mastStyle &&
+        (mastStyle.position === "sticky" || mastStyle.position === "fixed");
+      const obscuredByMast =
+        !el.closest("dialog[open]") &&
+        !el.closest(".mast") &&
+        !el.classList.contains("skip") &&
+        mastSticky &&
+        !!mastRect &&
+        rect.height > 0 &&
+        rect.top < mastRect.bottom - 1 &&
+        rect.bottom > mastRect.top;
+      return {
+        tag: el.tagName,
+        id: el.id || "",
+        cls: typeof el.className === "string" ? el.className : "",
+        ariaLabel: el.getAttribute("aria-label") || "",
+        text: (el.textContent || "").trim(),
+        href: el.getAttribute("href") || "",
+        isBody: el === document.body || el === document.documentElement,
+        inDialog: !!el.closest("dialog[open]"),
+        focusVisible: el.matches(":focus-visible"),
+        hasOutline: hasOwnOutline || hasParentOutline,
+        obscuredByMast,
+      };
+    });
+  }
+
+  async function tabTo(p, predicate, maxTabs = 80, shift = false) {
+    for (let i = 0; i < maxTabs; i++) {
+      await p.keyboard.press(shift ? "Shift+Tab" : "Tab");
+      const state = await getActiveState(p);
+      if (predicate(state)) return state;
+    }
+    return null;
+  }
+
+  // 16. Catalog "/" keyboard-only flow: Dismiss safety notice, "/" shortcut guards,
+  //     Clear filters focus return, and modal Detail Drawer focus trap + Escape/Close return.
+  await withContext({ viewport: { width: 1280, height: 800 }, colorScheme: "light" }, async (ctx) => {
+    const p = await ctx.newPage();
+    await p.goto(origin);
+    await p.waitForSelector("article");
+
+    // Expand safety notice via Space, dismiss via Enter -> focus moves to <search> landmark without scroll jump,
+    // and next Tab lands directly on the search input.
+    const summary = await tabTo(p, (s) => s.tag === "SUMMARY");
+    assert.ok(summary && summary.hasOutline);
+    await p.keyboard.press("Space");
+    assert.equal(await p.locator(".notice details[open]").count(), 1);
+    const dismissNotice = await tabTo(p, (s) => s.ariaLabel === "Dismiss safety notice");
+    assert.ok(dismissNotice && dismissNotice.hasOutline);
+    await p.keyboard.press("Enter");
+    assert.equal(await p.locator(".notice").count(), 0);
+    let active = await getActiveState(p);
+    assert.equal(active.isBody, false);
+    assert.equal(active.tag, "SEARCH");
+    assert.equal(await p.locator(".catalog-page").evaluate((el) => el.scrollTop), 0);
+    await p.keyboard.press("Tab");
+    active = await getActiveState(p);
+    assert.equal(active.ariaLabel, "Search playbooks");
+    assert.equal(active.hasOutline, true);
+
+    // "/" must NOT steal focus from <select> or contenteditable, but MUST work elsewhere.
+    const catSelect = await tabTo(p, (s) => s.tag === "SELECT" && s.ariaLabel === "Category");
+    assert.ok(catSelect && catSelect.hasOutline);
+    await p.keyboard.press("/");
+    active = await getActiveState(p);
+    assert.equal(active.tag, "SELECT");
+    assert.equal(active.ariaLabel, "Category");
+
+    await p.evaluate(() => {
+      const div = document.createElement("div");
+      div.id = "kb-ce-probe";
+      div.contentEditable = "true";
+      div.tabIndex = 0;
+      document.body.appendChild(div);
+      div.focus();
+    });
+    await p.keyboard.press("/");
+    assert.equal((await getActiveState(p)).id, "kb-ce-probe");
+    await p.evaluate(() => document.getElementById("kb-ce-probe")?.remove());
+
+    await p.locator("header .brand").focus();
+    await p.keyboard.press("/");
+    assert.equal((await getActiveState(p)).ariaLabel, "Search playbooks");
+
+    // Clear filters via Enter and Space restores focus cleanly to search input.
+    await p.keyboard.type("claude ui audit");
+    const clearBtn = await tabTo(p, (s) => s.text.includes("Clear filters"));
+    assert.ok(clearBtn && clearBtn.hasOutline);
+    await p.keyboard.press("Enter");
+    active = await getActiveState(p);
+    assert.equal(active.isBody, false);
+    assert.equal(active.ariaLabel, "Search playbooks");
+    assert.equal(await p.getByRole("searchbox").inputValue(), "");
+
+    await p.keyboard.type("slop");
+    const clearBtnSpace = await tabTo(p, (s) => s.text.includes("Clear filters"));
+    assert.ok(clearBtnSpace);
+    await p.keyboard.press("Space");
+    active = await getActiveState(p);
+    assert.equal(active.ariaLabel, "Search playbooks");
+    assert.equal(await p.getByRole("searchbox").inputValue(), "");
+
+    // Open Detail drawer via Enter on View Full, verify Shift+Tab / Tab containment + focus-visible,
+    // and Escape + Close button return focus to View Full.
+    const viewFull = await tabTo(p, (s) => s.text === "View Full");
+    assert.ok(viewFull && viewFull.hasOutline);
+    await p.keyboard.press("Enter");
+    await p.locator("dialog[open]").waitFor();
+    assert.equal((await getActiveState(p)).id, "dialog-title");
+
+    // Shift+Tab from #dialog-title wraps to last focusable control inside dialog.
+    await p.keyboard.press("Shift+Tab");
+    active = await getActiveState(p);
+    assert.equal(active.inDialog, true);
+    assert.equal(active.isBody, false);
+    assert.equal(active.hasOutline, true);
+    assert.equal(active.text, "Copy Prompt");
+
+    // Tab from last focusable control wraps back to Close button inside dialog.
+    await p.keyboard.press("Tab");
+    active = await getActiveState(p);
+    assert.equal(active.inDialog, true);
+    assert.equal(active.ariaLabel, "Close");
+    assert.equal(active.hasOutline, true);
+
+    await p.keyboard.press("Escape");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+    active = await getActiveState(p);
+    assert.equal(active.isBody, false);
+    assert.equal(active.text, "View Full");
+
+    // Reopen via Space on View Full, Tab to Close, activate via Enter -> returns to View Full.
+    await p.keyboard.press("Space");
+    await p.locator("dialog[open]").waitFor();
+    await p.keyboard.press("Tab");
+    assert.equal((await getActiveState(p)).ariaLabel, "Close");
+    await p.keyboard.press("Enter");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+    assert.equal((await getActiveState(p)).text, "View Full");
+  });
+
+  // 17. /#unknown-slug keyboard Dismiss and /#slop-audit direct deep-link Escape focus.
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    const p = await ctx.newPage();
+    await p.goto(origin + "/#unknown-slug");
+    await p.locator(".missing-slug").waitFor();
+    const dismiss = await tabTo(p, (s) => s.text === "Dismiss");
+    assert.ok(dismiss && dismiss.hasOutline);
+    await p.keyboard.press("Enter");
+    assert.equal(await p.locator(".missing-slug").count(), 0);
+    assert.equal(p.url(), origin + "/");
+    let active = await getActiveState(p);
+    assert.equal(active.isBody, false);
+    assert.equal(active.ariaLabel, "Search playbooks");
+
+    const deepLinkPage = await ctx.newPage();
+    await deepLinkPage.goto(origin + "/#slop-audit");
+    await deepLinkPage.locator("dialog[open]").waitFor();
+    assert.equal((await getActiveState(deepLinkPage)).id, "dialog-title");
+    await deepLinkPage.keyboard.press("Escape");
+    await deepLinkPage.locator("dialog").waitFor({ state: "hidden" });
+    active = await getActiveState(deepLinkPage);
+    assert.equal(active.isBody, false);
+    assert.equal(active.id, "content");
+  });
+
+  // 18. Burn Plan (/ and /submit) keyboard Remove & Clear all focus + offline AsyncPanel retry focus.
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    const p = await ctx.newPage();
+    await p.goto(origin);
+    await p.waitForSelector("article");
+
+    // Add 3 playbooks via keyboard.
+    for (let idx = 0; idx < 3; idx++) {
+      await p.locator("article .add").nth(idx).focus();
+      await p.keyboard.press("Space");
+    }
+    await p.locator(".plan-bar").focus();
+    await p.keyboard.press("Enter");
+    await p.locator("dialog[open] .row").first().waitFor();
+
+    // Remove first item via Enter -> focus moves to next remaining Remove button.
+    const rem1 = await tabTo(p, (s) => s.ariaLabel.startsWith("Remove "));
+    assert.ok(rem1 && rem1.hasOutline);
+    await p.keyboard.press("Enter");
+    await p.waitForFunction(() => document.querySelectorAll("dialog[open] .row").length === 2);
+    let active = await getActiveState(p);
+    assert.equal(active.isBody, false);
+    assert.equal(active.inDialog, true);
+    assert.ok(active.ariaLabel.startsWith("Remove "));
+
+    // Move to the second (last) Remove button and press Space -> focus moves to remaining Remove button.
+    const remLast = await tabTo(p, (s) => s.ariaLabel.startsWith("Remove "));
+    assert.ok(remLast);
+    await p.keyboard.press("Space");
+    await p.waitForFunction(() => document.querySelectorAll("dialog[open] .row").length === 1);
+    active = await getActiveState(p);
+    assert.equal(active.isBody, false);
+    assert.equal(active.inDialog, true);
+    assert.ok(active.ariaLabel.startsWith("Remove "));
+
+    // Remove final item via Enter -> focus moves to Browse playbooks inside dialog.
+    await p.keyboard.press("Enter");
+    await p.locator("dialog[open]").getByRole("button", { name: "Browse playbooks" }).waitFor();
+    active = await getActiveState(p);
+    assert.equal(active.isBody, false);
+    assert.equal(active.inDialog, true);
+    assert.equal(active.text, "Browse playbooks");
+
+    // Escape after clearing from PlanBar falls back to header .plan button.
+    await p.keyboard.press("Escape");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+    active = await getActiveState(p);
+    assert.equal(active.isBody, false);
+    assert.ok(active.cls.includes("plan"));
+
+    // Clear all via keyboard moves focus to Browse playbooks inside dialog.
+    for (let idx = 0; idx < 2; idx++) {
+      await p.locator("article .add").nth(idx).focus();
+      await p.keyboard.press("Enter");
+    }
+    await p.locator("header .plan").focus();
+    await p.keyboard.press("Enter");
+    await p.locator("dialog[open] .clear-plan").waitFor();
+    const clearAll = await tabTo(p, (s) => s.text === "Clear all");
+    assert.ok(clearAll && clearAll.hasOutline);
+    await p.keyboard.press("Enter");
+    await p.locator("dialog[open]").getByRole("button", { name: "Browse playbooks" }).waitFor();
+    active = await getActiveState(p);
+    assert.equal(active.isBody, false);
+    assert.equal(active.inDialog, true);
+    assert.equal(active.text, "Browse playbooks");
+    await p.keyboard.press("Escape");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+
+    // /submit Burn Plan Remove last item and Clear all via keyboard focus Browse playbooks link.
+    await p.evaluate(() => {
+      localStorage.setItem("plan", JSON.stringify(["slop-audit", "ci-signal-audit"]));
+    });
+    await p.goto(origin + "/submit");
+    await p.waitForSelector("section.builder form");
+    await p.locator("header .plan").focus();
+    await p.keyboard.press("Enter");
+    await p.locator("dialog[open] .row").first().waitFor();
+    const subRem1 = await tabTo(p, (s) => s.ariaLabel.startsWith("Remove "));
+    assert.ok(subRem1);
+    await p.keyboard.press("Enter");
+    await p.waitForFunction(() => document.querySelectorAll("dialog[open] .row").length === 1);
+    active = await getActiveState(p);
+    assert.equal(active.inDialog, true);
+    assert.ok(active.ariaLabel.startsWith("Remove "));
+    await p.keyboard.press("Enter");
+    await p.locator("dialog[open]").getByRole("link", { name: "Browse playbooks" }).waitFor();
+    active = await getActiveState(p);
+    assert.equal(active.isBody, false);
+    assert.equal(active.inDialog, true);
+    assert.equal(active.tag, "A");
+    assert.equal(active.text, "Browse playbooks");
+    await p.keyboard.press("Escape");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+
+    // /submit Clear all via keyboard.
+    await p.evaluate(() => {
+      localStorage.setItem("plan", JSON.stringify(["slop-audit"]));
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: "plan",
+          newValue: JSON.stringify(["slop-audit"]),
+          storageArea: localStorage,
+        }),
+      );
+    });
+    await p.locator("header .plan").focus();
+    await p.keyboard.press("Enter");
+    await p.locator("dialog[open] .clear-plan").waitFor();
+    const subClear = await tabTo(p, (s) => s.text === "Clear all");
+    assert.ok(subClear);
+    await p.keyboard.press("Enter");
+    await p.locator("dialog[open]").getByRole("link", { name: "Browse playbooks" }).waitFor();
+    active = await getActiveState(p);
+    assert.equal(active.isBody, false);
+    assert.equal(active.inDialog, true);
+    assert.equal(active.text, "Browse playbooks");
+    await p.keyboard.press("Escape");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+  });
+
+  // 19. Offline AsyncPanel retry via keyboard (still-offline + reconnected) + Handoff focus trap.
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    const p = await ctx.newPage();
+    await p.goto(origin);
+    await p.waitForSelector("article");
+    await ctx.setOffline(true);
+
+    const handoffBtn = await tabTo(p, (s) => s.text.includes("Hand to an agent"));
+    assert.ok(handoffBtn);
+    await p.keyboard.press("Enter");
+    await p.locator('dialog[open] [role="alert"]').waitFor();
+    const retryBtn = await tabTo(p, (s) => s.text === "Try again");
+    assert.ok(retryBtn && retryBtn.hasOutline);
+
+    // Retry while still offline keeps focus on Try again inside dialog.
+    await p.keyboard.press("Enter");
+    await p.locator('dialog[open] [role="alert"] button').waitFor();
+    let active = await getActiveState(p);
+    assert.equal(active.isBody, false);
+    assert.equal(active.inDialog, true);
+    assert.equal(active.text, "Try again");
+
+    // Reconnect and retry via keyboard -> focus stays on #dialog-title inside dialog, Tab wraps cleanly.
+    await ctx.setOffline(false);
+    await p.keyboard.press("Enter");
+    await p.locator("dialog[open] .agent-files").waitFor();
+    active = await getActiveState(p);
+    assert.equal(active.isBody, false);
+    assert.equal(active.inDialog, true);
+    assert.equal(active.id, "dialog-title");
+
+    await p.keyboard.press("Shift+Tab");
+    active = await getActiveState(p);
+    assert.equal(active.inDialog, true);
+    assert.equal(active.text, "Copy starter prompt");
+    await p.keyboard.press("Tab");
+    active = await getActiveState(p);
+    assert.equal(active.inDialog, true);
+    assert.equal(active.ariaLabel, "Close");
+
+    await p.keyboard.press("Escape");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+    active = await getActiveState(p);
+    assert.equal(active.isBody, false);
+    assert.ok(active.text.includes("Hand to an agent"));
+  });
+
+  // 20. /submit desktop & mobile keyboard walkthrough (issue jump, no sticky-header occlusion,
+  //     stubbed keyboard export) + /privacy & /terms light/dark focus-visible & Space theme toggle.
+  for (const [viewport, colorScheme] of [
+    [{ width: 1280, height: 800 }, "dark"],
+    [{ width: 390, height: 844 }, "light"],
+  ]) {
+    await withContext({ viewport, colorScheme }, async (ctx) => {
+      const p = await ctx.newPage();
+      await p.addInitScript(() => {
+        localStorage.setItem("plan", JSON.stringify(["slop-audit"]));
+      });
+      await p.goto(origin + "/submit");
+      await p.waitForSelector("section.builder form");
+
+      const title = await tabTo(p, (s) => s.id === "title");
+      assert.ok(title && title.hasOutline && !title.obscuredByMast);
+      // Blur #title by tabbing forward to trigger validation issues.
+      const issueTitle = await tabTo(p, (s) => s.href === "#title");
+      assert.ok(issueTitle && issueTitle.hasOutline);
+
+      // Scroll down and activate #title issue link twice via keyboard Enter.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await p.evaluate(() => {
+          const scroller = document.querySelector(".catalog-page");
+          if (scroller) scroller.scrollTop = scroller.scrollHeight;
+          else window.scrollTo(0, document.body.scrollHeight);
+        });
+        await p.locator('.issues a[href="#title"]').focus();
+        await p.keyboard.press("Enter");
+        const active = await getActiveState(p);
+        assert.equal(active.id, "title");
+        assert.equal(active.obscuredByMast, false);
+        const labelClear = await p.locator("#title").evaluate((field) => {
+          const label = field.closest("label").getBoundingClientRect();
+          const mast = document.querySelector(".mast").getBoundingClientRect();
+          return label.top >= mast.bottom - 1;
+        });
+        assert.equal(labelClear, true);
+      }
+
+      // Complete valid oversized draft via keyboard and trigger Copy JSON & open blank file with stubbed window.open.
+      await p.locator("#title").fill("Keyboard audit check");
+      await p.locator("#summary").fill("Verify keyboard export without mouse clicks.");
+      await p.locator("#prompt").fill("Long draft ".repeat(500));
+      await p.locator("#authorHandle").fill("@tester");
+      await p.getByText("Copy JSON & open blank file").waitFor();
+      await p.evaluate(() => {
+        window.__kbOpens = [];
+        window.open = (...args) => {
+          window.__kbOpens.push(args);
+          return null;
+        };
+        navigator.clipboard.writeText = () => Promise.resolve();
+      });
+      await p.getByText("Copy JSON & open blank file").focus();
+      await p.keyboard.press("Enter");
+      await p.getByRole("status").filter({ hasText: "JSON copied" }).waitFor();
+      assert.equal(await p.evaluate(() => window.__kbOpens.length), 1);
+    });
+  }
+
+  for (const route of ["/privacy", "/terms"]) {
+    for (const colorScheme of ["light", "dark"]) {
+      await withContext({ viewport: { width: 1280, height: 800 }, colorScheme }, async (ctx) => {
+        const p = await ctx.newPage();
+        await p.goto(origin + route);
+        await p.waitForSelector("h1");
+        let sawTheme = false;
+        for (let i = 0; i < 20; i++) {
+          await p.keyboard.press("Tab");
+          const s = await getActiveState(p);
+          if (s.isBody) break;
+          assert.equal(s.hasOutline, true, `${route} ${colorScheme} missing focus ring at ${s.tag}`);
+          assert.equal(s.obscuredByMast, false, `${route} ${colorScheme} obscured by .mast at ${s.tag}`);
+          if (s.cls.includes("theme")) {
+            sawTheme = true;
+            const before = await p.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+            await p.keyboard.press("Space");
+            const after = await p.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+            assert.notEqual(before, after, `${route} ${colorScheme} Space did not toggle theme`);
+          }
+        }
+        assert.equal(sawTheme, true, `${route} ${colorScheme} did not reach theme checkbox`);
+      });
+    }
+  }
+
+  // 21. Cross-tab Burn Plan focus safety on "/" and "/submit":
+  //     (a) External removal keeps focus on Copy Burn Plan (does not remount or jump to Remove).
+  //     (b) External removal of a focused Remove row falls back to non-destructive #dialog-title.
+  for (const route of ["/", "/submit"]) {
+    await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+      await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
+      const seed = ["slop-audit", "ci-signal-audit"];
+      const tabA = await ctx.newPage();
+      const tabB = await ctx.newPage();
+      await tabA.goto(origin + route);
+      await tabA.evaluate((ids) => localStorage.setItem("plan", JSON.stringify(ids)), seed);
+      await tabA.reload();
+      await tabB.goto(origin + route);
+
+      await tabA.locator("header .plan").click();
+      await tabA.locator("dialog[open] .row").first().waitFor();
+      await tabB.locator("header .plan").click();
+      await tabB.locator("dialog[open] .row").first().waitFor();
+
+      // (a) Focus Copy Burn Plan in Tab A, remove 1 item in Tab B -> Tab A keeps focus on Copy Burn Plan.
+      const copyBtn = tabA.locator("dialog[open] .sticky button");
+      await copyBtn.focus();
+      assert.equal((await getActiveState(tabA)).text, "Copy Burn Plan");
+
+      await tabB.locator("dialog[open] .row button").first().click();
+      await tabA.waitForFunction(() => document.querySelectorAll("dialog[open] .row").length === 1);
+      const afterExternal = await getActiveState(tabA);
+      assert.equal(afterExternal.inDialog, true);
+      assert.equal(afterExternal.text, "Copy Burn Plan");
+
+      // Pressing Enter in Tab A copies the updated Burn Plan and does NOT remove the remaining item.
+      await tabA.keyboard.press("Enter");
+      await tabA.locator("dialog[open] .sticky button").filter({ hasText: "Copied" }).waitFor();
+      assert.equal(
+        JSON.parse(await tabA.evaluate(() => localStorage.getItem("plan"))).length,
+        1,
+      );
+
+      // (b) Re-seed 2 items, focus first Remove in Tab A, remove that same item in Tab B ->
+      //     Tab A falls back to non-destructive #dialog-title (never the next Remove button).
+      await tabB.evaluate((ids) => {
+        localStorage.setItem("plan", JSON.stringify(ids));
+      }, seed);
+      await tabA.reload();
+      await tabB.reload();
+      await tabA.locator("header .plan").click();
+      await tabA.locator("dialog[open] .row").first().waitFor();
+      await tabB.locator("header .plan").click();
+      await tabB.locator("dialog[open] .row").first().waitFor();
+
+      await tabA.locator("dialog[open] .row button").first().focus();
+      await tabB.locator("dialog[open] .row button").first().click();
+      await tabA.waitForFunction(() => document.querySelectorAll("dialog[open] .row").length === 1);
+      const fallback = await getActiveState(tabA);
+      assert.equal(fallback.isBody, false);
+      assert.equal(fallback.inDialog, true);
+      assert.equal(fallback.id, "dialog-title");
+      assert.ok(!fallback.ariaLabel.startsWith("Remove "));
+
+      // Pressing Enter on #dialog-title does NOT delete the remaining item.
+      await tabA.keyboard.press("Enter");
+      await tabA.waitForTimeout(50);
+      assert.equal(await tabA.locator("dialog[open] .row").count(), 1);
+      assert.equal(
+        JSON.parse(await tabA.evaluate(() => localStorage.getItem("plan"))).length,
+        1,
+      );
+    });
+  }
+
+  // 22. Repeated removals of the last Burn Plan item keep replacement Remove button + row title
+  //     strictly clear of the sticky drawer header and footer at 1280x800 on "/" and "/submit".
+  for (const route of ["/", "/submit"]) {
+    await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+      const ids = catalog.slice(0, 16).map((item) => item.id);
+      const p = await ctx.newPage();
+      await p.addInitScript((saved) => {
+        localStorage.setItem("plan", JSON.stringify(saved));
+      }, ids);
+      await p.goto(origin + route);
+      await p.locator("header .plan").focus();
+      await p.keyboard.press("Enter");
+      await p.locator("dialog[open] .row").nth(15).waitFor();
+
+      const lastRemove = p.locator("dialog[open] .row button").last();
+      await lastRemove.scrollIntoViewIfNeeded();
+      await lastRemove.focus();
+      for (let step = 0; step < 10; step++) {
+        const expectedRemaining = 15 - step;
+        await p.keyboard.press("Enter");
+        await p.waitForFunction(
+          (count) => document.querySelectorAll("dialog[open] .row").length === count,
+          expectedRemaining,
+        );
+        const geom = await p.evaluate(() => {
+          const el = document.activeElement;
+          const row = el?.closest(".row");
+          const title = row?.querySelector("span");
+          const header = document.querySelector("dialog[open] .sheet > header");
+          const sticky = document.querySelector("dialog[open] .sticky");
+          const btnRect = el?.getBoundingClientRect();
+          const rowRect = row?.getBoundingClientRect();
+          const titleRect = title?.getBoundingClientRect();
+          const headerRect = header?.getBoundingClientRect();
+          const stickyRect = sticky?.getBoundingClientRect();
+          return {
+            isRemove: Boolean(el?.getAttribute("aria-label")?.startsWith("Remove ")),
+            inDialog: Boolean(el?.closest("dialog[open]")),
+            btnTop: btnRect?.top ?? -1,
+            btnBottom: btnRect?.bottom ?? -1,
+            rowTop: rowRect?.top ?? -1,
+            rowBottom: rowRect?.bottom ?? -1,
+            titleTop: titleRect?.top ?? -1,
+            titleBottom: titleRect?.bottom ?? -1,
+            headerBottom: headerRect?.bottom ?? -1,
+            stickyTop: stickyRect?.top ?? -1,
+            vh: window.innerHeight,
+          };
+        });
+        assert.equal(geom.isRemove, true, `${route} step ${step}: expected Remove focus`);
+        assert.equal(geom.inDialog, true, `${route} step ${step}: focus left dialog`);
+        assert.ok(
+          geom.btnTop >= geom.headerBottom && geom.rowTop >= geom.headerBottom && geom.titleTop >= geom.headerBottom,
+          `${route} step ${step}: obscured by header ${JSON.stringify(geom)}`,
+        );
+        assert.ok(
+          geom.btnBottom <= geom.stickyTop && geom.rowBottom <= geom.stickyTop && geom.titleBottom <= geom.stickyTop,
+          `${route} step ${step}: obscured by sticky footer ${JSON.stringify(geom)}`,
+        );
+        assert.ok(
+          geom.btnTop >= 0 && geom.btnBottom <= geom.vh,
+          `${route} step ${step}: outside viewport ${JSON.stringify(geom)}`,
+        );
+      }
+    });
+  }
+
+  // 23. P2 regressions:
+  //     (a) /submit empty -> non-empty offline storage update keeps focus inside open drawer.
+  //     (b) Mobile 390x844 PlanBar -> Clear all -> Escape scrolls fallback .plan into view.
+  //     (c) Drawer Tab trap skips :disabled, visibility:hidden, and closed <details> body links.
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    const p = await ctx.newPage();
+    await p.goto(origin + "/submit");
+    await p.waitForSelector("section.builder form");
+    await p.locator("header .plan").click();
+    const browse = p.locator("dialog[open]").getByRole("link", { name: "Browse playbooks" });
+    await browse.waitFor();
+    await browse.focus();
+
+    await ctx.setOffline(true);
+    await p.evaluate(() => {
+      const raw = JSON.stringify(["slop-audit"]);
+      localStorage.setItem("plan", raw);
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: "plan",
+          newValue: raw,
+          storageArea: localStorage,
+        }),
+      );
+    });
+    await p.locator('dialog[open] [role="alert"]').waitFor();
+    const afterOfflineAdd = await getActiveState(p);
+    assert.equal(afterOfflineAdd.isBody, false);
+    assert.equal(afterOfflineAdd.inDialog, true);
+    assert.equal(afterOfflineAdd.id, "dialog-title");
+    await p.keyboard.press("Tab");
+    assert.equal((await getActiveState(p)).ariaLabel, "Close");
+    await p.keyboard.press("Tab");
+    assert.equal((await getActiveState(p)).text, "Try again");
+  });
+
+  await withContext({ viewport: { width: 390, height: 844 } }, async (ctx) => {
+    const p = await ctx.newPage();
+    await p.addInitScript(() => {
+      localStorage.setItem("plan", JSON.stringify(["slop-audit"]));
+    });
+    await p.goto(origin);
+    await p.waitForSelector(".plan-bar");
+    await p.locator(".catalog-page").evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    await p.locator(".plan-bar").focus();
+    await p.keyboard.press("Enter");
+    await p.locator("dialog[open] .clear-plan").waitFor();
+    await p.locator("dialog[open] .clear-plan").focus();
+    await p.keyboard.press("Enter");
+    await p.locator("dialog[open]").getByRole("button", { name: "Browse playbooks" }).waitFor();
+    await p.keyboard.press("Escape");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+
+    const planCheck = await p.evaluate(() => {
+      const el = document.activeElement;
+      const rect = el?.getBoundingClientRect();
+      return {
+        isPlan: Boolean(el?.classList.contains("plan")),
+        top: rect?.top ?? -1,
+        bottom: rect?.bottom ?? -1,
+        vh: window.innerHeight,
+      };
+    });
+    assert.equal(planCheck.isPlan, true);
+    assert.ok(
+      planCheck.top >= 0 && planCheck.bottom <= planCheck.vh,
+      `Fallback .plan off-screen on mobile: ${JSON.stringify(planCheck)}`,
+    );
+  });
+
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    const p = await ctx.newPage();
+    await p.goto(origin + "/#slop-audit");
+    await p.locator("dialog[open]").waitFor();
+    const hiddenComputed = await p.evaluate(() => {
+      const sheet = document.querySelector("dialog[open] .sheet");
+      const wrap = document.createElement("div");
+      const disabledBtn = document.createElement("button");
+      disabledBtn.id = "probe-disabled";
+      disabledBtn.disabled = true;
+      disabledBtn.tabIndex = 0;
+      disabledBtn.textContent = "Disabled with tabindex";
+
+      const fieldset = document.createElement("fieldset");
+      fieldset.disabled = true;
+      const fieldsetBtn = document.createElement("button");
+      fieldsetBtn.id = "probe-fieldset";
+      fieldsetBtn.textContent = "Inside disabled fieldset";
+      fieldset.appendChild(fieldsetBtn);
+
+      const hiddenBtn = document.createElement("button");
+      hiddenBtn.id = "probe-hidden";
+      hiddenBtn.style.visibility = "hidden";
+      hiddenBtn.textContent = "Visibility hidden";
+
+      const details = document.createElement("details");
+      details.id = "probe-details";
+      const summary = document.createElement("summary");
+      summary.id = "probe-summary";
+      summary.textContent = "Closed summary";
+      const closedLink = document.createElement("a");
+      closedLink.id = "probe-closed-link";
+      closedLink.href = "#closed";
+      closedLink.textContent = "Closed link";
+      details.append(summary, closedLink);
+
+      // Append trailing probes AFTER the closed <details> summary so they sit at the very end
+      // of the dialog, directly exercising Drawer's getTabbableElements() boundary wrap.
+      wrap.append(details, disabledBtn, fieldset, hiddenBtn);
+      sheet.appendChild(wrap);
+      return getComputedStyle(hiddenBtn).visibility;
+    });
+    assert.equal(hiddenComputed, "hidden");
+
+    // Shift+Tab from Close must wrap directly to #probe-summary (skipping trailing disabled/hidden/closed-body probes).
+    await p.locator('dialog[open] button[aria-label="Close"]').focus();
+    await p.keyboard.press("Shift+Tab");
+    assert.equal((await getActiveState(p)).id, "probe-summary");
+
+    // Tab from #probe-summary must wrap directly back to Close (never escaping dialog or landing on probes).
+    await p.keyboard.press("Tab");
+    assert.equal((await getActiveState(p)).ariaLabel, "Close");
+
+    // Full forward Tab cycle visits #probe-summary and skips all non-tabbable probes.
+    const visited = [];
+    for (let i = 0; i < 20; i++) {
+      await p.keyboard.press("Tab");
+      const st = await getActiveState(p);
+      assert.equal(st.inDialog, true, `Tab #${i} escaped dialog`);
+      visited.push(st.id || st.ariaLabel || st.text);
+      if (st.ariaLabel === "Close") break;
+    }
+    assert.ok(visited.includes("probe-summary"), "Should visit visible <summary>");
+    assert.ok(!visited.includes("probe-disabled"), "Must skip disabled button with tabindex=0");
+    assert.ok(!visited.includes("probe-fieldset"), "Must skip button inside disabled fieldset");
+    assert.ok(!visited.includes("probe-hidden"), "Must skip visibility:hidden button");
+    assert.ok(!visited.includes("probe-closed-link"), "Must skip link inside closed <details>");
+  });
+
+  // 24. Blocked-clipboard manual-copy textarea unmount on cross-tab Burn Plan edit ("/" and "/submit")
+  //     returns focus synchronously to the surviving Copy Burn Plan button (never BODY).
+  for (const route of ["/", "/submit"]) {
+    await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+      const seed = ["slop-audit", "ci-signal-audit"];
+      const tabA = await ctx.newPage();
+      const tabB = await ctx.newPage();
+      await tabA.goto(origin + route);
+      await tabA.evaluate((ids) => localStorage.setItem("plan", JSON.stringify(ids)), seed);
+      await tabA.reload();
+      await tabB.goto(origin + route);
+
+      await tabA.locator("header .plan").click();
+      await tabA.locator("dialog[open] .row").first().waitFor();
+      await tabB.locator("header .plan").click();
+      await tabB.locator("dialog[open] .row").first().waitFor();
+
+      await tabA.evaluate(() => {
+        navigator.clipboard.writeText = () => Promise.reject(new Error("blocked"));
+        document.execCommand = () => false;
+      });
+      const copyBtn = tabA.locator("dialog[open] .sticky button");
+      await copyBtn.focus();
+      await tabA.keyboard.press("Enter");
+      await tabA.locator("dialog[open] .manual textarea").waitFor();
+      assert.equal((await getActiveState(tabA)).tag, "TEXTAREA");
+
+      await tabB.locator("dialog[open] .row button").first().click();
+      await tabA.waitForFunction(() => document.querySelectorAll("dialog[open] .row").length === 1);
+      await tabA.locator("dialog[open] .manual").waitFor({ state: "detached" });
+      const afterManualUnmount = await getActiveState(tabA);
+      assert.equal(afterManualUnmount.isBody, false, `${route}: focus dropped to BODY`);
+      assert.equal(afterManualUnmount.inDialog, true, `${route}: focus left dialog`);
+      assert.equal(afterManualUnmount.tag, "BUTTON", `${route}: expected Copy Burn Plan button`);
+      assert.equal(afterManualUnmount.text, "Copy Burn Plan", `${route}: expected Copy Burn Plan focus`);
+    });
+  }
+
+  // 25. Pre-commit storage injection before single-item Remove ("/" and "/submit")
+  //     preserves the injected item and falls back to non-destructive #dialog-title (never BODY).
+  for (const route of ["/", "/submit"]) {
+    await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+      const p = await ctx.newPage();
+      await p.addInitScript(() => {
+        localStorage.setItem("plan", JSON.stringify(["slop-audit"]));
+      });
+      await p.goto(origin + route);
+      await p.locator("header .plan").focus();
+      await p.keyboard.press("Enter");
+      await p.locator("dialog[open] .row").first().waitFor();
+      const removeBtn = p.locator("dialog[open] .row button").first();
+      await removeBtn.focus();
+
+      // Inject a 2nd item into localStorage right before Enter commits the single-item removal.
+      await p.evaluate(() => {
+        localStorage.setItem("plan", JSON.stringify(["slop-audit", "ci-signal-audit"]));
+      });
+      await p.keyboard.press("Enter");
+      await p.waitForFunction(
+        () =>
+          document.querySelectorAll("dialog[open] .row").length === 1 &&
+          document.querySelector("dialog[open] .row span")?.textContent?.includes("CI checks"),
+      );
+      const st = await getActiveState(p);
+      assert.equal(st.isBody, false, `${route}: focus dropped to BODY after pre-commit injection`);
+      assert.equal(st.inDialog, true, `${route}: focus left dialog`);
+      assert.equal(st.id, "dialog-title", `${route}: expected non-destructive #dialog-title fallback`);
+      assert.equal(
+        JSON.parse(await p.evaluate(() => localStorage.getItem("plan"))).length,
+        1,
+      );
+    });
+  }
+
+  // 26. Delayed AsyncPanel retry failure respects deliberate focus on Close,
+  //     and external Burn Plan clear while .plan-bar is focused restores focus to header .plan.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const pageErrors = [];
+    const unexpectedConsole = [];
+    try {
+      const p = await ctx.newPage();
+      p.on("pageerror", (e) => pageErrors.push(e.message));
+      p.on("console", (m) => {
+        if (m.type() === "error" && !m.text().includes("ERR_FAILED")) {
+          unexpectedConsole.push(m.text());
+        }
+      });
+      let failRetry;
+      const retryGate = new Promise((resolve) => {
+        failRetry = resolve;
+      });
+      await p.route("**/assets/Handoff-*.js", async (route) => {
+        await retryGate;
+        await route.abort();
+      });
+      await p.goto(origin);
+      await p.waitForSelector("article");
+      await ctx.setOffline(true);
+
+      await p.locator(".handoff button").focus();
+      await p.keyboard.press("Enter");
+      await p.locator('dialog[open] [role="alert"]').waitFor();
+      await ctx.setOffline(false);
+      await p.locator("dialog[open]").getByRole("button", { name: "Try again" }).focus();
+      await p.keyboard.press("Enter");
+      await p.locator('dialog[open] [role="status"]').waitFor();
+
+      // User deliberately tabs to Close while retry is still loading.
+      await p.keyboard.press("Tab");
+      assert.equal((await getActiveState(p)).ariaLabel, "Close");
+      failRetry();
+      await p.locator('dialog[open] [role="alert"]').waitFor();
+      assert.equal((await getActiveState(p)).ariaLabel, "Close");
+      assert.deepEqual(pageErrors, []);
+      assert.deepEqual(unexpectedConsole, []);
+    } finally {
+      await ctx.close();
+    }
+  }
+
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    const tabA = await ctx.newPage();
+    const tabB = await ctx.newPage();
+    await tabA.goto(origin);
+    await tabA.evaluate(() => localStorage.setItem("plan", JSON.stringify(["slop-audit"])));
+    await tabA.reload();
+    await tabB.goto(origin);
+    await tabA.locator(".plan-bar").waitFor();
+    await tabA.locator(".plan-bar").focus();
+    assert.ok((await getActiveState(tabA)).cls.includes("plan-bar"));
+
+    await tabB.locator("header .plan").click();
+    await tabB.locator("dialog[open] .clear-plan").click();
+    await tabA.locator(".plan-bar").waitFor({ state: "detached" });
+    const afterBarClear = await getActiveState(tabA);
+    assert.equal(afterBarClear.isBody, false);
+    assert.ok(afterBarClear.cls.includes("plan"));
+  });
+
+  // 27. Backward keyboard navigation (Shift+Tab from View Full) to Remove tool names,
+  //     Clear filters, and .missing-slug Dismiss scrolls the focused search input strictly onscreen
+  //     and clear of sticky .mast across mobile and desktop viewports.
+  for (const [label, route, viewport, controlText] of [
+    ["remove-tool-names-390", "/?q=claude+ui+audit", { width: 390, height: 844 }, "Remove tool names"],
+    ["clear-filters-320", "/?q=slop", { width: 320, height: 640 }, "Clear filters"],
+    ["missing-slug-390", "/#unknown-slug", { width: 390, height: 844 }, "Dismiss"],
+    ["clear-filters-1280", "/?q=slop", { width: 1280, height: 800 }, "Clear filters"],
+  ]) {
+    await withContext({ viewport }, async (ctx) => {
+      const p = await ctx.newPage();
+      await p.goto(origin + route);
+      await p.waitForSelector("article");
+      const viewFull = await tabTo(p, (s) => s.text === "View Full");
+      assert.ok(viewFull, `${label}: did not reach View Full`);
+      if (viewport.width >= 1280) {
+        // Scroll further down on desktop so the search pill starts above sticky .mast before Shift+Tab.
+        await p.locator(".catalog-page").evaluate((el) => {
+          el.scrollTop = 260;
+        });
+      }
+      const control = await tabTo(p, (s) => s.text.includes(controlText), 40, true);
+      assert.ok(control, `${label}: Shift+Tab did not reach ${controlText}`);
+      await p.keyboard.press("Enter");
+
+      const check = await p.evaluate(() => {
+        const el = document.activeElement;
+        const wrap = el?.closest(".search");
+        const rect = el?.getBoundingClientRect();
+        const wrapRect = wrap?.getBoundingClientRect();
+        const mast = document.querySelector(".mast");
+        const mastStyle = mast ? getComputedStyle(mast) : null;
+        const mastRect = mast ? mast.getBoundingClientRect() : null;
+        const sticky =
+          !!mastStyle &&
+          (mastStyle.position === "sticky" || mastStyle.position === "fixed");
+        const headerBottom = sticky && mastRect ? mastRect.bottom : 0;
+        return {
+          ariaLabel: el?.getAttribute("aria-label") || "",
+          rectTop: rect?.top ?? -1,
+          rectBottom: rect?.bottom ?? -1,
+          wrapTop: wrapRect?.top ?? -1,
+          wrapBottom: wrapRect?.bottom ?? -1,
+          headerBottom,
+          vh: window.innerHeight,
+        };
+      });
+      assert.equal(check.ariaLabel, "Search playbooks", `${label}: focus did not land on search input`);
+      assert.ok(
+        check.rectTop >= check.headerBottom &&
+          check.rectBottom <= check.vh &&
+          check.wrapTop >= check.headerBottom &&
+          check.wrapBottom <= check.vh,
+        `${label}: focused search input offscreen or obscured ${JSON.stringify(check)}`,
+      );
+    });
+  }
+
+  console.log("Chaos and keyboard-only regression suites OK");
 } finally {
   await browser.close();
 }

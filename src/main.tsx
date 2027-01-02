@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ChevronDown,
@@ -47,16 +47,60 @@ const facets = {
   agent: ["Run Mode", Users],
 } as const;
 
+export function shouldHandleSearchShortcut(
+  event: {
+    key: string;
+    metaKey?: boolean;
+    ctrlKey?: boolean;
+    altKey?: boolean;
+    defaultPrevented?: boolean;
+    target: EventTarget | null;
+  },
+  dialogOpen = false,
+): boolean {
+  if (
+    event.key !== "/" ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.altKey ||
+    event.defaultPrevented ||
+    dialogOpen
+  ) {
+    return false;
+  }
+  const target = event.target as {
+    tagName?: string;
+    isContentEditable?: boolean;
+    getAttribute?: (name: string) => string | null;
+  } | null;
+  if (!target) return true;
+  const tag = target.tagName?.toUpperCase();
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return false;
+  if (target.isContentEditable) return false;
+  const contentEditable = target.getAttribute?.("contenteditable");
+  if (
+    contentEditable !== null &&
+    contentEditable !== undefined &&
+    contentEditable !== "false"
+  ) {
+    return false;
+  }
+  return true;
+}
+
 function Toolbar({
   values,
   update,
   count,
+  inputRef,
+  searchRef,
 }: {
   values: Filters;
   update: (f: Filters) => void;
   count: number;
+  inputRef: RefObject<HTMLInputElement | null>;
+  searchRef: RefObject<HTMLElement | null>;
 }) {
-  const input = useRef<HTMLInputElement>(null);
   const query = (values.q || "").trim();
   const withoutTools = query.replace(/\b(claude|codex)\b/gi, "");
   const showHint =
@@ -64,23 +108,20 @@ function Toolbar({
   useEffect(() => {
     function key(event: KeyboardEvent) {
       if (
-        event.key === "/" &&
-        !event.metaKey &&
-        !event.ctrlKey &&
-        !event.altKey &&
-        !document.querySelector("dialog[open]") &&
-        !(event.target instanceof HTMLInputElement) &&
-        !(event.target instanceof HTMLTextAreaElement)
+        shouldHandleSearchShortcut(
+          event,
+          Boolean(document.querySelector("dialog[open]")),
+        )
       ) {
         event.preventDefault();
-        input.current?.focus();
+        inputRef.current?.focus();
       }
     }
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
-  }, []);
+  }, [inputRef]);
   return (
-    <search>
+    <search ref={searchRef} tabIndex={-1}>
       <div className="bar">
         <label className="search">
           <Search />
@@ -88,7 +129,7 @@ function Toolbar({
             type="search"
             aria-label="Search playbooks"
             placeholder="Search playbooks, prompts, @authors…"
-            ref={input}
+            ref={inputRef}
             value={values.q || ""}
             onChange={(e) => update({ ...values, q: e.target.value })}
           />
@@ -119,7 +160,12 @@ function Toolbar({
         {Object.values(values).some(Boolean) && (
           <div className="results">
             {count} {count === 1 ? "playbook" : "playbooks"}
-            <button onClick={() => update({})}>
+            <button
+              onClick={() => {
+                update({});
+                inputRef.current?.focus();
+              }}
+            >
               Clear filters
               <X />
             </button>
@@ -134,7 +180,7 @@ function Toolbar({
                   ...values,
                   q: withoutTools.trim().replace(/\s+/g, " "),
                 });
-                input.current?.focus();
+                inputRef.current?.focus();
               }}
             >
               Remove tool names
@@ -240,6 +286,20 @@ export function App() {
   });
   const closingDetailRef = useRef(false);
   const omittedQueryRef = useRef<{ key: string; q: string } | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchSectionRef = useRef<HTMLElement>(null);
+  function focusSearchOrContent() {
+    (
+      searchInputRef.current ??
+      document.getElementById("content")
+    )?.focus();
+  }
+  function focusAfterNoticeDismiss() {
+    (
+      searchSectionRef.current ??
+      document.getElementById("content")
+    )?.focus({ preventScroll: true });
+  }
   function commitPlan(mutation: PlanMutation) {
     const outcome = commitPlanStep(
       mutation,
@@ -374,14 +434,27 @@ export function App() {
       >
         {submit ? null : (
           <>
-            <Hero />
-            <Toolbar values={filters} update={update} count={matches.length} />
+            <Hero onDismissNotice={focusAfterNoticeDismiss} />
+            <Toolbar
+              values={filters}
+              update={update}
+              count={matches.length}
+              inputRef={searchInputRef}
+              searchRef={searchSectionRef}
+            />
             {id && !current && id !== "content" && (
               <aside className="missing-slug" role="status">
                 <p>
                   No playbook found for <code>#{id}</code>.
                 </p>
-                <button onClick={() => update(filters)}>Dismiss</button>
+                <button
+                  onClick={() => {
+                    update(filters);
+                    focusSearchOrContent();
+                  }}
+                >
+                  Dismiss
+                </button>
               </aside>
             )}
             <section className="grid" aria-label="Playbooks">

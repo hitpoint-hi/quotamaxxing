@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, Copy, Link } from "lucide-react";
+
+const useClientLayoutEffect =
+  typeof document !== "undefined" ? useLayoutEffect : useEffect;
 
 export const COPY_TOKEN_KEY = "qm:copy-token";
 export class StaleCopyError extends Error {}
@@ -120,6 +123,9 @@ export function CopyButton({
 }) {
   const [copied, setCopied] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const manualRef = useRef<HTMLTextAreaElement>(null);
+  const prevValueRef = useRef(value);
   const timeout = useRef<number>(undefined);
   const mounted = useRef(true);
   const request = useRef(0);
@@ -131,13 +137,27 @@ export function CopyButton({
       clearTimeout(timeout.current);
     };
   }, []);
-  useEffect(
-    () => () => {
+  useClientLayoutEffect(() => {
+    if (prevValueRef.current !== value) {
+      prevValueRef.current = value;
+      const manual = manualRef.current;
+      if (manual && manual === document.activeElement) {
+        const fallback =
+          buttonRef.current?.isConnected
+            ? buttonRef.current
+            : manual
+                .closest("dialog")
+                ?.querySelector<HTMLElement>("#dialog-title");
+        fallback?.focus({ preventScroll: true });
+      }
+      setCopied(false);
+      setBlocked(false);
+    }
+    return () => {
       request.current += 1;
       clearTimeout(timeout.current);
-    },
-    [value],
-  );
+    };
+  }, [value]);
   async function copy() {
     const id = ++request.current;
     const isCurrent = () => mounted.current && request.current === id;
@@ -157,6 +177,7 @@ export function CopyButton({
   return (
     <>
       <button
+        ref={buttonRef}
         className={link ? "secondary" : "primary"}
         onClick={copy}
         aria-live="polite"
@@ -177,6 +198,7 @@ export function CopyButton({
         <label className="manual">
           Copy manually
           <textarea
+            ref={manualRef}
             autoFocus
             readOnly
             value={value}

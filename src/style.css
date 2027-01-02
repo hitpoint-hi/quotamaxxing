@@ -140,6 +140,7 @@ svg:not(.chart) {
   outline-offset: 4px;
 }
 main:focus,
+search:focus,
 #dialog-title:focus {
   outline: none;
 }
@@ -375,6 +376,7 @@ search {
   outline: 0;
   width: 100%;
   min-width: 0;
+  scroll-margin-top: 24px;
 }
 input::placeholder,
 textarea::placeholder {
@@ -621,6 +623,7 @@ dialog::backdrop {
 .drawer-body {
   overflow: auto;
   padding: 24px;
+  scroll-padding-block: 12px;
   flex: 1;
   overscroll-behavior: contain;
 }
@@ -764,6 +767,7 @@ dialog:has(.starter) {
 .row {
   font-size: 14px;
   border-bottom: 1px solid var(--line);
+  scroll-margin-block: 12px;
 }
 .clipboard {
   position: fixed;

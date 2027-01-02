@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+
+const useClientLayoutEffect =
+  typeof document !== "undefined" ? useLayoutEffect : useEffect;
 import { createRoot } from "react-dom/client";
 import slugs from "./slugs.generated.json" with { type: "json" };
 import { invalidateCopies } from "./clipboard.tsx";
@@ -31,10 +34,39 @@ export function SubmitApp() {
     restorePlanIds(local("plan"), validIds),
   );
   const idsRef = useRef(planIds);
+  const emptyActionRef = useRef<HTMLAnchorElement>(null);
+  const prevPlanCountRef = useRef(planIds.length);
+  const localPlanClearRef = useRef(false);
   const planSyncRef = useRef<StorageSyncState>({
     lastStored: local("plan"),
     unsaved: false,
   });
+
+  useClientLayoutEffect(() => {
+    const prev = prevPlanCountRef.current;
+    prevPlanCountRef.current = planIds.length;
+    const wasLocalClear = localPlanClearRef.current;
+    localPlanClearRef.current = false;
+    if (!showPlan) return;
+    const dialog =
+      emptyActionRef.current?.closest("dialog") ??
+      document.querySelector<HTMLDialogElement>("dialog[open]");
+    if (prev > 0 && planIds.length === 0) {
+      if (wasLocalClear) {
+        emptyActionRef.current?.focus({ preventScroll: true });
+      } else if (dialog && !dialog.contains(document.activeElement)) {
+        dialog
+          .querySelector<HTMLElement>("#dialog-title")
+          ?.focus({ preventScroll: true });
+      }
+    } else if (prev === 0 && planIds.length > 0) {
+      if (dialog && !dialog.contains(document.activeElement)) {
+        dialog
+          .querySelector<HTMLElement>("#dialog-title")
+          ?.focus({ preventScroll: true });
+      }
+    }
+  }, [showPlan, planIds.length]);
 
   function commitPlanIds(mutation: PlanIdMutation) {
     const stored = local("plan");
@@ -43,6 +75,7 @@ export function SubmitApp() {
         ? idsRef.current
         : restorePlanIds(stored, validIds);
     const next = applyIdMutation(base, mutation);
+    localPlanClearRef.current = next.length === 0;
     const serialized = JSON.stringify(next);
     if (save("plan", serialized)) {
       planSyncRef.current = { lastStored: serialized, unsaved: false };
@@ -136,6 +169,7 @@ export function SubmitApp() {
                 one ordered prompt.
               </p>
               <a
+                ref={emptyActionRef}
                 href="/"
                 className="primary"
                 onMouseEnter={() => prefetchRoute("/")}
