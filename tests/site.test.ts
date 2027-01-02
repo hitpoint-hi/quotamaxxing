@@ -172,7 +172,11 @@ test("without scripts each secondary route contains its own main content", () =>
       "Cloudflare Web Analytics",
       "without cookies",
       "standard edge logs",
-      "localStorage only for your theme preference and Burn Plan selection",
+      "theme (your color theme preference)",
+      "plan (your Burn Plan selection)",
+      "qm:copy-token",
+      "no prompt or clipboard text",
+      "cleared when the copy finishes",
       REPO_URL + "/issues",
     ],
     terms: [

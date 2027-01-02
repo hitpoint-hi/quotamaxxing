@@ -780,6 +780,27 @@ try {
     await p.getByRole("status").filter({ hasText: "JSON copied" }).waitFor();
     assert.equal(await p.evaluate(() => window.__opens.length), 1);
 
+    // PR -> Issue -> PR within the 800ms cooldown allows Issue while suppressing the duplicate PR tab,
+    // and editing the draft clears the cooldown so PR works immediately again.
+    await p.locator("#title").fill("Long chaos test draft v4");
+    await p.getByText("Copy JSON & open blank file").waitFor();
+    await p.evaluate(() => {
+      window.__opens = [];
+      navigator.clipboard.writeText = () => Promise.resolve();
+    });
+    const issueLink = p.getByText("Copy JSON & open issue");
+    await link.click();
+    await p.waitForFunction(() => window.__opens.length === 1);
+    await issueLink.click();
+    await p.waitForFunction(() => window.__opens.length === 2);
+    await link.click();
+    await p.waitForTimeout(50);
+    assert.equal(await p.evaluate(() => window.__opens.length), 2);
+    await p.locator("#title").fill("Long chaos test draft v5");
+    await p.getByText("Copy JSON & open blank file").waitFor();
+    await link.click();
+    await p.waitForFunction(() => window.__opens.length === 3);
+
     // Starting a new accepted export clears previous "JSON copied" feedback if superseded.
     await p.evaluate(() => {
       window.__opens = [];
@@ -1258,7 +1279,8 @@ try {
     await p.locator("dialog").waitFor({ state: "hidden" });
   });
 
-  // Keyboard-only regression suite (zero mouse clicks).
+  // Keyboard navigation and focus-management regression suite (keyboard-driven flows,
+  // with mouse clicks only where needed to trigger external cross-tab or setup actions).
   async function getActiveState(p) {
     return p.evaluate(() => {
       const el = document.activeElement;
@@ -2177,7 +2199,118 @@ try {
     });
   }
 
-  console.log("Chaos and keyboard-only regression suites OK");
+  // 28. Mobile .plan-bar focus clip regression on Drawer close (390x844 and 375x812):
+  //     (a) Closing View Full without adding preserves exact .catalog-page scrollTop.
+  //     (b) Adding first Burn Plan item inside View Full (mounting .plan-bar) then pressing Escape
+  //         keeps focused View Full strictly below .mast and strictly above .plan-bar + scrollport bottom
+  //         with >= 12px focus-ring clearance.
+  //     (c) Cross-tab first-item add while View Full is open then pressing Escape also avoids clipping.
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 375, height: 812 },
+  ]) {
+    await withContext({ viewport }, async (ctx) => {
+      const p = await ctx.newPage();
+      await p.goto(origin);
+      await p.waitForSelector("article");
+
+      // Reach first View Full strictly via keyboard Tab.
+      const viewFull = await tabTo(p, (s) => s.text === "View Full");
+      assert.ok(viewFull && viewFull.hasOutline, `${viewport.width}x${viewport.height}: did not reach View Full`);
+      const scrollBefore = await p.locator(".catalog-page").evaluate((el) => el.scrollTop);
+
+      // (a) Open View Full and press Escape without adding -> exact scroll position preserved.
+      await p.keyboard.press("Enter");
+      await p.locator("dialog[open]").waitFor();
+      await p.keyboard.press("Escape");
+      await p.locator("dialog").waitFor({ state: "hidden" });
+      assert.equal((await getActiveState(p)).text, "View Full");
+      assert.equal(
+        await p.locator(".catalog-page").evaluate((el) => el.scrollTop),
+        scrollBefore,
+        `${viewport.width}x${viewport.height}: closing without adding changed scrollTop`,
+      );
+
+      // (b) Reopen View Full, Tab twice to Add to Burn Plan, press Enter, then Escape.
+      await p.keyboard.press("Enter");
+      await p.locator("dialog[open]").waitFor();
+      await p.keyboard.press("Tab");
+      await p.keyboard.press("Tab");
+      assert.equal((await getActiveState(p)).text, "Add to Burn Plan");
+      await p.keyboard.press("Enter");
+      await p.locator("dialog[open]").getByText("Remove from Burn Plan").waitFor();
+      await p.keyboard.press("Escape");
+      await p.locator("dialog").waitFor({ state: "hidden" });
+      await p.locator(".plan-bar").waitFor();
+
+      const assertOpenerClear = async (label) => {
+        const geom = await p.evaluate(() => {
+          const el = document.activeElement;
+          const rect = el?.getBoundingClientRect();
+          const scroller = document.querySelector(".catalog-page");
+          const scrollerRect = scroller?.getBoundingClientRect();
+          const mast = document.querySelector(".mast");
+          const mastRect = mast?.getBoundingClientRect();
+          const mastStyle = mast ? getComputedStyle(mast) : null;
+          const mastSticky =
+            !!mastStyle &&
+            (mastStyle.position === "sticky" || mastStyle.position === "fixed");
+          const bar = document.querySelector(".plan-bar");
+          const barRect = bar?.getBoundingClientRect();
+          return {
+            text: (el?.textContent || "").trim(),
+            top: rect?.top ?? -1,
+            bottom: rect?.bottom ?? -1,
+            mastBottom: mastRect ? mastRect.bottom : 0,
+            mastSticky,
+            scrollerTop: scrollerRect?.top ?? 0,
+            scrollerBottom: scrollerRect?.bottom ?? window.innerHeight,
+            barTop: barRect?.top ?? window.innerHeight,
+            vh: window.innerHeight,
+          };
+        });
+        assert.equal(geom.text, "View Full", `${label}: focus did not return to View Full`);
+        const minTop = Math.max(geom.scrollerTop, geom.mastSticky ? geom.mastBottom : 0);
+        const visibleBottom = Math.min(geom.vh, geom.scrollerBottom, geom.barTop);
+        assert.ok(
+          geom.top >= minTop && geom.top >= Math.max(0, geom.mastBottom),
+          `${label}: opener clipped by .mast or top edge ${JSON.stringify(geom)}`,
+        );
+        assert.ok(
+          geom.bottom <= visibleBottom - 12 && geom.bottom <= geom.barTop - 12,
+          `${label}: opener clipped by .plan-bar or missing focus-ring clearance ${JSON.stringify(geom)}`,
+        );
+      };
+
+      await assertOpenerClear(`${viewport.width}x${viewport.height} in-drawer add`);
+
+      // (c) Reset to empty Burn Plan, open View Full again, add first item from a second tab, then Escape.
+      const tab2 = await ctx.newPage();
+      await tab2.goto(origin);
+      await tab2.waitForSelector("article");
+      await tab2.locator("header .plan").click();
+      await tab2.locator("dialog[open] .clear-plan").click();
+      await p.locator(".plan-bar").waitFor({ state: "detached" });
+      await p.locator(".catalog-page").evaluate((el) => {
+        el.scrollTop = 0;
+      });
+      await p.locator("header .brand").focus();
+      const viewFull2 = await tabTo(p, (s) => s.text === "View Full");
+      assert.ok(viewFull2, `${viewport.width}x${viewport.height} cross-tab: did not reach View Full`);
+      await p.keyboard.press("Enter");
+      await p.locator("dialog[open]").waitFor();
+      await tab2.locator('dialog[open] button[aria-label="Close"]').click();
+      await tab2.locator("article .add").first().click();
+      await p.locator(".plan > span").filter({ hasText: /^1$/ }).waitFor();
+      await p.keyboard.press("Escape");
+      await p.locator("dialog").waitFor({ state: "hidden" });
+      await p.locator(".plan-bar").waitFor();
+      await assertOpenerClear(`${viewport.width}x${viewport.height} cross-tab add`);
+      await tab2.close();
+    });
+  }
+
+  console.log("Chaos and keyboard regression suites OK");
 } finally {
   await browser.close();
 }

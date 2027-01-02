@@ -36,7 +36,7 @@ export const legal = {
       },
       {
         heading: "What stays on your device",
-        text: "We use your browser's localStorage only for your theme preference and Burn Plan selection. Clear site data to remove both. Filters and the open playbook appear in shared URLs. Avoid entering sensitive information in search.",
+        text: "We use your browser's localStorage only for theme (your color theme preference), plan (your Burn Plan selection), and an ephemeral qm:copy-token key that coordinates clipboard copies across open tabs. The qm:copy-token key holds only a temporary timestamp and random token with no prompt or clipboard text, and it is cleared when the copy finishes. Clear site data to remove all stored keys, including a token left behind if a tab closes mid-copy. Filters and the open playbook appear in shared URLs. Avoid entering sensitive information in search.",
       },
       {
         heading: "Links and submissions",
