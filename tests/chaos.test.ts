@@ -505,19 +505,127 @@ test("runPasteCopy clears prior feedback on start and silently cancels on StaleC
   );
 });
 
-test("isDuplicatePasteLaunch blocks rapid duplicate launches and allows retries after cooldown or edits", () => {
-  const { isDuplicatePasteLaunch, PASTE_COOLDOWN_MS } = submitModule;
-  const href = "https://github.com/hitpoint-hi/quotamaxxing/new/main?filename=playbooks/x.json";
-  const otherHref = "https://github.com/hitpoint-hi/quotamaxxing/issues/new?title=Test";
+test("isDuplicatePasteLaunch tracks independent (href, json) cooldowns, prunes expired entries, and resets on edits", () => {
+  const { isDuplicatePasteLaunch, recordPasteLaunch, PASTE_COOLDOWN_MS } = submitModule;
+  const prHref = "https://github.com/hitpoint-hi/quotamaxxing/new/main?filename=playbooks/x.json";
+  const issueHref = "https://github.com/hitpoint-hi/quotamaxxing/issues/new?title=Test";
   const json = '{"slug":"x"}\n';
-  const last = { href, json, at: 1000 };
+  const recent = new Map<string, number>();
 
-  assert.equal(isDuplicatePasteLaunch(null, href, json, 1045), false);
-  assert.equal(isDuplicatePasteLaunch(last, href, json, 1045), true);
-  assert.equal(isDuplicatePasteLaunch(last, href, json, 1000 + PASTE_COOLDOWN_MS - 1), true);
-  assert.equal(isDuplicatePasteLaunch(last, href, json, 1000 + PASTE_COOLDOWN_MS), false);
-  assert.equal(isDuplicatePasteLaunch(last, otherHref, json, 1045), false);
-  assert.equal(isDuplicatePasteLaunch(last, href, '{"slug":"y"}\n', 1045), false);
+  // First PR launch is allowed and recorded.
+  assert.equal(isDuplicatePasteLaunch(recent, prHref, json, 1000), false);
+  recordPasteLaunch(recent, prHref, json, 1000);
+
+  // Switching to Issue within cooldown is allowed independently.
+  assert.equal(isDuplicatePasteLaunch(recent, issueHref, json, 1060), false);
+  recordPasteLaunch(recent, issueHref, json, 1060);
+  assert.equal(recent.size, 2);
+
+  // Clicking PR -> Issue -> PR within 800ms suppresses the duplicate PR launch.
+  assert.equal(isDuplicatePasteLaunch(recent, prHref, json, 1156), true);
+  assert.equal(isDuplicatePasteLaunch(recent, prHref, json, 1000 + PASTE_COOLDOWN_MS - 1), true);
+  assert.equal(isDuplicatePasteLaunch(recent, issueHref, json, 1156), true);
+
+  // At PR cooldown expiry, PR is pruned and allowed again while Issue remains on cooldown.
+  assert.equal(isDuplicatePasteLaunch(recent, prHref, json, 1000 + PASTE_COOLDOWN_MS), false);
+  assert.equal(recent.size, 1);
+  assert.equal(isDuplicatePasteLaunch(recent, issueHref, json, 1000 + PASTE_COOLDOWN_MS), true);
+
+  // At Issue cooldown expiry, Issue is also pruned and allowed again.
+  assert.equal(isDuplicatePasteLaunch(recent, issueHref, json, 1060 + PASTE_COOLDOWN_MS), false);
+  assert.equal(recent.size, 0);
+
+  // Different JSON payload or clearing the map on draft edit immediately allows retry.
+  recordPasteLaunch(recent, prHref, json, 2000);
+  assert.equal(isDuplicatePasteLaunch(recent, prHref, '{"slug":"y"}\n', 2045), false);
+  recent.clear();
+  assert.equal(isDuplicatePasteLaunch(recent, prHref, json, 2045), false);
+});
+
+test("computeOpenerScrollDelta preserves scroll when visible and clears sticky mast/plan-bar when clipped", async () => {
+  const { computeOpenerScrollDelta } = (await server.ssrLoadModule(
+    "/src/Drawer.tsx",
+  )) as typeof import("../src/Drawer.tsx");
+
+  // Unchanged viewport with opener flush at bottom -> exact scroll preserved.
+  assert.equal(
+    computeOpenerScrollDelta({
+      openerTop: 768,
+      openerBottom: 812,
+      topBound: 0,
+      bottomBound: 812,
+      requireBottomClearance: false,
+    }),
+    0,
+  );
+  assert.equal(
+    computeOpenerScrollDelta({
+      openerTop: 790,
+      openerBottom: 834,
+      topBound: 0,
+      bottomBound: 844,
+      requireBottomClearance: false,
+    }),
+    0,
+  );
+
+  // 390x844 and 375x812: .plan-bar mounts while drawer is open -> scrolls opener strictly clear with 12px buffer.
+  assert.equal(
+    computeOpenerScrollDelta({
+      openerTop: 790,
+      openerBottom: 834,
+      topBound: 0,
+      bottomBound: 780,
+      requireBottomClearance: true,
+    }),
+    66,
+  );
+  assert.equal(
+    computeOpenerScrollDelta({
+      openerTop: 768,
+      openerBottom: 812,
+      topBound: 0,
+      bottomBound: 748,
+      requireBottomClearance: true,
+    }),
+    76,
+  );
+
+  // Viewport shrunk while opener is well clear of both edges -> zero scroll jump.
+  assert.equal(
+    computeOpenerScrollDelta({
+      openerTop: 220,
+      openerBottom: 264,
+      topBound: 73,
+      bottomBound: 736,
+      requireBottomClearance: true,
+    }),
+    0,
+  );
+
+  // Opener sits within the 12px bottom focus-ring buffer after .plan-bar appears -> nudges cleanly.
+  assert.equal(
+    computeOpenerScrollDelta({
+      openerTop: 730,
+      openerBottom: 774,
+      topBound: 0,
+      bottomBound: 780,
+      requireBottomClearance: true,
+    }),
+    6,
+  );
+
+  // Opener obscured behind sticky .mast -> scrolls up with 12px clearance.
+  assert.equal(
+    computeOpenerScrollDelta({
+      openerTop: 65,
+      openerBottom: 109,
+      topBound: 73,
+      bottomBound: 736,
+      requireBottomClearance: false,
+    }),
+    -20,
+  );
 });
 
 test("createLoader retries after offline/network failures and caches resolved modules", async (t) => {

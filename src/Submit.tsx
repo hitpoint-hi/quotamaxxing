@@ -83,18 +83,39 @@ export function prepareDraft(draft: Submission) {
 }
 
 export const PASTE_COOLDOWN_MS = 800;
+
+export function pasteLaunchKey(href: string, json: string) {
+  return `${href}\0${json}`;
+}
+
+export function pruneExpiredLaunches(
+  recent: Map<string, number>,
+  now: number,
+) {
+  for (const [key, at] of recent) {
+    if (now < at || now - at >= PASTE_COOLDOWN_MS) recent.delete(key);
+  }
+}
+
 export function isDuplicatePasteLaunch(
-  last: { href: string; json: string; at: number } | null,
+  recent: Map<string, number>,
   href: string,
   json: string,
   now: number,
 ) {
-  return (
-    !!last &&
-    last.href === href &&
-    last.json === json &&
-    now - last.at < PASTE_COOLDOWN_MS
-  );
+  pruneExpiredLaunches(recent, now);
+  const at = recent.get(pasteLaunchKey(href, json));
+  return at !== undefined && now >= at && now - at < PASTE_COOLDOWN_MS;
+}
+
+export function recordPasteLaunch(
+  recent: Map<string, number>,
+  href: string,
+  json: string,
+  now: number,
+) {
+  pruneExpiredLaunches(recent, now);
+  recent.set(pasteLaunchKey(href, json), now);
 }
 
 export async function runPasteCopy(
@@ -134,9 +155,7 @@ export function Submit() {
   const mounted = useRef(true);
   const pasteToken = useRef(0);
   const pasting = useRef(false);
-  const lastLaunch = useRef<{ href: string; json: string; at: number } | null>(
-    null,
-  );
+  const recentLaunches = useRef(new Map<string, number>());
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -178,7 +197,7 @@ export function Submit() {
         const value = e.target.value;
         pasteToken.current += 1;
         pasting.current = false;
-        lastLaunch.current = null;
+        recentLaunches.current.clear();
         setPasteResult(undefined);
         if (key === "slug") setManualSlug(!!value);
         setDraft((prev) => ({
@@ -197,7 +216,7 @@ export function Submit() {
     if (!output || pasting.current) return;
     const href = e.currentTarget.href;
     const json = output.json;
-    if (isDuplicatePasteLaunch(lastLaunch.current, href, json, Date.now()))
+    if (isDuplicatePasteLaunch(recentLaunches.current, href, json, Date.now()))
       return;
     const token = ++pasteToken.current;
     pasting.current = true;
@@ -213,7 +232,7 @@ export function Submit() {
       if (outcome.status !== "done") return;
       setPasteResult(outcome.result);
       if (outcome.result.copied) {
-        lastLaunch.current = { href, json, at: Date.now() };
+        recordPasteLaunch(recentLaunches.current, href, json, Date.now());
         window.open(href, "_blank", "noopener,noreferrer");
       }
     } finally {

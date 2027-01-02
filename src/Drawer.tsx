@@ -204,6 +204,69 @@ export function AsyncPanel<T>({
   );
 }
 
+const FOCUS_RING_CLEARANCE = 12;
+
+export function computeOpenerScrollDelta({
+  openerTop,
+  openerBottom,
+  topBound,
+  bottomBound,
+  clearance = FOCUS_RING_CLEARANCE,
+  requireBottomClearance = false,
+}: {
+  openerTop: number;
+  openerBottom: number;
+  topBound: number;
+  bottomBound: number;
+  clearance?: number;
+  requireBottomClearance?: boolean;
+}): number {
+  if (bottomBound <= topBound) return 0;
+  const openerHeight = Math.max(0, openerBottom - openerTop);
+  const effectiveClearance = Math.min(
+    clearance,
+    Math.max(0, (bottomBound - topBound - openerHeight) / 2),
+  );
+  const checkBottom = requireBottomClearance
+    ? bottomBound - effectiveClearance
+    : bottomBound + 0.5;
+  if (openerTop >= topBound - 0.5 && openerBottom <= checkBottom) return 0;
+  const targetTop = topBound + effectiveClearance;
+  const targetBottom = bottomBound - effectiveClearance;
+  if (openerTop < topBound - 0.5) {
+    return Math.floor(openerTop - targetTop);
+  }
+  const desired = Math.ceil(openerBottom - targetBottom);
+  const maxDown = Math.max(0, Math.floor(openerTop - targetTop));
+  return Math.min(desired, maxDown);
+}
+
+function getVisibleCatalogBounds(
+  container: HTMLElement | null,
+  opener?: HTMLElement | null,
+) {
+  const containerRect = container?.getBoundingClientRect();
+  let topBound = containerRect ? Math.max(0, containerRect.top) : 0;
+  let bottomBound = containerRect
+    ? Math.min(window.innerHeight, containerRect.bottom)
+    : window.innerHeight;
+  const mast = document.querySelector<HTMLElement>(".mast");
+  if (mast && !opener?.closest(".mast")) {
+    const pos = getComputedStyle(mast).position;
+    if (pos === "sticky" || pos === "fixed") {
+      topBound = Math.max(topBound, mast.getBoundingClientRect().bottom);
+    }
+  }
+  const planBar = document.querySelector<HTMLElement>(".plan-bar");
+  if (planBar && !opener?.closest(".plan-bar")) {
+    const barRect = planBar.getBoundingClientRect();
+    if (barRect.height > 0) {
+      bottomBound = Math.min(bottomBound, barRect.top);
+    }
+  }
+  return { topBound, bottomBound };
+}
+
 export function Drawer({
   title,
   close,
@@ -219,13 +282,16 @@ export function Drawer({
     const trigger = document.activeElement as HTMLElement | null;
     // Hiding the bar expands the scrollport and can clamp its bottom offset.
     const page = document.querySelector<HTMLElement>(".catalog-page");
-    const scrollTop = page?.scrollTop ?? 0;
+    const scrollTop = page ? page.scrollTop : window.scrollY;
+    const openBottomBound = getVisibleCatalogBounds(page, trigger).bottomBound;
     const dialog = ref.current!;
     if (!dialog.open) dialog.showModal();
     headingRef.current?.focus({ preventScroll: true });
     return () => {
       dialog.close();
-      if (page) page.scrollTop = scrollTop;
+      const closePage = document.querySelector<HTMLElement>(".catalog-page");
+      if (page && page.isConnected) page.scrollTop = scrollTop;
+      else if (!closePage) window.scrollTo(window.scrollX, scrollTop);
       // Clearing the plan can remove the button that opened this drawer.
       const hasTrigger =
         trigger &&
@@ -242,6 +308,32 @@ export function Drawer({
         restore?.scrollIntoView({ block: "nearest" });
       } else {
         restore?.focus({ preventScroll: true });
+        if (
+          hasTrigger &&
+          restore &&
+          restore === trigger &&
+          !restore.closest(".mast, .plan-bar")
+        ) {
+          const scroller = closePage?.contains(restore) ? closePage : null;
+          const { topBound, bottomBound } = getVisibleCatalogBounds(
+            scroller,
+            restore,
+          );
+          const rect = restore.getBoundingClientRect();
+          if (rect.height > 0) {
+            const delta = computeOpenerScrollDelta({
+              openerTop: rect.top,
+              openerBottom: rect.bottom,
+              topBound,
+              bottomBound,
+              requireBottomClearance: bottomBound < openBottomBound - 0.5,
+            });
+            if (delta !== 0) {
+              if (scroller) scroller.scrollTop += delta;
+              else window.scrollBy(0, delta);
+            }
+          }
+        }
       }
     };
   }, []);
