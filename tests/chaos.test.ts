@@ -215,15 +215,69 @@ test("synchronous Burn Plan mutations reconcile authoritative storage across seq
   assert.equal(sharedPlan, "[]");
 });
 
-test("togglePlan adds and removes playbooks by id without mutating input", () => {
-  const { togglePlan } = mainModule;
+test("planToggleMutation and commitPlanStep honor rendered button intent across pre-commit storage events", () => {
+  const { applyPlanMutation, planToggleMutation, commitPlanStep } = mainModule;
   const [first, second] = catalog;
+
+  // Pure idempotent mutation checks without mutating input.
   const initial = [first];
-  const added: Playbook[] = togglePlan(initial, second);
+  const added = applyPlanMutation(initial, { type: "add", playbook: second });
   assert.deepEqual(initial.map((p) => p.id), [first.id]);
   assert.deepEqual(added.map((p) => p.id), [first.id, second.id]);
-  const removedByCopy: Playbook[] = togglePlan(added, { ...first });
+  const removedByCopy = applyPlanMutation(added, { type: "remove", playbook: { ...first } });
   assert.deepEqual(removedByCopy.map((p) => p.id), [second.id]);
+
+  // Direction 1: Tab A clears storage while Tab B's button still says Remove (renderedList has first).
+  let sharedPlan: string | null = "[]";
+  const removeIntent = planToggleMutation([first], first);
+  assert.equal(removeIntent.type, "remove");
+  const afterRemove = commitPlanStep(
+    removeIntent,
+    [],
+    { lastStored: "[]", unsaved: false },
+    () => sharedPlan,
+    (v) => {
+      sharedPlan = v;
+      return true;
+    },
+  );
+  assert.deepEqual(afterRemove.list, []);
+  assert.equal(sharedPlan, "[]");
+
+  // Direction 2: Tab A adds first while Tab B's button still says Add (renderedList is empty).
+  sharedPlan = JSON.stringify([first.id]);
+  const addIntent = planToggleMutation([], first);
+  assert.equal(addIntent.type, "add");
+  const afterAdd = commitPlanStep(
+    addIntent,
+    [first],
+    { lastStored: sharedPlan, unsaved: false },
+    () => sharedPlan,
+    (v) => {
+      sharedPlan = v;
+      return true;
+    },
+  );
+  assert.deepEqual(afterAdd.list.map((p) => p.id), [first.id]);
+  assert.deepEqual(JSON.parse(sharedPlan!), [first.id]);
+});
+
+test("clicking Switch to dark mode persists dark even if storage already switched before commit", () => {
+  const { commitThemeStep } = mainModule;
+  let sharedTheme: string | null = "dark";
+  // Visible button is "Switch to dark mode" (rendered dark === false), so target is nextDark = true.
+  const renderedDark = false;
+  const outcome = commitThemeStep(
+    !renderedDark,
+    () => sharedTheme,
+    (v) => {
+      sharedTheme = v;
+      return true;
+    },
+  );
+  assert.equal(outcome.dark, true);
+  assert.equal(sharedTheme, "dark");
+  assert.deepEqual(outcome.state, { lastStored: "dark", unsaved: false });
 });
 
 test("buildFilterUrl keeps normal queries and omits oversized q while preserving facets", () => {

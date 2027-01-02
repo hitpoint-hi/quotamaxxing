@@ -161,15 +161,14 @@ function Theme() {
       className="icon theme"
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       onClick={() => {
-        set((prev) => {
-          const outcome = commitThemeStep(
-            !prev,
-            () => local("theme"),
-            (value) => save("theme", value),
-          );
-          themeSyncRef.current = outcome.state;
-          return outcome.dark;
-        });
+        const nextDark = !dark;
+        const outcome = commitThemeStep(
+          nextDark,
+          () => local("theme"),
+          (value) => save("theme", value),
+        );
+        themeSyncRef.current = outcome.state;
+        set(outcome.dark);
       }}
     >
       {dark ? <Sun /> : <Moon />}
@@ -312,10 +311,14 @@ export function applyPlanMutation(
   return list.filter((row) => row.id !== mutation.playbook.id);
 }
 
-export function togglePlan(list: Playbook[], p: Playbook) {
-  return list.some((row) => row.id === p.id)
-    ? list.filter((row) => row.id !== p.id)
-    : [...list, p];
+export function planToggleMutation(
+  renderedList: Playbook[],
+  playbook: Playbook,
+): PlanMutation {
+  return {
+    type: renderedList.some((row) => row.id === playbook.id) ? "remove" : "add",
+    playbook,
+  };
 }
 
 export function commitPlanStep(
@@ -384,11 +387,7 @@ export function App() {
     clear: () => commitPlan({ type: "clear" }),
     list,
     toggle(p: Playbook) {
-      const present = listRef.current.some((row) => row.id === p.id);
-      commitPlan({
-        type: present ? "remove" : "add",
-        playbook: p,
-      });
+      commitPlan(planToggleMutation(list, p));
     },
   };
   const path = location.pathname.replace(/\/(?:index\.html)?$/, "");

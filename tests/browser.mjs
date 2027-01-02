@@ -632,7 +632,8 @@ try {
     await tab2.evaluate(() => localStorage.clear());
     await tab1.waitForSelector('html[data-theme="light"]');
 
-    // tab1 is currently light; rapid double-click toggles light -> dark -> light.
+    // tab1 is currently light ("Switch to dark mode"); synchronous double-click before commit
+    // idempotently switches to dark rather than reversing, and a subsequent click switches back to light.
     await tab1.evaluate(() => {
       const btn = document.querySelector(".theme");
       btn.click();
@@ -640,8 +641,32 @@ try {
     });
     await tab1.waitForFunction(
       () =>
+        document.documentElement.dataset.theme === "dark" &&
+        localStorage.getItem("theme") === "dark",
+    );
+    await tab1.locator(".theme").click();
+    await tab1.waitForFunction(
+      () =>
         document.documentElement.dataset.theme === "light" &&
         localStorage.getItem("theme") === "light",
+    );
+
+    // Pre-commit storage event switching to dark before clicking visible "Switch to dark mode" stays dark.
+    await tab1.evaluate(() => {
+      localStorage.setItem("theme", "dark");
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: "theme",
+          newValue: "dark",
+          storageArea: localStorage,
+        }),
+      );
+      document.querySelector(".theme").click();
+    });
+    await tab1.waitForFunction(
+      () =>
+        document.documentElement.dataset.theme === "dark" &&
+        localStorage.getItem("theme") === "dark",
     );
   });
 
@@ -870,6 +895,38 @@ try {
     });
     assert.equal(await p.locator(".plan > span").innerText(), "2");
     assert.equal(await p.locator("html").getAttribute("data-theme"), "dark");
+
+    // Pre-commit storage event + click on visible Remove keeps cleared plan empty (no reversed Add).
+    await p.evaluate(() => {
+      localStorage.setItem("plan", "[]");
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: "plan",
+          newValue: "[]",
+          storageArea: localStorage,
+        }),
+      );
+      document.querySelector("article .add").click();
+    });
+    await p.locator(".plan > span").filter({ hasText: /^0$/ }).waitFor();
+    assert.equal(await p.evaluate(() => localStorage.getItem("plan")), "[]");
+
+    // Pre-commit storage event + click on visible Add keeps added item present (no reversed Remove).
+    const firstId = catalog[0].id;
+    await p.evaluate((id) => {
+      const raw = JSON.stringify([id]);
+      localStorage.setItem("plan", raw);
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: "plan",
+          newValue: raw,
+          storageArea: localStorage,
+        }),
+      );
+      document.querySelector("article .add").click();
+    }, firstId);
+    await p.locator(".plan > span").filter({ hasText: /^1$/ }).waitFor();
+    assert.deepEqual(JSON.parse(await p.evaluate(() => localStorage.getItem("plan"))), [firstId]);
   });
 
   // 8. Corrupted theme/plan recovery, QuotaExceededError resilience, and offline -> reconnect.
