@@ -1,11 +1,10 @@
 import {
   dimensions,
-  categories,
-  modes,
   agents,
   type Playbook,
-} from "./schema.ts";
+} from "./types.ts";
 export { dimensions };
+export { phases, phase, ordered, dispatch } from "./plan-engine.ts";
 type Dimension = keyof typeof dimensions;
 export const keys = Object.keys(dimensions) as Dimension[];
 export type Filters = Partial<Record<Dimension | "q", string>>;
@@ -22,7 +21,7 @@ export function parseFilters(params: URLSearchParams) {
 }
 
 // Match the vocabulary used in the catalog as well as common search terms.
-const aliases = new Map([
+const aliases = /*#__PURE__*/ new Map([
   ["cleanup", "de-slop"],
   ["a11y", "accessibility"],
 ]);
@@ -40,25 +39,38 @@ function matchScore(text: string, term: string, weight: number) {
 }
 
 export function createFilter(catalog: Playbook[]) {
-  const index = catalog.map((p) => ({
-    p,
-    fields: [
-      [p.title.toLowerCase(), 10],
-      [p.slug, 9],
-      [p.category.toLowerCase(), 8],
-      [p.posts.map((s) => s.author).join(" ").toLowerCase(), 8],
-      [p.summary.toLowerCase(), 6],
-      [
-        [p.size, p.safety, p.agent, p.origin, p.prompt, p.why, ...p.excerpts]
-          .join(" ")
-          .toLowerCase(),
-        1,
-      ],
-    ] as const,
-  }));
+  let index:
+    | Array<{
+        p: Playbook;
+        fields: readonly (readonly [string, number])[];
+      }>
+    | undefined;
+  function getIndex() {
+    return (index ??= catalog.map((p) => ({
+      p,
+      fields: [
+        [p.title.toLowerCase(), 10],
+        [p.slug, 9],
+        [p.category.toLowerCase(), 8],
+        [p.posts.map((s) => s.author).join(" ").toLowerCase(), 8],
+        [p.summary.toLowerCase(), 6],
+        [
+          [p.size, p.safety, p.agent, p.origin, p.prompt, p.why, ...p.excerpts]
+            .join(" ")
+            .toLowerCase(),
+          1,
+        ],
+      ] as const,
+    })));
+  }
   return function filter(filters: Filters) {
     const terms = [...new Set(filters.q?.toLowerCase().match(/\S+/g) ?? [])];
-    const matches = index.flatMap(({ p, fields }) => {
+    if (!terms.length) {
+      return keys.some((k) => filters[k])
+        ? catalog.filter((p) => keys.every((k) => !filters[k] || p[k] === filters[k]))
+        : catalog;
+    }
+    const matches = getIndex().flatMap(({ p, fields }) => {
       if (keys.some((k) => filters[k] && p[k] !== filters[k])) return [];
       let score = 0;
       for (const term of terms) {
@@ -114,42 +126,4 @@ export function wrap(p: Playbook, target: Wrapper) {
   }
 }
 
-export const phases = [
-  "Context and compute",
-  "Read-only audits",
-  "Hardening and tests",
-  "Refactoring and other PRs",
-];
-const diet = new Set([
-  "compute-audit",
-  "effort-eval",
-  "shell-output",
-  "effort-routing",
-  "context-cost",
-  "prompt-audit",
-  "token-overhead",
-  "context-budget",
-  "workflow-review",
-]);
-export function phase(p: Playbook) {
-  if (diet.has(p.id)) return 0;
-  if (p.safety === modes[0]) return 1;
-  if (p.category === categories[1] || p.category === categories[2]) return 2;
-  return 3;
-}
-export function ordered(list: Playbook[]) {
-  return [...new Set(list)].sort((a, b) => phase(a) - phase(b));
-}
-export function dispatch(list: Playbook[]) {
-  if (!list.length) return "";
-  return [
-    "Coordinate this burn plan within the repositories, machines, time and quota I explicitly authorize. Ask for missing limits before starting.",
-    "Start read-only. Measure context and compute first. Cap concurrency by available CPU, memory and remaining quota. Parallelize independent reads within each phase. Finish the read-only assessments before editing. Defer proposed context edits until the audits are complete.",
-    "Keep every Read-Only Audit read-only, including its workers. For PR-Producing tasks, get approval before editing. Isolate writers in separate branches and worktrees, serialize overlapping changes and have an independent reviewer defend code before deletion. Never expose secrets, install unverified skills, push, merge or deploy.",
-    "Start fresh sessions for new tasks. Verify against the code, run focused checks and reserve the full suite for the end. Stop on the budget limit, two failed attempts or an approval gate. Summarize evidence, before/after measurements, remaining risks and skipped work.",
-    ...ordered(list).map(
-      (p, i) =>
-        `${i + 1}. ${phases[phase(p)]} / ${p.title} (${p.size}, ${p.agent}, ${p.safety})\n${p.prompt}`,
-    ),
-  ].join("\n\n");
-}
+

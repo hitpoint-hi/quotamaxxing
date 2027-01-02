@@ -9,7 +9,8 @@ import {
   X,
   BadgeCheck,
 } from "lucide-react";
-import { catalog, categories, verifiedSourceCount } from "./catalog.ts";
+import { catalog, verifiedSourceCount } from "./browser-catalog.ts";
+import { categories } from "./types.ts";
 
 const safety = catalog.find((p) => p.id === "skills-provenance")!.posts[0];
 const jfrog =

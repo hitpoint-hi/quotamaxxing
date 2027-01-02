@@ -1034,6 +1034,99 @@ try {
     assert.equal(await p.locator("html").getAttribute("data-theme"), "dark");
   });
 
+  // 11. Route splitting, intent prefetch deduplication, deep links, query entry, and back/forward nav.
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    const p = await ctx.newPage();
+    const jsRequests = [];
+    p.on("request", (req) => {
+      if (req.url().startsWith(origin) && req.url().includes("/assets/") && req.url().endsWith(".js")) {
+        jsRequests.push(new URL(req.url()).pathname);
+      }
+    });
+
+    // Direct entry on /submit loads lightweight bundle without catalog, then hover/focus prefetches / once.
+    await p.goto(origin + "/submit");
+    await p.waitForSelector("section.builder form");
+    const submitInitialJs = [...jsRequests];
+    assert.ok(submitInitialJs.length > 0);
+    assert.ok(!submitInitialJs.some((path) => path.includes("browser-catalog")));
+
+    const backLink = p.locator("header .submit-link");
+    await backLink.hover();
+    await backLink.focus();
+    await p.locator("header .brand").hover();
+    assert.equal(
+      await p.locator('head link[rel="prefetch"][href="/"]').count(),
+      1,
+    );
+
+    // Direct entry on /?q=... searches prompt body text deterministically.
+    await p.goto(origin + "/?q=defend");
+    await p.waitForSelector("article");
+    assert.equal(await p.locator("article").count(), filter({ q: "defend" }).length);
+
+    // Hover/focus on Submit, Hand to an agent, and Burn Plan deduplicates prefetch links and chunks.
+    const submitLink = p.locator("header .submit-link");
+    await submitLink.hover();
+    await submitLink.focus();
+    await p.locator('footer a[href="/submit"]').hover();
+    assert.equal(
+      await p.locator('head link[rel="prefetch"][href="/submit"]').count(),
+      1,
+    );
+
+    const beforeHandoff = jsRequests.length;
+    const handoffBtn = p.locator(".handoff button");
+    await handoffBtn.hover();
+    await handoffBtn.focus();
+    await handoffBtn.hover();
+    await handoffBtn.click();
+    await p.locator("dialog[open]").waitFor();
+    await p.keyboard.press("Escape");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+    const handoffChunks = jsRequests.slice(beforeHandoff).filter((path) => path.includes("Handoff"));
+    assert.equal(handoffChunks.length, 1);
+
+    // Direct entry on /#slop-audit and /#unknown-slug + back/forward navigation.
+    await p.goto(origin + "/#slop-audit");
+    await p.locator("dialog[open]").waitFor();
+    assert.equal(await p.locator(".missing-slug").count(), 0);
+    await p.goto(origin + "/#unknown-slug");
+    await p.locator(".missing-slug").waitFor();
+    await p.goBack();
+    await p.locator("dialog[open]").waitFor();
+    await p.goForward();
+    await p.locator(".missing-slug").waitFor();
+
+    // Non-empty Burn Plan on /submit shows accurate count without catalog on initial paint,
+    // then lazy-loads Burn Plan drawer on open and supports remove + clear all cleanly.
+    await p.goto(origin);
+    await p.waitForSelector("article");
+    await p.locator("article .add").nth(0).click();
+    await p.locator("article .add").nth(1).click();
+    jsRequests.length = 0;
+    await p.goto(origin + "/submit");
+    await p.waitForSelector("section.builder form");
+    assert.equal(await p.locator(".plan > span").innerText(), "2");
+    assert.equal(await p.locator(".plan-bar").innerText(), "Burn Plan (2) · Review & Copy");
+    assert.ok(!jsRequests.some((path) => path.includes("browser-catalog")));
+
+    const planBtn = p.locator(".plan");
+    await planBtn.hover();
+    await planBtn.focus();
+    await planBtn.click();
+    await p.locator("dialog[open]").waitFor();
+    assert.equal(await p.locator("dialog[open] .row").count(), 2);
+    await p.locator("dialog[open]").getByRole("button", { name: /Remove/ }).first().click();
+    assert.equal(await p.locator("dialog[open] .row").count(), 1);
+    assert.equal(await p.locator(".plan > span").innerText(), "1");
+    await p.locator("dialog[open]").getByText("Clear all").click();
+    await p.locator("dialog[open]").getByRole("link", { name: "Browse playbooks" }).waitFor();
+    assert.equal(await p.locator(".plan > span").innerText(), "0");
+    await p.keyboard.press("Escape");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+  });
+
   console.log("Chaos regression suite OK");
 } finally {
   await browser.close();

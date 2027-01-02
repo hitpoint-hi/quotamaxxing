@@ -1,180 +1,72 @@
-import { useState, useEffect, useRef } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Search,
-  Sun,
-  Moon,
-  Layers,
-  FileText,
-  LayoutGrid,
+  ChevronDown,
   Clock,
+  LayoutGrid,
+  Search,
   ShieldCheck,
   Users,
-  ChevronDown,
   X,
 } from "lucide-react";
-import { catalog, filter, type Playbook } from "./catalog.ts";
+import { catalog, filter } from "./browser-catalog.ts";
 import { keys, parseFilters, dimensions, type Filters } from "./engine.ts";
-import {
-  Handoff,
-  PlanBar,
-  Plan,
-  Detail,
-  Drawer,
-  invalidateCopies,
-} from "./Actions.tsx";
+import type { Playbook } from "./types.ts";
+import { invalidateCopies } from "./clipboard.tsx";
+import { Drawer } from "./Drawer.tsx";
+import { Detail } from "./Detail.tsx";
 import { Card } from "./Card.tsx";
-import { Submit } from "./Submit.tsx";
 import { pages } from "./pages.ts";
 import { Hero } from "./Hero.tsx";
+import {
+  Shell,
+  commitThemeStep,
+  local,
+  parseTheme,
+  reconcileThemeOnSubscribe,
+  resolveStorageSync,
+  save,
+  type StorageSyncState,
+} from "./shell.tsx";
 
-function local(key: string) {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-function save(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-    return true;
-  } catch {
-    /* Storage may be disabled. */
-    return false;
-  }
-}
-export function parseTheme(value: string | null | undefined) {
-  return value === "light" || value === "dark" ? value : null;
-}
-export type StorageSyncState = {
-  lastStored: string | null;
-  unsaved: boolean;
+export {
+  commitThemeStep,
+  parseTheme,
+  reconcileThemeOnSubscribe,
+  resolveStorageSync,
+  type StorageSyncState,
 };
 
-export function resolveStorageSync(
-  eventKey: string | null,
-  targetKey: string,
-  readCurrent: () => string | null,
-  lastStored: string | null,
-  hasUnsavedLocal: boolean,
-): { apply: false } | { apply: true; raw: string | null } {
-  if (eventKey !== null && eventKey !== targetKey) return { apply: false };
-  const current = readCurrent();
-  if (hasUnsavedLocal && current === lastStored) return { apply: false };
-  return { apply: true, raw: current };
+let handoffPromise: Promise<typeof import("./Handoff.tsx")> | null = null;
+function loadHandoff() {
+  return (handoffPromise ??= import("./Handoff.tsx").catch((err) => {
+    handoffPromise = null;
+    throw err;
+  }));
 }
+function prefetchHandoff() {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+  void loadHandoff().catch(() => {});
+}
+const LazyHandoff = lazy(() =>
+  loadHandoff().then((m) => ({ default: m.Handoff })),
+);
 
-export function commitThemeStep(
-  nextDark: boolean,
-  read: () => string | null,
-  write: (value: string) => boolean,
-): { dark: boolean; state: StorageSyncState } {
-  const stored = read();
-  const value = nextDark ? "dark" : "light";
-  if (write(value)) {
-    return { dark: nextDark, state: { lastStored: value, unsaved: false } };
-  }
-  return { dark: nextDark, state: { lastStored: stored, unsaved: true } };
+let planPromise: Promise<typeof import("./Plan.tsx")> | null = null;
+function loadPlan() {
+  return (planPromise ??= import("./Plan.tsx").catch((err) => {
+    planPromise = null;
+    throw err;
+  }));
 }
+function prefetchPlan() {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+  void loadPlan().catch(() => {});
+}
+const LazyPlanDrawer = lazy(() =>
+  loadPlan().then((m) => ({ default: m.PlanDrawer })),
+);
 
-export function reconcileThemeOnSubscribe(
-  state: StorageSyncState,
-  read: () => string | null,
-  mediaMatches: boolean,
-): { apply: false } | { apply: true; dark: boolean; state: StorageSyncState } {
-  const sync = resolveStorageSync(
-    "theme",
-    "theme",
-    read,
-    state.lastStored,
-    state.unsaved,
-  );
-  if (!sync.apply) return { apply: false };
-  const saved = parseTheme(sync.raw);
-  return {
-    apply: true,
-    dark: saved ? saved === "dark" : mediaMatches,
-    state: { lastStored: sync.raw, unsaved: false },
-  };
-}
-
-function Theme() {
-  const [media] = useState(() =>
-    typeof matchMedia === "function"
-      ? matchMedia("(prefers-color-scheme: dark)")
-      : null,
-  );
-  const [dark, set] = useState(() => {
-    const saved =
-      parseTheme(
-        typeof document !== "undefined"
-          ? document.documentElement.dataset.theme
-          : undefined,
-      ) ?? parseTheme(local("theme"));
-    return saved ? saved === "dark" : Boolean(media?.matches);
-  });
-  const themeSyncRef = useRef<StorageSyncState>({
-    lastStored: local("theme"),
-    unsaved: false,
-  });
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
-  }, [dark]);
-  useEffect(() => {
-    const syncFromStorage = (eventKey: string | null) => {
-      const sync = resolveStorageSync(
-        eventKey,
-        "theme",
-        () => local("theme"),
-        themeSyncRef.current.lastStored,
-        themeSyncRef.current.unsaved,
-      );
-      if (!sync.apply) return;
-      themeSyncRef.current = { lastStored: sync.raw, unsaved: false };
-      const saved = parseTheme(sync.raw);
-      set(saved ? saved === "dark" : Boolean(media?.matches));
-    };
-    const initial = reconcileThemeOnSubscribe(
-      themeSyncRef.current,
-      () => local("theme"),
-      Boolean(media?.matches),
-    );
-    if (initial.apply) {
-      themeSyncRef.current = initial.state;
-      set(initial.dark);
-    }
-    const syncStorage = (e: StorageEvent) => syncFromStorage(e.key);
-    window.addEventListener("storage", syncStorage);
-    const change = () => {
-      if (!themeSyncRef.current.unsaved && !parseTheme(local("theme")))
-        set(Boolean(media?.matches));
-    };
-    media?.addEventListener("change", change);
-    return () => {
-      window.removeEventListener("storage", syncStorage);
-      media?.removeEventListener("change", change);
-    };
-  }, [media]);
-  return (
-    <button
-      className="icon theme"
-      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-      onClick={() => {
-        const nextDark = !dark;
-        const outcome = commitThemeStep(
-          nextDark,
-          () => local("theme"),
-          (value) => save("theme", value),
-        );
-        themeSyncRef.current = outcome.state;
-        set(outcome.dark);
-      }}
-    >
-      {dark ? <Sun /> : <Moon />}
-    </button>
-  );
-}
 const facets = {
   category: ["Category", LayoutGrid],
   size: ["Time / Size", Clock],
@@ -265,7 +157,10 @@ function Toolbar({
             Playbooks work with Claude Code, Codex, or any other coding agent.
             <button
               onClick={() => {
-                update({ ...values, q: withoutTools.trim().replace(/\s+/g, " ") });
+                update({
+                  ...values,
+                  q: withoutTools.trim().replace(/\s+/g, " "),
+                });
                 input.current?.focus();
               }}
             >
@@ -282,6 +177,7 @@ const readUrl = () => ({
   filters: parseFilters(new URLSearchParams(location.search)),
   id: location.hash.slice(1),
 });
+
 export function restorePlan(saved: string | null): Playbook[] {
   try {
     const ids: unknown = JSON.parse(saved || "[]");
@@ -495,91 +391,48 @@ export function App() {
   }
   return (
     <>
-      <div className={!submit || list.length ? "catalog-page" : undefined}>
-        <a className="skip" href="#content">
-          Skip to content
-        </a>
-        <header className="mast">
-          <div className="container">
-            <a href="/" className="brand">
-              <img src="/flame.svg" width="24" height="32" alt="" />
-              QuotaMaxxing
-            </a>
-            <a className="submit-link" href={submit ? "/" : "/submit"}>
-              {submit ? "Back" : "Submit"}
-            </a>
-            {!submit && (
-              <div className="handoff">
-                <button
-                  className="primary"
-                  aria-haspopup="dialog"
-                  onClick={() => setShow("handoff")}
-                >
-                  <FileText />
-                  Hand to an agent
-                </button>
-              </div>
+      <Shell
+        submit={submit}
+        planCount={list.length}
+        onOpenHandoff={() => setShow("handoff")}
+        onPrefetchHandoff={prefetchHandoff}
+        onOpenPlan={() => setShow("plan")}
+        onPrefetchPlan={prefetchPlan}
+      >
+        {submit ? null : (
+          <>
+            <Hero />
+            <Toolbar values={filters} update={update} count={matches.length} />
+            {id && !current && id !== "content" && (
+              <aside className="missing-slug" role="status">
+                <p>
+                  No playbook found for <code>#{id}</code>.
+                </p>
+                <button onClick={() => update(filters)}>Dismiss</button>
+              </aside>
             )}
-            <Theme />
-            <button
-              className="plan"
-              aria-haspopup="dialog"
-              aria-live="polite"
-              aria-atomic="true"
-              onClick={() => setShow("plan")}
-            >
-              <Layers />
-              <strong><span>Burn </span>Plan</strong>{" "}
-              <span>{list.length}</span>
-            </button>
-          </div>
-        </header>
-        <main className="container" id="content" tabIndex={-1}>
-          {submit ? (
-            <Submit />
-          ) : (
-            <>
-              <Hero />
-              <Toolbar values={filters} update={update} count={matches.length} />
-              {id && !current && id !== "content" && (
-                <aside className="missing-slug" role="status">
-                  <p>No playbook found for <code>#{id}</code>.</p>
-                  <button onClick={() => update(filters)}>Dismiss</button>
-                </aside>
-              )}
-              <section className="grid" aria-label="Playbooks">
-                {matches.map((p) => (
-                  <Card key={p.id} p={p} open={() => open(p)} plan={plan} />
-                ))}
+            <section className="grid" aria-label="Playbooks">
+              {matches.map((p) => (
+                <Card key={p.id} p={p} open={() => open(p)} plan={plan} />
+              ))}
+            </section>
+            {!matches.length && (
+              <section className="empty">
+                <h2>No playbooks match</h2>
+                <p>Try a shorter search or clear a filter.</p>
               </section>
-              {!matches.length && (
-                <section className="empty">
-                  <h2>No playbooks match</h2>
-                  <p>Try a shorter search or clear a filter.</p>
-                </section>
-              )}
-            </>
-          )}
-        </main>
-        <footer className="container">
-          <a href="/">QuotaMaxxing · quotamaxxing.dev</a>
-          <a href="/submit">Submit</a>
-          <a href="/privacy">Privacy</a>
-          <a href="/terms">Terms</a>
-          <a href="/prompts.json">prompts.json</a>
-          <a href="/llms.txt">llms.txt</a>
-          <a href="/llms-full.txt">llms-full.txt</a>
-          <a href="/agent.md">agent.md</a>
-          <a href="/skills/quotamaxx/SKILL.md">/quotamaxx skill</a>
-        </footer>
-      </div>
-      <PlanBar count={list.length} open={() => setShow("plan")} />
+            )}
+          </>
+        )}
+      </Shell>
       {show === "handoff" ? (
-        <Handoff close={close} />
+        <Suspense fallback={null}>
+          <LazyHandoff close={close} />
+        </Suspense>
       ) : show === "plan" ? (
-        <Drawer close={close} title={"Burn Plan (" + list.length + ")"}>
-          <Plan plan={plan} close={close} submit={submit} />
-        </Drawer>
+        <Suspense fallback={null}>
+          <LazyPlanDrawer plan={plan} close={close} submit={submit} />
+        </Suspense>
       ) : (
         current && (
           <Drawer key={current.id} title={current.title} close={close}>

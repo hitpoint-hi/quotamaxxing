@@ -17,9 +17,26 @@ export default defineConfig({
           next();
         });
       },
+      transformIndexHtml: {
+        order: "post",
+        handler(html) {
+          // Keep the built stylesheet in the early <head> so CSS starts downloading before JSON-LD and module scripts.
+          const match = html.match(/^\s*<link rel="stylesheet"[^>]+>\r?\n/m);
+          if (!match) return html;
+          const without = html.replace(match[0], "");
+          const anchor = without.indexOf('<link rel="icon"');
+          return anchor === -1
+            ? html
+            : without.slice(0, anchor) + match[0].trimStart() + "    " + without.slice(anchor);
+        },
+      },
     },
   ],
+  json: {
+    stringify: true,
+  },
   build: {
+    modulePreload: { polyfill: false },
     rolldownOptions: {
       input: Object.keys(pages).map((route) =>
         route === "/" ? "index.html" : route.slice(1) + "/index.html",
