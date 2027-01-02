@@ -338,30 +338,6 @@ export function commitPlanStep(
   return { list, state: { lastStored: stored, unsaved: true } };
 }
 
-export function runSerializedLock(
-  name: string,
-  task: () => void,
-  locks: {
-    request?: (name: string, cb: () => void | Promise<void>) => Promise<void>;
-  } | undefined = typeof navigator !== "undefined" ? navigator.locks : undefined,
-): Promise<void> {
-  let ran = false;
-  const once = () => {
-    if (ran) return;
-    ran = true;
-    task();
-  };
-  if (locks && typeof locks.request === "function") {
-    try {
-      return locks.request(name, once).catch(once);
-    } catch {
-      /* Fall back to synchronous execution if Web Locks are blocked. */
-    }
-  }
-  once();
-  return Promise.resolve();
-}
-
 const MAX_URL_QUERY = 2000;
 export function buildFilterUrl(pathname: string, next: Filters) {
   const query = new URLSearchParams();
@@ -385,52 +361,31 @@ export function App() {
   const [{ filters, id }, setUrl] = useState(readUrl);
   const [show, setShow] = useState<"plan" | "handoff" | null>(null);
   const [list, setList] = useState(() => restorePlan(local("plan")));
-  const committedPlanRef = useRef(list);
-  const intentListRef = useRef(list);
-  const pendingMutationsRef = useRef<PlanMutation[]>([]);
+  const listRef = useRef(list);
   const planSyncRef = useRef<StorageSyncState>({
     lastStored: local("plan"),
     unsaved: false,
   });
   const closingDetailRef = useRef(false);
   const omittedQueryRef = useRef<{ key: string; q: string } | null>(null);
-  function applyCommittedMutation(mutation: PlanMutation) {
-    const idx = pendingMutationsRef.current.indexOf(mutation);
-    if (idx === -1) return;
-    pendingMutationsRef.current.splice(idx, 1);
+  function commitPlan(mutation: PlanMutation) {
     const outcome = commitPlanStep(
       mutation,
-      committedPlanRef.current,
+      listRef.current,
       planSyncRef.current,
       () => local("plan"),
       (value) => save("plan", value),
     );
-    committedPlanRef.current = outcome.list;
+    listRef.current = outcome.list;
     planSyncRef.current = outcome.state;
-    intentListRef.current = pendingMutationsRef.current.reduce(
-      applyPlanMutation,
-      outcome.list,
-    );
-    setList(intentListRef.current);
-  }
-  function enqueuePlanMutation(mutation: PlanMutation) {
-    pendingMutationsRef.current.push(mutation);
-    intentListRef.current = applyPlanMutation(intentListRef.current, mutation);
-    setList(intentListRef.current);
-    if (mutation.type === "clear" && save("plan", "[]")) {
-      committedPlanRef.current = [];
-      planSyncRef.current = { lastStored: "[]", unsaved: false };
-    }
-    void runSerializedLock("quotamaxxing-plan", () => {
-      applyCommittedMutation(mutation);
-    });
+    setList(outcome.list);
   }
   const plan = {
-    clear: () => enqueuePlanMutation({ type: "clear" }),
+    clear: () => commitPlan({ type: "clear" }),
     list,
     toggle(p: Playbook) {
-      const present = intentListRef.current.some((row) => row.id === p.id);
-      enqueuePlanMutation({
+      const present = listRef.current.some((row) => row.id === p.id);
+      commitPlan({
         type: present ? "remove" : "add",
         playbook: p,
       });
@@ -453,35 +408,13 @@ export function App() {
       if (!sync.apply) return;
       planSyncRef.current = { lastStored: sync.raw, unsaved: false };
       const restored = restorePlan(sync.raw);
-      committedPlanRef.current = restored;
-      intentListRef.current = pendingMutationsRef.current.reduce(
-        applyPlanMutation,
-        restored,
-      );
+      listRef.current = restored;
       setList(restored);
     };
-    const flushPending = () => {
-      while (pendingMutationsRef.current.length) {
-        const nextMutation = pendingMutationsRef.current.shift()!;
-        const outcome = commitPlanStep(
-          nextMutation,
-          committedPlanRef.current,
-          planSyncRef.current,
-          () => local("plan"),
-          (value) => save("plan", value),
-        );
-        committedPlanRef.current = outcome.list;
-        planSyncRef.current = outcome.state;
-      }
-    };
-    if (!pendingMutationsRef.current.length) syncFromStorage("plan");
+    syncFromStorage("plan");
     const syncStorage = (e: StorageEvent) => syncFromStorage(e.key);
     window.addEventListener("storage", syncStorage);
-    window.addEventListener("pagehide", flushPending);
-    return () => {
-      window.removeEventListener("storage", syncStorage);
-      window.removeEventListener("pagehide", flushPending);
-    };
+    return () => window.removeEventListener("storage", syncStorage);
   }, []);
   useEffect(() => {
     const sync = () => {

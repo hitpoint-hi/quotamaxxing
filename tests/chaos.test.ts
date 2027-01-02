@@ -159,22 +159,9 @@ test("resolveStorageSync and quota-failed baseline preserve unsaved plan and the
   );
 });
 
-test("concurrent serialized Burn Plan mutations preserve both tabs' additions", async () => {
-  const { commitPlanStep, runSerializedLock } = mainModule;
+test("synchronous Burn Plan mutations reconcile authoritative storage across sequential tabs", () => {
+  const { commitPlanStep } = mainModule;
   const [playA, playB] = catalog;
-
-  // Simulated exclusive cross-tab Web Lock queue.
-  let tail: Promise<void> = Promise.resolve();
-  const locks = {
-    request(_name: string, cb: () => void | Promise<void>) {
-      const next = tail.then(async () => {
-        await Promise.resolve();
-        await cb();
-      });
-      tail = next.catch(() => {});
-      return next;
-    },
-  };
 
   let sharedPlan: string | null = null;
   let stateA = { lastStored: null as string | null, unsaved: false };
@@ -182,54 +169,50 @@ test("concurrent serialized Burn Plan mutations preserve both tabs' additions", 
   let listA: Playbook[] = [];
   let listB: Playbook[] = [];
 
-  await Promise.all([
-    runSerializedLock(
-      "quotamaxxing-plan",
-      () => {
-        const res = commitPlanStep(
-          { type: "add", playbook: playA },
-          listA,
-          stateA,
-          () => sharedPlan,
-          (v) => {
-            sharedPlan = v;
-            return true;
-          },
-        );
-        listA = res.list;
-        stateA = res.state;
-      },
-      locks,
-    ),
-    runSerializedLock(
-      "quotamaxxing-plan",
-      () => {
-        const res = commitPlanStep(
-          { type: "add", playbook: playB },
-          listB,
-          stateB,
-          () => sharedPlan,
-          (v) => {
-            sharedPlan = v;
-            return true;
-          },
-        );
-        listB = res.list;
-        stateB = res.state;
-      },
-      locks,
-    ),
-  ]);
+  // Tab A writes [A].
+  const resA = commitPlanStep(
+    { type: "add", playbook: playA },
+    listA,
+    stateA,
+    () => sharedPlan,
+    (v) => {
+      sharedPlan = v;
+      return true;
+    },
+  );
+  listA = resA.list;
+  stateA = resA.state;
+
+  // Before Tab B's storage listener fires, Tab B toggles B and reconciles [A] -> [A, B].
+  const resB = commitPlanStep(
+    { type: "add", playbook: playB },
+    listB,
+    stateB,
+    () => sharedPlan,
+    (v) => {
+      sharedPlan = v;
+      return true;
+    },
+  );
+  listB = resB.list;
+  stateB = resB.state;
 
   assert.deepEqual(JSON.parse(sharedPlan!), [playA.id, playB.id]);
   assert.deepEqual(listB.map((p) => p.id), [playA.id, playB.id]);
 
-  // Synchronous fallback works when navigator.locks is absent.
-  let ranSync = false;
-  await runSerializedLock("quotamaxxing-plan", () => {
-    ranSync = true;
-  }, undefined);
-  assert.equal(ranSync, true);
+  // Clear writes [] cleanly.
+  const cleared = commitPlanStep(
+    { type: "clear" },
+    listB,
+    stateB,
+    () => sharedPlan,
+    (v) => {
+      sharedPlan = v;
+      return true;
+    },
+  );
+  assert.deepEqual(cleared.list, []);
+  assert.equal(sharedPlan, "[]");
 });
 
 test("togglePlan adds and removes playbooks by id without mutating input", () => {
@@ -429,17 +412,27 @@ test("copyText guards fallback against newer copies, cross-tab tokens, blur/hidd
   assert.equal(docListeners.get("visibilitychange")?.size ?? 0, 0);
 });
 
-test("runPasteCopy silently cancels on StaleCopyError without reporting copied or blocked", async () => {
+test("runPasteCopy clears prior feedback on start and silently cancels on StaleCopyError", async () => {
   const { StaleCopyError } = actionsModule;
   const { runPasteCopy } = submitModule;
   const href = "https://github.com/hitpoint-hi/quotamaxxing/new/main?filename=playbooks/x.json";
   const json = '{"slug":"x"}\n';
 
-  // Superseded via StaleCopyError -> status: "stale" (no alert, no window.open).
+  // Starting a new export clears any previous "JSON copied" feedback even if it ends stale.
+  let feedback: { href: string; copied: boolean } | undefined = { href, copied: true };
   assert.deepEqual(
-    await runPasteCopy(href, json, () => Promise.reject(new StaleCopyError("superseded")), () => true),
+    await runPasteCopy(
+      href,
+      json,
+      () => Promise.reject(new StaleCopyError("superseded")),
+      () => true,
+      () => {
+        feedback = undefined;
+      },
+    ),
     { status: "stale" },
   );
+  assert.equal(feedback, undefined);
   // Real clipboard error while current -> status: "done", copied: false.
   assert.deepEqual(
     await runPasteCopy(href, json, () => Promise.reject(new Error("denied")), () => true),

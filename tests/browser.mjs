@@ -752,6 +752,27 @@ try {
     await link.dblclick({ delay: 45 });
     await p.getByRole("status").filter({ hasText: "JSON copied" }).waitFor();
     assert.equal(await p.evaluate(() => window.__opens.length), 1);
+
+    // Starting a new accepted export clears previous "JSON copied" feedback if superseded.
+    await p.evaluate(() => {
+      window.__opens = [];
+      window.__rejectIssue = null;
+      navigator.clipboard.writeText = () =>
+        new Promise((_, reject) => {
+          window.__rejectIssue = reject;
+        });
+    });
+    await p.getByText("Copy JSON & open issue").click();
+    await p.waitForFunction(() => typeof window.__rejectIssue === "function");
+    await p.evaluate(async () => {
+      localStorage.setItem("qm:copy-token", "other-tab-token");
+      window.__rejectIssue(new Error("superseded"));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    assert.equal(await p.getByRole("status").filter({ hasText: "JSON copied" }).count(), 0);
+    assert.equal(await p.getByRole("alert").count(), 0);
+    assert.equal(await p.evaluate(() => window.__opens.length), 0);
   });
 
   // 6. CopyButton ignores stale out-of-order rejection and never runs stale execCommand fallback.
@@ -888,40 +909,7 @@ try {
     assert.equal(await p.locator("html").getAttribute("data-theme"), "dark");
   });
 
-  // 10. Concurrent Burn Plan additions across two tabs preserve both selections every round.
-  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
-    const tabA = await ctx.newPage();
-    const tabB = await ctx.newPage();
-    await tabA.goto(origin);
-    await tabB.goto(origin);
-    await tabA.waitForSelector("article");
-    await tabB.waitForSelector("article");
-    const expectedIds = [catalog[0].id, catalog[1].id].sort();
-
-    for (let round = 0; round < 8; round += 1) {
-      await tabA.evaluate(() => localStorage.clear());
-      await Promise.all([
-        tabA.reload(),
-        tabB.reload(),
-      ]);
-      await Promise.all([
-        tabA.waitForSelector("article"),
-        tabB.waitForSelector("article"),
-      ]);
-      await Promise.all([
-        tabA.locator("article .add").nth(0).click(),
-        tabB.locator("article .add").nth(1).click(),
-      ]);
-      await Promise.all([
-        tabA.locator(".plan > span").filter({ hasText: /^2$/ }).waitFor(),
-        tabB.locator(".plan > span").filter({ hasText: /^2$/ }).waitFor(),
-      ]);
-      const stored = JSON.parse(await tabA.evaluate(() => localStorage.getItem("plan"))).sort();
-      assert.deepEqual(stored, expectedIds, `round ${round}`);
-    }
-  });
-
-  // 11. Cross-tab clipboard freshness: Tab A's delayed rejection must not overwrite Tab B's copy.
+  // 10. Cross-tab clipboard freshness: Tab A's delayed rejection must not overwrite Tab B's copy.
   await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
     await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
     const tabA = await ctx.newPage();

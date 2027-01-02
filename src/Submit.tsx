@@ -102,9 +102,11 @@ export async function runPasteCopy(
   json: string,
   copy: (text: string) => Promise<void>,
   isCurrent: () => boolean,
+  onStart?: () => void,
 ): Promise<
   { status: "stale" } | { status: "done"; result: { href: string; copied: boolean } }
 > {
+  onStart?.();
   let stale = false;
   const result = await copyForPaste(href, json, async (text) => {
     try {
@@ -206,6 +208,7 @@ export function Submit() {
         json,
         (text) => copyText(text, isCurrent),
         isCurrent,
+        () => setPasteResult(undefined),
       );
       if (outcome.status !== "done") return;
       setPasteResult(outcome.result);
