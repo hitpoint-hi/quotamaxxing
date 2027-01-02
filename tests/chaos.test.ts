@@ -565,3 +565,82 @@ test("createLoader retries after offline/network failures and caches resolved mo
   assert.equal(await loader.load(), a);
   assert.equal(calls, 2);
 });
+
+test("shouldHandleSearchShortcut ignores inputs, textareas, selects, contenteditable, modifiers, and open dialogs", () => {
+  const { shouldHandleSearchShortcut } = mainModule;
+  const target = (
+    tagName: string,
+    extra: { isContentEditable?: boolean; contenteditable?: string | null } = {},
+  ) =>
+    ({
+      tagName,
+      isContentEditable: extra.isContentEditable ?? false,
+      getAttribute: (name: string) =>
+        name === "contenteditable" ? (extra.contenteditable ?? null) : null,
+    }) as unknown as EventTarget;
+
+  assert.equal(shouldHandleSearchShortcut({ key: "/", target: target("BUTTON") }), true);
+  assert.equal(shouldHandleSearchShortcut({ key: "/", target: target("A") }), true);
+  assert.equal(shouldHandleSearchShortcut({ key: "/", target: target("BODY") }), true);
+  assert.equal(shouldHandleSearchShortcut({ key: "/", target: null }), true);
+  assert.equal(
+    shouldHandleSearchShortcut({
+      key: "/",
+      target: target("DIV", { isContentEditable: false, contenteditable: "false" }),
+    }),
+    true,
+  );
+
+  for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
+    assert.equal(
+      shouldHandleSearchShortcut({ key: "/", target: target(tag) }),
+      false,
+      tag,
+    );
+  }
+  assert.equal(
+    shouldHandleSearchShortcut({
+      key: "/",
+      target: target("DIV", { isContentEditable: true }),
+    }),
+    false,
+  );
+  assert.equal(
+    shouldHandleSearchShortcut({
+      key: "/",
+      target: target("DIV", { contenteditable: "true" }),
+    }),
+    false,
+  );
+  assert.equal(
+    shouldHandleSearchShortcut({
+      key: "/",
+      target: target("DIV", { contenteditable: "" }),
+    }),
+    false,
+  );
+  assert.equal(
+    shouldHandleSearchShortcut({ key: "/", target: target("BUTTON") }, true),
+    false,
+  );
+  assert.equal(
+    shouldHandleSearchShortcut({ key: "/", metaKey: true, target: target("BUTTON") }),
+    false,
+  );
+  assert.equal(
+    shouldHandleSearchShortcut({ key: "/", ctrlKey: true, target: target("BUTTON") }),
+    false,
+  );
+  assert.equal(
+    shouldHandleSearchShortcut({ key: "/", altKey: true, target: target("BUTTON") }),
+    false,
+  );
+  assert.equal(
+    shouldHandleSearchShortcut({ key: "/", defaultPrevented: true, target: target("BUTTON") }),
+    false,
+  );
+  assert.equal(
+    shouldHandleSearchShortcut({ key: "k", target: target("BUTTON") }),
+    false,
+  );
+});

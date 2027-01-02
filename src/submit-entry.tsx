@@ -31,10 +31,23 @@ export function SubmitApp() {
     restorePlanIds(local("plan"), validIds),
   );
   const idsRef = useRef(planIds);
+  const emptyActionRef = useRef<HTMLAnchorElement>(null);
+  const prevPlanCountRef = useRef(planIds.length);
   const planSyncRef = useRef<StorageSyncState>({
     lastStored: local("plan"),
     unsaved: false,
   });
+
+  useEffect(() => {
+    const prev = prevPlanCountRef.current;
+    prevPlanCountRef.current = planIds.length;
+    if (showPlan && prev > 0 && planIds.length === 0) {
+      const dialog = emptyActionRef.current?.closest("dialog");
+      if (dialog && !dialog.contains(document.activeElement)) {
+        emptyActionRef.current?.focus({ preventScroll: true });
+      }
+    }
+  }, [showPlan, planIds.length]);
 
   function commitPlanIds(mutation: PlanIdMutation) {
     const stored = local("plan");
@@ -136,6 +149,7 @@ export function SubmitApp() {
                 one ordered prompt.
               </p>
               <a
+                ref={emptyActionRef}
                 href="/"
                 className="primary"
                 onMouseEnter={() => prefetchRoute("/")}

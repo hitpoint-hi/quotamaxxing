@@ -7,6 +7,25 @@ import {
 } from "react";
 import { Layers, X } from "lucide-react";
 
+const TABBABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+
+function getTabbableElements(container: HTMLElement): HTMLElement[] {
+  return [...container.querySelectorAll<HTMLElement>(TABBABLE_SELECTOR)].filter(
+    (el) =>
+      el.tabIndex >= 0 &&
+      !el.closest("[hidden], [inert]") &&
+      el.getClientRects().length > 0,
+  );
+}
+
+function focusDialogHeading(from: HTMLElement | null) {
+  from
+    ?.closest("dialog")
+    ?.querySelector<HTMLElement>("#dialog-title")
+    ?.focus({ preventScroll: true });
+}
+
 export type AsyncLoader<T> = {
   get: () => T | null;
   load: () => Promise<T>;
@@ -64,7 +83,10 @@ export class DrawerErrorBoundary extends Component<
           </p>
           <button
             className="primary"
-            onClick={() => this.setState({ failed: false })}
+            onClick={(e) => {
+              focusDialogHeading(e.currentTarget);
+              this.setState({ failed: false });
+            }}
           >
             Try again
           </button>
@@ -85,10 +107,13 @@ export function AsyncPanel<T>({
   const [mod, setMod] = useState<T | null>(() => loader.get());
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const retryButtonRef = useRef<HTMLButtonElement>(null);
+  const retriedRef = useRef(false);
 
   useEffect(() => {
     const cached = loader.get();
     if (cached) {
+      retriedRef.current = false;
       setMod(cached);
       setFailed(false);
       return;
@@ -98,7 +123,10 @@ export function AsyncPanel<T>({
     loader
       .load()
       .then((loaded) => {
-        if (!cancelled) setMod(loaded);
+        if (!cancelled) {
+          retriedRef.current = false;
+          setMod(loaded);
+        }
       })
       .catch(() => {
         if (!cancelled) setFailed(true);
@@ -108,6 +136,13 @@ export function AsyncPanel<T>({
     };
   }, [loader, attempt]);
 
+  useEffect(() => {
+    if (failed && retriedRef.current) {
+      retriedRef.current = false;
+      retryButtonRef.current?.focus({ preventScroll: true });
+    }
+  }, [failed]);
+
   if (mod) return render(mod);
   if (failed) {
     return (
@@ -116,8 +151,14 @@ export function AsyncPanel<T>({
           Could not load this panel while offline. Reconnect and try again.
         </p>
         <button
+          ref={retryButtonRef}
           className="primary"
-          onClick={() => setAttempt((n) => n + 1)}
+          onClick={(e) => {
+            focusDialogHeading(e.currentTarget);
+            retriedRef.current = true;
+            setFailed(false);
+            setAttempt((n) => n + 1);
+          }}
         >
           Try again
         </button>
@@ -154,16 +195,51 @@ export function Drawer({
       dialog.close();
       if (page) page.scrollTop = scrollTop;
       // Clearing the plan can remove the button that opened this drawer.
-      const restore = trigger?.isConnected
-        ? trigger
-        : document.querySelector<HTMLButtonElement>(".plan");
+      const restore =
+        trigger &&
+        trigger !== document.body &&
+        trigger !== document.documentElement
+          ? trigger.isConnected
+            ? trigger
+            : document.querySelector<HTMLButtonElement>(".plan")
+          : document.getElementById("content");
       restore?.focus({ preventScroll: true });
     };
   }, []);
+  function onKeyDown(e: React.KeyboardEvent<HTMLDialogElement>) {
+    if (e.key !== "Tab") return;
+    const dialog = ref.current;
+    if (!dialog) return;
+    const tabbable = getTabbableElements(dialog);
+    if (!tabbable.length) {
+      e.preventDefault();
+      headingRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    const first = tabbable[0];
+    const last = tabbable[tabbable.length - 1];
+    const active = document.activeElement as HTMLElement | null;
+    if (e.shiftKey) {
+      if (
+        !active ||
+        active === first ||
+        active === headingRef.current ||
+        active === dialog ||
+        !dialog.contains(active)
+      ) {
+        e.preventDefault();
+        last.focus();
+      }
+    } else if (!active || active === last || !dialog.contains(active)) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
   return (
     <dialog
       ref={ref}
       aria-labelledby="dialog-title"
+      onKeyDown={onKeyDown}
       onCancel={(e) => {
         e.preventDefault();
         close();

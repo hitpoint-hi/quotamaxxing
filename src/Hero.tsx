@@ -66,7 +66,7 @@ function Illustration() {
   );
 }
 
-export function Hero() {
+export function Hero({ onDismissNotice }: { onDismissNotice?: () => void } = {}) {
   const [dismissed, setDismissed] = useState(false);
   return (
     <>
@@ -133,7 +133,10 @@ export function Hero() {
           <button
             className="icon"
             aria-label="Dismiss safety notice"
-            onClick={() => setDismissed(true)}
+            onClick={() => {
+              setDismissed(true);
+              onDismissNotice?.();
+            }}
           >
             <X />
           </button>

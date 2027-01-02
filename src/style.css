@@ -140,6 +140,7 @@ svg:not(.chart) {
   outline-offset: 4px;
 }
 main:focus,
+search:focus,
 #dialog-title:focus {
   outline: none;
 }
