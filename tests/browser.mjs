@@ -613,8 +613,9 @@ try {
     await tab2.getByRole("button", { name: "Clear all" }).click();
     await tab1.locator(".plan > span").filter({ hasText: /^0$/ }).waitFor();
     await tab1.locator("article .add").nth(2).click();
-    const afterClear = JSON.parse(await tab1.evaluate(() => localStorage.getItem("plan")));
-    assert.equal(afterClear.length, 1);
+    await tab1.waitForFunction(
+      () => JSON.parse(localStorage.getItem("plan") || "[]").length === 1,
+    );
   });
 
   // 2. Two-tab Theme sync (including localStorage.clear across / and /submit) and rapid double-click.
@@ -655,7 +656,9 @@ try {
       adds[1].click();
     });
     await p.locator(".plan > span").filter({ hasText: /^2$/ }).waitFor();
-    assert.equal(JSON.parse(await p.evaluate(() => localStorage.getItem("plan"))).length, 2);
+    await p.waitForFunction(
+      () => JSON.parse(localStorage.getItem("plan") || "[]").length === 2,
+    );
   });
 
   // 4. Rapid double-click on View Full (single history entry) and Close (single history.back).
@@ -873,16 +876,99 @@ try {
     await p.locator("article .add").nth(0).click();
     await p.locator("article .add").nth(1).click();
     await p.locator(".theme").click();
-    assert.equal(await p.locator(".plan > span").innerText(), "2");
-    assert.equal(await p.locator("html").getAttribute("data-theme"), "dark");
+    await p.locator(".plan > span").filter({ hasText: /^2$/ }).waitFor();
+    await p.waitForSelector('html[data-theme="dark"]');
 
     // Incoming storage events must not wipe unsaved in-memory state when storage has not changed.
     await p.evaluate(() => {
       window.dispatchEvent(new StorageEvent("storage", { key: "plan", newValue: null }));
       window.dispatchEvent(new StorageEvent("storage", { key: "theme", newValue: null }));
     });
-    assert.equal(await p.locator(".plan > span").innerText(), "2");
+    await p.locator(".plan > span").filter({ hasText: /^2$/ }).waitFor();
     assert.equal(await p.locator("html").getAttribute("data-theme"), "dark");
+  });
+
+  // 10. Concurrent Burn Plan additions across two tabs preserve both selections every round.
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    const tabA = await ctx.newPage();
+    const tabB = await ctx.newPage();
+    await tabA.goto(origin);
+    await tabB.goto(origin);
+    await tabA.waitForSelector("article");
+    await tabB.waitForSelector("article");
+    const expectedIds = [catalog[0].id, catalog[1].id].sort();
+
+    for (let round = 0; round < 8; round += 1) {
+      await tabA.evaluate(() => localStorage.clear());
+      await Promise.all([
+        tabA.reload(),
+        tabB.reload(),
+      ]);
+      await Promise.all([
+        tabA.waitForSelector("article"),
+        tabB.waitForSelector("article"),
+      ]);
+      await Promise.all([
+        tabA.locator("article .add").nth(0).click(),
+        tabB.locator("article .add").nth(1).click(),
+      ]);
+      await Promise.all([
+        tabA.locator(".plan > span").filter({ hasText: /^2$/ }).waitFor(),
+        tabB.locator(".plan > span").filter({ hasText: /^2$/ }).waitFor(),
+      ]);
+      const stored = JSON.parse(await tabA.evaluate(() => localStorage.getItem("plan"))).sort();
+      assert.deepEqual(stored, expectedIds, `round ${round}`);
+    }
+  });
+
+  // 11. Cross-tab clipboard freshness: Tab A's delayed rejection must not overwrite Tab B's copy.
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
+    const tabA = await ctx.newPage();
+    const tabB = await ctx.newPage();
+    await tabA.goto(origin);
+    await tabB.goto(origin);
+    await tabA.waitForSelector("article");
+    await tabB.waitForSelector("article");
+
+    await tabA.evaluate(() => {
+      window.__execA = 0;
+      window.__rejectA = null;
+      navigator.clipboard.writeText = () =>
+        new Promise((_, reject) => {
+          window.__rejectA = reject;
+        });
+      document.execCommand = () => {
+        window.__execA += 1;
+        return true;
+      };
+    });
+
+    await tabA.bringToFront();
+    await tabA.locator("article").nth(0).getByText("Copy Prompt").click();
+    await tabA.waitForFunction(() => typeof window.__rejectA === "function");
+
+    await tabB.bringToFront();
+    await tabB.locator("article").nth(1).getByText("Copy Prompt").click();
+    await tabB.locator("article").nth(1).getByText("Copied").waitFor();
+    assert.equal(
+      await tabB.evaluate(() => navigator.clipboard.readText()),
+      catalog[1].prompt,
+    );
+
+    await tabA.bringToFront();
+    await tabA.evaluate(async () => {
+      window.__rejectA(new Error("late tabA failure"));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    assert.equal(await tabA.evaluate(() => window.__execA), 0);
+    assert.equal(await tabA.locator("article").nth(0).locator(".manual").count(), 0);
+    assert.equal(
+      await tabA.evaluate(() => navigator.clipboard.readText()),
+      catalog[1].prompt,
+    );
+    assert.equal(await tabA.evaluate(() => localStorage.getItem("qm:copy-token")), null);
   });
 
   await withContext({ viewport: { width: 1280, height: 800 }, colorScheme: "light" }, async (ctx) => {

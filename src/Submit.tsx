@@ -16,7 +16,7 @@ import {
   slugify,
 } from "./submission.ts";
 import { Card } from "./Card.tsx";
-import { CopyButton, copyText } from "./Actions.tsx";
+import { CopyButton, StaleCopyError, copyText } from "./Actions.tsx";
 
 const taken = new Set(catalog.map((p) => p.slug));
 const options = {
@@ -95,6 +95,30 @@ export function isDuplicatePasteLaunch(
     last.json === json &&
     now - last.at < PASTE_COOLDOWN_MS
   );
+}
+
+export async function runPasteCopy(
+  href: string,
+  json: string,
+  copy: (text: string) => Promise<void>,
+  isCurrent: () => boolean,
+): Promise<
+  { status: "stale" } | { status: "done"; result: { href: string; copied: boolean } }
+> {
+  let stale = false;
+  const result = await copyForPaste(href, json, async (text) => {
+    try {
+      await copy(text);
+    } catch (error) {
+      if (error instanceof StaleCopyError) {
+        stale = true;
+        return;
+      }
+      throw error;
+    }
+  });
+  if (stale || !isCurrent()) return { status: "stale" };
+  return { status: "done", result };
 }
 
 export function Submit() {
@@ -177,12 +201,15 @@ export function Submit() {
     pasting.current = true;
     const isCurrent = () => mounted.current && pasteToken.current === token;
     try {
-      const result = await copyForPaste(href, json, (text) =>
-        copyText(text, isCurrent),
+      const outcome = await runPasteCopy(
+        href,
+        json,
+        (text) => copyText(text, isCurrent),
+        isCurrent,
       );
-      if (!isCurrent()) return;
-      setPasteResult(result);
-      if (result.copied) {
+      if (outcome.status !== "done") return;
+      setPasteResult(outcome.result);
+      if (outcome.result.copied) {
         lastLaunch.current = { href, json, at: Date.now() };
         window.open(href, "_blank", "noopener,noreferrer");
       }

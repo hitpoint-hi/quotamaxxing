@@ -21,6 +21,7 @@ import {
   Plan,
   Detail,
   Drawer,
+  invalidateCopies,
 } from "./Actions.tsx";
 import { Card } from "./Card.tsx";
 import { Submit } from "./Submit.tsx";
@@ -46,6 +47,11 @@ function save(key: string, value: string) {
 export function parseTheme(value: string | null | undefined) {
   return value === "light" || value === "dark" ? value : null;
 }
+export type StorageSyncState = {
+  lastStored: string | null;
+  unsaved: boolean;
+};
+
 export function resolveStorageSync(
   eventKey: string | null,
   targetKey: string,
@@ -58,6 +64,41 @@ export function resolveStorageSync(
   if (hasUnsavedLocal && current === lastStored) return { apply: false };
   return { apply: true, raw: current };
 }
+
+export function commitThemeStep(
+  nextDark: boolean,
+  read: () => string | null,
+  write: (value: string) => boolean,
+): { dark: boolean; state: StorageSyncState } {
+  const stored = read();
+  const value = nextDark ? "dark" : "light";
+  if (write(value)) {
+    return { dark: nextDark, state: { lastStored: value, unsaved: false } };
+  }
+  return { dark: nextDark, state: { lastStored: stored, unsaved: true } };
+}
+
+export function reconcileThemeOnSubscribe(
+  state: StorageSyncState,
+  read: () => string | null,
+  mediaMatches: boolean,
+): { apply: false } | { apply: true; dark: boolean; state: StorageSyncState } {
+  const sync = resolveStorageSync(
+    "theme",
+    "theme",
+    read,
+    state.lastStored,
+    state.unsaved,
+  );
+  if (!sync.apply) return { apply: false };
+  const saved = parseTheme(sync.raw);
+  return {
+    apply: true,
+    dark: saved ? saved === "dark" : mediaMatches,
+    state: { lastStored: sync.raw, unsaved: false },
+  };
+}
+
 function Theme() {
   const [media] = useState(() =>
     typeof matchMedia === "function"
@@ -73,29 +114,40 @@ function Theme() {
       ) ?? parseTheme(local("theme"));
     return saved ? saved === "dark" : Boolean(media?.matches);
   });
-  const lastStoredThemeRef = useRef<string | null>(local("theme"));
-  const unsavedThemeRef = useRef(false);
+  const themeSyncRef = useRef<StorageSyncState>({
+    lastStored: local("theme"),
+    unsaved: false,
+  });
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
   }, [dark]);
   useEffect(() => {
-    const syncStorage = (e: StorageEvent) => {
+    const syncFromStorage = (eventKey: string | null) => {
       const sync = resolveStorageSync(
-        e.key,
+        eventKey,
         "theme",
         () => local("theme"),
-        lastStoredThemeRef.current,
-        unsavedThemeRef.current,
+        themeSyncRef.current.lastStored,
+        themeSyncRef.current.unsaved,
       );
       if (!sync.apply) return;
-      lastStoredThemeRef.current = sync.raw;
-      unsavedThemeRef.current = false;
+      themeSyncRef.current = { lastStored: sync.raw, unsaved: false };
       const saved = parseTheme(sync.raw);
       set(saved ? saved === "dark" : Boolean(media?.matches));
     };
+    const initial = reconcileThemeOnSubscribe(
+      themeSyncRef.current,
+      () => local("theme"),
+      Boolean(media?.matches),
+    );
+    if (initial.apply) {
+      themeSyncRef.current = initial.state;
+      set(initial.dark);
+    }
+    const syncStorage = (e: StorageEvent) => syncFromStorage(e.key);
     window.addEventListener("storage", syncStorage);
     const change = () => {
-      if (!unsavedThemeRef.current && !parseTheme(local("theme")))
+      if (!themeSyncRef.current.unsaved && !parseTheme(local("theme")))
         set(Boolean(media?.matches));
     };
     media?.addEventListener("change", change);
@@ -110,15 +162,13 @@ function Theme() {
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       onClick={() => {
         set((prev) => {
-          const next = !prev;
-          const value = next ? "dark" : "light";
-          if (save("theme", value)) {
-            lastStoredThemeRef.current = value;
-            unsavedThemeRef.current = false;
-          } else {
-            unsavedThemeRef.current = true;
-          }
-          return next;
+          const outcome = commitThemeStep(
+            !prev,
+            () => local("theme"),
+            (value) => save("theme", value),
+          );
+          themeSyncRef.current = outcome.state;
+          return outcome.dark;
         });
       }}
     >
@@ -244,10 +294,72 @@ export function restorePlan(saved: string | null): Playbook[] {
   }
 }
 
+export type PlanMutation =
+  | { type: "add"; playbook: Playbook }
+  | { type: "remove"; playbook: Playbook }
+  | { type: "clear" };
+
+export function applyPlanMutation(
+  list: Playbook[],
+  mutation: PlanMutation,
+): Playbook[] {
+  if (mutation.type === "clear") return [];
+  if (mutation.type === "add") {
+    return list.some((row) => row.id === mutation.playbook.id)
+      ? list
+      : [...list, mutation.playbook];
+  }
+  return list.filter((row) => row.id !== mutation.playbook.id);
+}
+
 export function togglePlan(list: Playbook[], p: Playbook) {
   return list.some((row) => row.id === p.id)
     ? list.filter((row) => row.id !== p.id)
     : [...list, p];
+}
+
+export function commitPlanStep(
+  mutation: PlanMutation,
+  currentList: Playbook[],
+  state: StorageSyncState,
+  read: () => string | null,
+  write: (value: string) => boolean,
+): { list: Playbook[]; state: StorageSyncState } {
+  const stored = read();
+  const base =
+    state.unsaved && stored === state.lastStored
+      ? currentList
+      : restorePlan(stored);
+  const list = applyPlanMutation(base, mutation);
+  const serialized = JSON.stringify(list.map((row) => row.id));
+  if (write(serialized)) {
+    return { list, state: { lastStored: serialized, unsaved: false } };
+  }
+  return { list, state: { lastStored: stored, unsaved: true } };
+}
+
+export function runSerializedLock(
+  name: string,
+  task: () => void,
+  locks: {
+    request?: (name: string, cb: () => void | Promise<void>) => Promise<void>;
+  } | undefined = typeof navigator !== "undefined" ? navigator.locks : undefined,
+): Promise<void> {
+  let ran = false;
+  const once = () => {
+    if (ran) return;
+    ran = true;
+    task();
+  };
+  if (locks && typeof locks.request === "function") {
+    try {
+      return locks.request(name, once).catch(once);
+    } catch {
+      /* Fall back to synchronous execution if Web Locks are blocked. */
+    }
+  }
+  once();
+  return Promise.resolve();
 }
 
 const MAX_URL_QUERY = 2000;
@@ -273,32 +385,55 @@ export function App() {
   const [{ filters, id }, setUrl] = useState(readUrl);
   const [show, setShow] = useState<"plan" | "handoff" | null>(null);
   const [list, setList] = useState(() => restorePlan(local("plan")));
-  const listRef = useRef(list);
-  const lastStoredPlanRef = useRef<string | null>(local("plan"));
-  const unsavedPlanRef = useRef(false);
+  const committedPlanRef = useRef(list);
+  const intentListRef = useRef(list);
+  const pendingMutationsRef = useRef<PlanMutation[]>([]);
+  const planSyncRef = useRef<StorageSyncState>({
+    lastStored: local("plan"),
+    unsaved: false,
+  });
   const closingDetailRef = useRef(false);
   const omittedQueryRef = useRef<{ key: string; q: string } | null>(null);
-  function savePlan(next: Playbook[]) {
-    listRef.current = next;
-    setList(next);
-    const serialized = JSON.stringify(next.map((row) => row.id));
-    if (save("plan", serialized)) {
-      lastStoredPlanRef.current = serialized;
-      unsavedPlanRef.current = false;
-    } else {
-      unsavedPlanRef.current = true;
+  function applyCommittedMutation(mutation: PlanMutation) {
+    const idx = pendingMutationsRef.current.indexOf(mutation);
+    if (idx === -1) return;
+    pendingMutationsRef.current.splice(idx, 1);
+    const outcome = commitPlanStep(
+      mutation,
+      committedPlanRef.current,
+      planSyncRef.current,
+      () => local("plan"),
+      (value) => save("plan", value),
+    );
+    committedPlanRef.current = outcome.list;
+    planSyncRef.current = outcome.state;
+    intentListRef.current = pendingMutationsRef.current.reduce(
+      applyPlanMutation,
+      outcome.list,
+    );
+    setList(intentListRef.current);
+  }
+  function enqueuePlanMutation(mutation: PlanMutation) {
+    pendingMutationsRef.current.push(mutation);
+    intentListRef.current = applyPlanMutation(intentListRef.current, mutation);
+    setList(intentListRef.current);
+    if (mutation.type === "clear" && save("plan", "[]")) {
+      committedPlanRef.current = [];
+      planSyncRef.current = { lastStored: "[]", unsaved: false };
     }
+    void runSerializedLock("quotamaxxing-plan", () => {
+      applyCommittedMutation(mutation);
+    });
   }
   const plan = {
-    clear: () => savePlan([]),
+    clear: () => enqueuePlanMutation({ type: "clear" }),
     list,
     toggle(p: Playbook) {
-      const stored = local("plan");
-      const base =
-        stored !== lastStoredPlanRef.current
-          ? restorePlan(stored)
-          : listRef.current;
-      savePlan(togglePlan(base, p));
+      const present = intentListRef.current.some((row) => row.id === p.id);
+      enqueuePlanMutation({
+        type: present ? "remove" : "add",
+        playbook: p,
+      });
     },
   };
   const path = location.pathname.replace(/\/(?:index\.html)?$/, "");
@@ -307,23 +442,46 @@ export function App() {
   const current = !submit && catalog.find((p) => p.id === id);
   const matches = filter(filters);
   useEffect(() => {
-    const syncStorage = (e: StorageEvent) => {
+    const syncFromStorage = (eventKey: string | null) => {
       const sync = resolveStorageSync(
-        e.key,
+        eventKey,
         "plan",
         () => local("plan"),
-        lastStoredPlanRef.current,
-        unsavedPlanRef.current,
+        planSyncRef.current.lastStored,
+        planSyncRef.current.unsaved,
       );
       if (!sync.apply) return;
-      lastStoredPlanRef.current = sync.raw;
-      unsavedPlanRef.current = false;
+      planSyncRef.current = { lastStored: sync.raw, unsaved: false };
       const restored = restorePlan(sync.raw);
-      listRef.current = restored;
+      committedPlanRef.current = restored;
+      intentListRef.current = pendingMutationsRef.current.reduce(
+        applyPlanMutation,
+        restored,
+      );
       setList(restored);
     };
+    const flushPending = () => {
+      while (pendingMutationsRef.current.length) {
+        const nextMutation = pendingMutationsRef.current.shift()!;
+        const outcome = commitPlanStep(
+          nextMutation,
+          committedPlanRef.current,
+          planSyncRef.current,
+          () => local("plan"),
+          (value) => save("plan", value),
+        );
+        committedPlanRef.current = outcome.list;
+        planSyncRef.current = outcome.state;
+      }
+    };
+    if (!pendingMutationsRef.current.length) syncFromStorage("plan");
+    const syncStorage = (e: StorageEvent) => syncFromStorage(e.key);
     window.addEventListener("storage", syncStorage);
-    return () => window.removeEventListener("storage", syncStorage);
+    window.addEventListener("pagehide", flushPending);
+    return () => {
+      window.removeEventListener("storage", syncStorage);
+      window.removeEventListener("pagehide", flushPending);
+    };
   }, []);
   useEffect(() => {
     const sync = () => {
@@ -390,6 +548,7 @@ export function App() {
     setUrl((prev) => ({ filters: prev.filters, id: p.id }));
   }
   function close() {
+    invalidateCopies();
     if (show) {
       setShow(null);
       return;
