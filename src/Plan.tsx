@@ -1,5 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { X } from "lucide-react";
+
+const useClientLayoutEffect =
+  typeof document !== "undefined" ? useLayoutEffect : useEffect;
 import { catalog } from "./browser-catalog.ts";
 import { dispatch, ordered, phase, phases } from "./plan-engine.ts";
 import type { Selection } from "./CardParts.tsx";
@@ -42,26 +45,38 @@ export function Plan({
   const rowKey = rows.map((p) => p.id).join("\n");
   removeRefs.current.length = rows.length;
 
-  useEffect(() => {
+  useClientLayoutEffect(() => {
     const pending = pendingFocusRef.current;
     pendingFocusRef.current = null;
+    const dialog = bodyRef.current?.closest("dialog");
+    const focusHeading = () =>
+      dialog
+        ?.querySelector<HTMLElement>("#dialog-title")
+        ?.focus({ preventScroll: true });
     if (pending !== null) {
-      if (pending === "empty" || !rows.length) {
-        emptyActionRef.current?.focus({ preventScroll: true });
-      } else {
-        const target = removeRefs.current[Math.min(pending, rows.length - 1)];
-        if (target) {
-          target.focus({ preventScroll: true });
-          revealRowInBody(target, bodyRef.current);
+      if (pending === "empty") {
+        if (!rows.length && emptyActionRef.current) {
+          emptyActionRef.current.focus({ preventScroll: true });
+        } else {
+          focusHeading();
         }
+        return;
+      }
+      if (!rows.length && emptyActionRef.current) {
+        emptyActionRef.current.focus({ preventScroll: true });
+        return;
+      }
+      const target = removeRefs.current[Math.min(pending, rows.length - 1)];
+      if (target) {
+        target.focus({ preventScroll: true });
+        revealRowInBody(target, bodyRef.current);
+      } else {
+        focusHeading();
       }
       return;
     }
-    const dialog = bodyRef.current?.closest("dialog");
     if (dialog && !dialog.contains(document.activeElement)) {
-      dialog
-        .querySelector<HTMLElement>("#dialog-title")
-        ?.focus({ preventScroll: true });
+      focusHeading();
     }
   }, [rowKey, rows.length]);
 

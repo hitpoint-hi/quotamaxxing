@@ -1979,6 +1979,146 @@ try {
     assert.ok(!visited.includes("probe-closed-link"), "Must skip link inside closed <details>");
   });
 
+  // 24. Blocked-clipboard manual-copy textarea unmount on cross-tab Burn Plan edit ("/" and "/submit")
+  //     returns focus synchronously to the surviving Copy Burn Plan button (never BODY).
+  for (const route of ["/", "/submit"]) {
+    await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+      const seed = ["slop-audit", "ci-signal-audit"];
+      const tabA = await ctx.newPage();
+      const tabB = await ctx.newPage();
+      await tabA.goto(origin + route);
+      await tabA.evaluate((ids) => localStorage.setItem("plan", JSON.stringify(ids)), seed);
+      await tabA.reload();
+      await tabB.goto(origin + route);
+
+      await tabA.locator("header .plan").click();
+      await tabA.locator("dialog[open] .row").first().waitFor();
+      await tabB.locator("header .plan").click();
+      await tabB.locator("dialog[open] .row").first().waitFor();
+
+      await tabA.evaluate(() => {
+        navigator.clipboard.writeText = () => Promise.reject(new Error("blocked"));
+        document.execCommand = () => false;
+      });
+      const copyBtn = tabA.locator("dialog[open] .sticky button");
+      await copyBtn.focus();
+      await tabA.keyboard.press("Enter");
+      await tabA.locator("dialog[open] .manual textarea").waitFor();
+      assert.equal((await getActiveState(tabA)).tag, "TEXTAREA");
+
+      await tabB.locator("dialog[open] .row button").first().click();
+      await tabA.waitForFunction(() => document.querySelectorAll("dialog[open] .row").length === 1);
+      await tabA.locator("dialog[open] .manual").waitFor({ state: "detached" });
+      const afterManualUnmount = await getActiveState(tabA);
+      assert.equal(afterManualUnmount.isBody, false, `${route}: focus dropped to BODY`);
+      assert.equal(afterManualUnmount.inDialog, true, `${route}: focus left dialog`);
+      assert.equal(afterManualUnmount.tag, "BUTTON", `${route}: expected Copy Burn Plan button`);
+      assert.equal(afterManualUnmount.text, "Copy Burn Plan", `${route}: expected Copy Burn Plan focus`);
+    });
+  }
+
+  // 25. Pre-commit storage injection before single-item Remove ("/" and "/submit")
+  //     preserves the injected item and falls back to non-destructive #dialog-title (never BODY).
+  for (const route of ["/", "/submit"]) {
+    await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+      const p = await ctx.newPage();
+      await p.addInitScript(() => {
+        localStorage.setItem("plan", JSON.stringify(["slop-audit"]));
+      });
+      await p.goto(origin + route);
+      await p.locator("header .plan").focus();
+      await p.keyboard.press("Enter");
+      await p.locator("dialog[open] .row").first().waitFor();
+      const removeBtn = p.locator("dialog[open] .row button").first();
+      await removeBtn.focus();
+
+      // Inject a 2nd item into localStorage right before Enter commits the single-item removal.
+      await p.evaluate(() => {
+        localStorage.setItem("plan", JSON.stringify(["slop-audit", "ci-signal-audit"]));
+      });
+      await p.keyboard.press("Enter");
+      await p.waitForFunction(
+        () =>
+          document.querySelectorAll("dialog[open] .row").length === 1 &&
+          document.querySelector("dialog[open] .row span")?.textContent?.includes("CI checks"),
+      );
+      const st = await getActiveState(p);
+      assert.equal(st.isBody, false, `${route}: focus dropped to BODY after pre-commit injection`);
+      assert.equal(st.inDialog, true, `${route}: focus left dialog`);
+      assert.equal(st.id, "dialog-title", `${route}: expected non-destructive #dialog-title fallback`);
+      assert.equal(
+        JSON.parse(await p.evaluate(() => localStorage.getItem("plan"))).length,
+        1,
+      );
+    });
+  }
+
+  // 26. Delayed AsyncPanel retry failure respects deliberate focus on Close,
+  //     and external Burn Plan clear while .plan-bar is focused restores focus to header .plan.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const pageErrors = [];
+    const unexpectedConsole = [];
+    try {
+      const p = await ctx.newPage();
+      p.on("pageerror", (e) => pageErrors.push(e.message));
+      p.on("console", (m) => {
+        if (m.type() === "error" && !m.text().includes("ERR_FAILED")) {
+          unexpectedConsole.push(m.text());
+        }
+      });
+      let failRetry;
+      const retryGate = new Promise((resolve) => {
+        failRetry = resolve;
+      });
+      await p.route("**/assets/Handoff-*.js", async (route) => {
+        await retryGate;
+        await route.abort();
+      });
+      await p.goto(origin);
+      await p.waitForSelector("article");
+      await ctx.setOffline(true);
+
+      await p.locator(".handoff button").focus();
+      await p.keyboard.press("Enter");
+      await p.locator('dialog[open] [role="alert"]').waitFor();
+      await ctx.setOffline(false);
+      await p.locator("dialog[open]").getByRole("button", { name: "Try again" }).focus();
+      await p.keyboard.press("Enter");
+      await p.locator('dialog[open] [role="status"]').waitFor();
+
+      // User deliberately tabs to Close while retry is still loading.
+      await p.keyboard.press("Tab");
+      assert.equal((await getActiveState(p)).ariaLabel, "Close");
+      failRetry();
+      await p.locator('dialog[open] [role="alert"]').waitFor();
+      assert.equal((await getActiveState(p)).ariaLabel, "Close");
+      assert.deepEqual(pageErrors, []);
+      assert.deepEqual(unexpectedConsole, []);
+    } finally {
+      await ctx.close();
+    }
+  }
+
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    const tabA = await ctx.newPage();
+    const tabB = await ctx.newPage();
+    await tabA.goto(origin);
+    await tabA.evaluate(() => localStorage.setItem("plan", JSON.stringify(["slop-audit"])));
+    await tabA.reload();
+    await tabB.goto(origin);
+    await tabA.locator(".plan-bar").waitFor();
+    await tabA.locator(".plan-bar").focus();
+    assert.ok((await getActiveState(tabA)).cls.includes("plan-bar"));
+
+    await tabB.locator("header .plan").click();
+    await tabB.locator("dialog[open] .clear-plan").click();
+    await tabA.locator(".plan-bar").waitFor({ state: "detached" });
+    const afterBarClear = await getActiveState(tabA);
+    assert.equal(afterBarClear.isBody, false);
+    assert.ok(afterBarClear.cls.includes("plan"));
+  });
+
   console.log("Chaos and keyboard-only regression suites OK");
 } finally {
   await browser.close();

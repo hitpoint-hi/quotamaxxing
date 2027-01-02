@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+
+const useClientLayoutEffect =
+  typeof document !== "undefined" ? useLayoutEffect : useEffect;
 import { createRoot } from "react-dom/client";
 import slugs from "./slugs.generated.json" with { type: "json" };
 import { invalidateCopies } from "./clipboard.tsx";
@@ -39,7 +42,7 @@ export function SubmitApp() {
     unsaved: false,
   });
 
-  useEffect(() => {
+  useClientLayoutEffect(() => {
     const prev = prevPlanCountRef.current;
     prevPlanCountRef.current = planIds.length;
     const wasLocalClear = localPlanClearRef.current;

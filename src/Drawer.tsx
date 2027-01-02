@@ -1,11 +1,15 @@
 import {
   Component,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import { Layers, X } from "lucide-react";
+
+const useClientLayoutEffect =
+  typeof document !== "undefined" ? useLayoutEffect : useEffect;
 
 const TABBABLE_SELECTOR =
   'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex]';
@@ -154,10 +158,20 @@ export function AsyncPanel<T>({
     };
   }, [loader, attempt]);
 
-  useEffect(() => {
+  useClientLayoutEffect(() => {
     if (failed && retriedRef.current) {
       retriedRef.current = false;
-      retryButtonRef.current?.focus({ preventScroll: true });
+      const btn = retryButtonRef.current;
+      const dialog = btn?.closest("dialog");
+      const active = document.activeElement;
+      const shouldFocusRetry =
+        !dialog ||
+        !dialog.contains(active) ||
+        active === dialog ||
+        active?.id === "dialog-title";
+      if (shouldFocusRetry) {
+        btn?.focus({ preventScroll: true });
+      }
     }
   }, [failed]);
 
@@ -297,13 +311,45 @@ export function PlanBar({
   open: () => void;
   onPrefetch?: () => void;
 }) {
+  const barRef = useRef<HTMLButtonElement>(null);
+  const prevCountRef = useRef(count);
+  const focusedRef = useRef(false);
+
+  useClientLayoutEffect(() => {
+    const prevCount = prevCountRef.current;
+    prevCountRef.current = count;
+    if (prevCount > 0 && count === 0 && focusedRef.current) {
+      focusedRef.current = false;
+      const active = document.activeElement;
+      if (
+        !document.querySelector("dialog[open]") &&
+        (!active ||
+          active === document.body ||
+          active === document.documentElement)
+      ) {
+        const fallback =
+          document.querySelector<HTMLButtonElement>(".plan") ??
+          document.getElementById("content");
+        fallback?.focus();
+        fallback?.scrollIntoView({ block: "nearest" });
+      }
+    }
+  }, [count]);
+
   return count ? (
     <button
+      ref={barRef}
       className="plan-bar primary"
       aria-haspopup="dialog"
       onClick={open}
       onMouseEnter={onPrefetch}
-      onFocus={onPrefetch}
+      onFocus={() => {
+        focusedRef.current = true;
+        onPrefetch?.();
+      }}
+      onBlur={() => {
+        if (barRef.current?.isConnected) focusedRef.current = false;
+      }}
     >
       <Layers />
       Burn Plan ({count}) · Review &amp; Copy
