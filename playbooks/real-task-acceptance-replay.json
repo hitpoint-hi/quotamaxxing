@@ -1,0 +1,15 @@
+{
+  "slug": "real-task-acceptance-replay",
+  "origin": "Community",
+  "title": "Replay real user tasks against the current build",
+  "category": "Tests & Regressions",
+  "size": "1h Deep Audit",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Run three to five representative inputs through the same interface users rely on. Check the finished outputs and report which tasks fail despite a green test suite.",
+  "prompt": "Keep the repository read-only. Use the current local build and approved public or synthetic inputs. Put any run artifacts in a temporary directory.\n\nPick three to five representative tasks with known expected outcomes. For each task, write down the exact input, the normal entry point and the observable pass criteria before running it. For a file-producing flow, reopen the result with an independent reader or checker and confirm the properties the task asked for.\n\nRecord the existing suite result and replay each task through the same path a user takes. Report the passing-task count, the first mismatch for every failed task and the local artifact or command output that supports each verdict. For each confirmed miss, propose one acceptance fixture that would catch it. Mark tasks with unavailable inputs or unverifiable outcomes as blocked.",
+  "authorHandle": "@E_B_U_K_A_H_",
+  "sourceUrl": "https://x.com/E_B_U_K_A_H_/status/2139253849508466703",
+  "date": "2027-01-02",
+  "engagement": "11 likes, 1 bookmark, 0 reposts, 661 views"
+}
