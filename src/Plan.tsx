@@ -7,6 +7,22 @@ import { CopyButton } from "./clipboard.tsx";
 import { Drawer } from "./Drawer.tsx";
 import { prefetchRoute } from "./shell.tsx";
 
+function revealRowInBody(el: HTMLElement, container: HTMLElement | null) {
+  if (!container) return;
+  const row = el.closest<HTMLElement>(".row") ?? el;
+  const rowRect = row.getBoundingClientRect();
+  const btnRect = el.getBoundingClientRect();
+  const bodyRect = container.getBoundingClientRect();
+  const pad = 12;
+  const top = Math.min(rowRect.top, btnRect.top);
+  const bottom = Math.max(rowRect.bottom, btnRect.bottom);
+  if (top < bodyRect.top + pad) {
+    container.scrollTop -= bodyRect.top + pad - top;
+  } else if (bottom > bodyRect.bottom - pad) {
+    container.scrollTop += bottom - (bodyRect.bottom - pad);
+  }
+}
+
 export function Plan({
   plan,
   close,
@@ -33,18 +49,19 @@ export function Plan({
       if (pending === "empty" || !rows.length) {
         emptyActionRef.current?.focus({ preventScroll: true });
       } else {
-        removeRefs.current[Math.min(pending, rows.length - 1)]?.focus({
-          preventScroll: true,
-        });
+        const target = removeRefs.current[Math.min(pending, rows.length - 1)];
+        if (target) {
+          target.focus({ preventScroll: true });
+          revealRowInBody(target, bodyRef.current);
+        }
       }
       return;
     }
     const dialog = bodyRef.current?.closest("dialog");
     if (dialog && !dialog.contains(document.activeElement)) {
-      const target = rows.length
-        ? removeRefs.current[0]
-        : emptyActionRef.current;
-      target?.focus({ preventScroll: true });
+      dialog
+        .querySelector<HTMLElement>("#dialog-title")
+        ?.focus({ preventScroll: true });
     }
   }, [rowKey, rows.length]);
 
@@ -133,7 +150,7 @@ export function Plan({
         </p>
       </div>
       <div className="sticky">
-        <CopyButton key={prompt} value={prompt} label="Copy Burn Plan" />
+        <CopyButton value={prompt} label="Copy Burn Plan" />
       </div>
     </>
   );

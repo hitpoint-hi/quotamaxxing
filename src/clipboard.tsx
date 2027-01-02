@@ -131,13 +131,14 @@ export function CopyButton({
       clearTimeout(timeout.current);
     };
   }, []);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    setCopied(false);
+    setBlocked(false);
+    return () => {
       request.current += 1;
       clearTimeout(timeout.current);
-    },
-    [value],
-  );
+    };
+  }, [value]);
   async function copy() {
     const id = ++request.current;
     const isCurrent = () => mounted.current && request.current === id;

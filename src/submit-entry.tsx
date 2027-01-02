@@ -33,6 +33,7 @@ export function SubmitApp() {
   const idsRef = useRef(planIds);
   const emptyActionRef = useRef<HTMLAnchorElement>(null);
   const prevPlanCountRef = useRef(planIds.length);
+  const localPlanClearRef = useRef(false);
   const planSyncRef = useRef<StorageSyncState>({
     lastStored: local("plan"),
     unsaved: false,
@@ -41,10 +42,25 @@ export function SubmitApp() {
   useEffect(() => {
     const prev = prevPlanCountRef.current;
     prevPlanCountRef.current = planIds.length;
-    if (showPlan && prev > 0 && planIds.length === 0) {
-      const dialog = emptyActionRef.current?.closest("dialog");
-      if (dialog && !dialog.contains(document.activeElement)) {
+    const wasLocalClear = localPlanClearRef.current;
+    localPlanClearRef.current = false;
+    if (!showPlan) return;
+    const dialog =
+      emptyActionRef.current?.closest("dialog") ??
+      document.querySelector<HTMLDialogElement>("dialog[open]");
+    if (prev > 0 && planIds.length === 0) {
+      if (wasLocalClear) {
         emptyActionRef.current?.focus({ preventScroll: true });
+      } else if (dialog && !dialog.contains(document.activeElement)) {
+        dialog
+          .querySelector<HTMLElement>("#dialog-title")
+          ?.focus({ preventScroll: true });
+      }
+    } else if (prev === 0 && planIds.length > 0) {
+      if (dialog && !dialog.contains(document.activeElement)) {
+        dialog
+          .querySelector<HTMLElement>("#dialog-title")
+          ?.focus({ preventScroll: true });
       }
     }
   }, [showPlan, planIds.length]);
@@ -56,6 +72,7 @@ export function SubmitApp() {
         ? idsRef.current
         : restorePlanIds(stored, validIds);
     const next = applyIdMutation(base, mutation);
+    localPlanClearRef.current = next.length === 0;
     const serialized = JSON.stringify(next);
     if (save("plan", serialized)) {
       planSyncRef.current = { lastStored: serialized, unsaved: false };

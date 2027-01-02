@@ -644,3 +644,122 @@ test("shouldHandleSearchShortcut ignores inputs, textareas, selects, contentedit
     false,
   );
 });
+
+test("getTabbableElements excludes :disabled, visibility:hidden/collapse, and closed <details> bodies", async (t) => {
+  const { getTabbableElements, isInsideClosedDetails } = (await server.ssrLoadModule(
+    "/src/Drawer.tsx",
+  )) as typeof import("../src/Drawer.tsx");
+  const prevGetComputedStyle = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "getComputedStyle",
+  );
+  t.after(() => {
+    if (prevGetComputedStyle) {
+      Object.defineProperty(globalThis, "getComputedStyle", prevGetComputedStyle);
+    } else {
+      Reflect.deleteProperty(globalThis, "getComputedStyle");
+    }
+  });
+
+  type MockEl = {
+    id: string;
+    tabIndex: number;
+    disabled?: boolean;
+    hidden?: boolean;
+    visibility?: string;
+    rects?: number;
+    details?: { open: boolean; summary?: MockEl; parentDetails?: MockEl["details"] };
+    parentElement?: { closest: (sel: string) => unknown } | null;
+    matches: (sel: string) => boolean;
+    closest: (sel: string) => unknown;
+    getClientRects: () => unknown[];
+  };
+  const makeDetails = (
+    open: boolean,
+    summary?: MockEl,
+    outer?: MockEl["details"],
+  ) => {
+    const detailsObj = {
+      open,
+      summary,
+      parentDetails: outer,
+      parentElement: outer ? { closest: (s: string) => (s === "details" ? outer : null) } : null,
+      querySelector: (s: string) => (s === ":scope > summary" ? detailsObj.summary ?? null : null),
+    };
+    return detailsObj;
+  };
+  const makeEl = (opts: {
+    id: string;
+    tabIndex?: number;
+    disabled?: boolean;
+    hidden?: boolean;
+    visibility?: string;
+    rects?: number;
+    details?: ReturnType<typeof makeDetails>;
+  }): MockEl => {
+    const el: MockEl = {
+      id: opts.id,
+      tabIndex: opts.tabIndex ?? 0,
+      disabled: opts.disabled,
+      hidden: opts.hidden,
+      visibility: opts.visibility ?? "visible",
+      rects: opts.rects ?? 1,
+      matches: (sel: string) => sel === ":disabled" && Boolean(opts.disabled),
+      closest: (sel: string) => {
+        if (sel === "details") return opts.details ?? null;
+        if (sel === "[hidden], [inert]") return opts.hidden ? el : null;
+        return null;
+      },
+      getClientRects: () => Array.from({ length: opts.rects ?? 1 }),
+    };
+    return el;
+  };
+
+  Object.defineProperty(globalThis, "getComputedStyle", {
+    configurable: true,
+    value: (el: MockEl) => ({ visibility: el.visibility ?? "visible" }),
+  });
+
+  const closedDetails = makeDetails(false);
+  const closedSummary = makeEl({ id: "closed-summary", details: closedDetails });
+  (closedSummary as unknown as { contains: (n: unknown) => boolean }).contains = (n) =>
+    n === closedSummary;
+  closedDetails.summary = closedSummary;
+  const closedBodyLink = makeEl({ id: "closed-body-link", details: closedDetails });
+
+  const nestedDetails = makeDetails(false, undefined, closedDetails);
+  const nestedSummary = makeEl({ id: "nested-summary", details: nestedDetails });
+  (nestedSummary as unknown as { contains: (n: unknown) => boolean }).contains = (n) =>
+    n === nestedSummary;
+  nestedDetails.summary = nestedSummary;
+
+  const openDetails = makeDetails(true);
+  const openBodyLink = makeEl({ id: "open-body-link", details: openDetails });
+
+  assert.equal(isInsideClosedDetails(closedSummary as unknown as HTMLElement), false);
+  assert.equal(isInsideClosedDetails(closedBodyLink as unknown as HTMLElement), true);
+  assert.equal(isInsideClosedDetails(nestedSummary as unknown as HTMLElement), true);
+  assert.equal(isInsideClosedDetails(openBodyLink as unknown as HTMLElement), false);
+
+  const elements = [
+    makeEl({ id: "ok-btn" }),
+    makeEl({ id: "disabled-tabindex0", tabIndex: 0, disabled: true }),
+    makeEl({ id: "fieldset-disabled-btn", disabled: true }),
+    makeEl({ id: "visibility-hidden", visibility: "hidden" }),
+    makeEl({ id: "visibility-collapse", visibility: "collapse" }),
+    makeEl({ id: "negative-tabindex", tabIndex: -1 }),
+    makeEl({ id: "zero-rects", rects: 0 }),
+    closedSummary,
+    closedBodyLink,
+    nestedSummary,
+    openBodyLink,
+  ];
+  const container = {
+    querySelectorAll: () => elements,
+  } as unknown as HTMLElement;
+
+  assert.deepEqual(
+    getTabbableElements(container).map((el) => (el as unknown as MockEl).id),
+    ["ok-btn", "closed-summary", "open-body-link"],
+  );
+});

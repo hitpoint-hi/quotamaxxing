@@ -8,14 +8,32 @@ import {
 import { Layers, X } from "lucide-react";
 
 const TABBABLE_SELECTOR =
-  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+  'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex]';
 
-function getTabbableElements(container: HTMLElement): HTMLElement[] {
+export function isInsideClosedDetails(el: HTMLElement): boolean {
+  let details = el.closest("details");
+  while (details) {
+    if (!details.open) {
+      const summary = details.querySelector(":scope > summary");
+      if (!summary || !summary.contains(el)) return true;
+    }
+    details = details.parentElement?.closest("details") ?? null;
+  }
+  return false;
+}
+
+export function getTabbableElements(container: HTMLElement): HTMLElement[] {
   return [...container.querySelectorAll<HTMLElement>(TABBABLE_SELECTOR)].filter(
-    (el) =>
-      el.tabIndex >= 0 &&
-      !el.closest("[hidden], [inert]") &&
-      el.getClientRects().length > 0,
+    (el) => {
+      if (el.tabIndex < 0) return false;
+      if (el.matches(":disabled") || el.closest("[hidden], [inert]")) {
+        return false;
+      }
+      if (isInsideClosedDetails(el)) return false;
+      if (el.getClientRects().length === 0) return false;
+      const { visibility } = getComputedStyle(el);
+      return visibility !== "hidden" && visibility !== "collapse";
+    },
   );
 }
 
@@ -195,15 +213,22 @@ export function Drawer({
       dialog.close();
       if (page) page.scrollTop = scrollTop;
       // Clearing the plan can remove the button that opened this drawer.
-      const restore =
+      const hasTrigger =
         trigger &&
         trigger !== document.body &&
-        trigger !== document.documentElement
-          ? trigger.isConnected
-            ? trigger
-            : document.querySelector<HTMLButtonElement>(".plan")
-          : document.getElementById("content");
-      restore?.focus({ preventScroll: true });
+        trigger !== document.documentElement;
+      const fellBackToPlan = Boolean(hasTrigger && !trigger.isConnected);
+      const restore = hasTrigger
+        ? trigger.isConnected
+          ? trigger
+          : document.querySelector<HTMLButtonElement>(".plan")
+        : document.getElementById("content");
+      if (fellBackToPlan) {
+        restore?.focus();
+        restore?.scrollIntoView({ block: "nearest" });
+      } else {
+        restore?.focus({ preventScroll: true });
+      }
     };
   }, []);
   function onKeyDown(e: React.KeyboardEvent<HTMLDialogElement>) {
