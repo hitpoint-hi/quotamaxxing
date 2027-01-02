@@ -1,6 +1,12 @@
 import { mkdirSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { HANDOFF, REPO_URL, SITE_URL } from "../src/config.ts";
-import { categories, toPlaybook, type Playbook } from "../src/schema.ts";
+import {
+  categories,
+  countVerifiedSources,
+  toCompactPlaybook,
+  toPlaybook,
+  type Playbook,
+} from "../src/schema.ts";
 import { guide, routes, safetyNotice, steps } from "./guide.ts";
 import { legal, pages } from "../src/pages.ts";
 import { themeInit } from "./theme.ts";
@@ -266,7 +272,12 @@ const homeJsonLd = {
 };
 const pagePaths = Object.keys(pages) as (keyof typeof pages)[];
 for (const route of pagePaths) {
-  const interactive = route === "/" || route === "/submit";
+  const entryScript =
+    route === "/"
+      ? '<script type="module" src="/src/main.tsx"></script>'
+      : route === "/submit"
+        ? '<script type="module" src="/src/submit-entry.tsx"></script>'
+        : "";
   const url = html(SITE_URL + route);
   const title = html(pages[route].title + " · QuotaMaxxing");
   const description = html(pages[route].description);
@@ -283,7 +294,7 @@ for (const route of pagePaths) {
     <meta name="description" content="${description}" />
     <meta name="theme-color" content="#efece6" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#161618" media="(prefers-color-scheme: dark)" />
-    ${interactive ? `<script>${themeInit}</script>` : ""}
+    ${entryScript ? `<script>${themeInit}</script>` : ""}
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="icon" type="image/svg+xml" href="/flame.svg" />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="QuotaMaxxing Agent Index (llms.txt)">
@@ -312,7 +323,7 @@ for (const route of pagePaths) {
   </head>
   <body>
     <div id="root">${route === "/" ? fallback : routeContent(route)}</div>
-    ${interactive ? '<script type="module" src="/src/main.tsx"></script>' : ""}
+    ${entryScript}
   </body>
 </html>
 `,
@@ -327,6 +338,17 @@ ${pagePaths.map((route) => `  <url><loc>${SITE_URL}${route}</loc></url>`).join("
 `,
 );
 writeFileSync("src/catalog.generated.json", json(catalog));
+writeFileSync(
+  "src/catalog-browser.generated.json",
+  JSON.stringify({
+    verifiedSourceCount: countVerifiedSources(catalog),
+    items: catalog.map(toCompactPlaybook),
+  }) + "\n",
+);
+writeFileSync(
+  "src/slugs.generated.json",
+  JSON.stringify(catalog.map((p) => p.slug)) + "\n",
+);
 writeFileSync(
   "public/prompts.json",
   json({

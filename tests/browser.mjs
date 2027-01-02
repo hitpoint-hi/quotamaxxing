@@ -96,6 +96,7 @@ try {
         await checkTapTargets(".submit-link", "a.brand", "footer a", ".stats a");
       await page.locator(".handoff button").click();
       await page.locator("dialog[open]").waitFor();
+      await page.locator("dialog[open] .sticky button").waitFor();
       await checkWidth();
       await checkTapTargets(".agent-files a", ".sticky button");
       const copy = await page.locator(".sticky button").boundingBox();
@@ -257,6 +258,7 @@ try {
   assert.equal(await bar.innerText(), "Burn Plan (3) · Review & Copy");
   await bar.click();
   await dialog.waitFor();
+  await dialog.locator(".row").first().waitFor();
   assert.deepEqual(await dialog.locator(".row span").allInnerTexts(), [
     "1. Find agent bottlenecks",
     "2. Two-agent slop audit",
@@ -1032,6 +1034,228 @@ try {
     await p.waitForSelector("article");
     assert.equal(await p.locator(".plan > span").innerText(), "1");
     assert.equal(await p.locator("html").getAttribute("data-theme"), "dark");
+  });
+
+  // 11. Route splitting, intent prefetch deduplication, deep links, query entry, and back/forward nav.
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    const p = await ctx.newPage();
+    const jsRequests = [];
+    p.on("request", (req) => {
+      if (req.url().startsWith(origin) && req.url().includes("/assets/") && req.url().endsWith(".js")) {
+        jsRequests.push(new URL(req.url()).pathname);
+      }
+    });
+
+    // Direct entry on /submit loads lightweight bundle without catalog, then hover/focus prefetches / once.
+    await p.goto(origin + "/submit");
+    await p.waitForSelector("section.builder form");
+    const submitInitialJs = [...jsRequests];
+    assert.ok(submitInitialJs.length > 0);
+    assert.ok(!submitInitialJs.some((path) => path.includes("browser-catalog")));
+
+    const backLink = p.locator("header .submit-link");
+    await backLink.hover();
+    await backLink.focus();
+    await p.locator("header .brand").hover();
+    assert.equal(
+      await p.locator('head link[rel="prefetch"][href="/"]').count(),
+      1,
+    );
+
+    // Direct entry on /?q=... searches prompt body text deterministically.
+    await p.goto(origin + "/?q=defend");
+    await p.waitForSelector("article");
+    assert.equal(await p.locator("article").count(), filter({ q: "defend" }).length);
+
+    // Hover/focus on Submit, Hand to an agent, and Burn Plan deduplicates prefetch links and chunks.
+    const submitLink = p.locator("header .submit-link");
+    await submitLink.hover();
+    await submitLink.focus();
+    await p.locator('footer a[href="/submit"]').hover();
+    assert.equal(
+      await p.locator('head link[rel="prefetch"][href="/submit"]').count(),
+      1,
+    );
+
+    const beforeHandoff = jsRequests.length;
+    const handoffBtn = p.locator(".handoff button");
+    await handoffBtn.hover();
+    await handoffBtn.focus();
+    await handoffBtn.hover();
+    await handoffBtn.click();
+    await p.locator("dialog[open]").waitFor();
+    await p.keyboard.press("Escape");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+    const handoffChunks = jsRequests.slice(beforeHandoff).filter((path) => path.includes("Handoff"));
+    assert.equal(handoffChunks.length, 1);
+
+    // Direct entry on /#slop-audit and /#unknown-slug + back/forward navigation.
+    await p.goto(origin + "/#slop-audit");
+    await p.locator("dialog[open]").waitFor();
+    assert.equal(await p.locator(".missing-slug").count(), 0);
+    await p.goto(origin + "/#unknown-slug");
+    await p.locator(".missing-slug").waitFor();
+    await p.goBack();
+    await p.locator("dialog[open]").waitFor();
+    await p.goForward();
+    await p.locator(".missing-slug").waitFor();
+
+    // Non-empty Burn Plan on /submit shows accurate count without catalog on initial paint,
+    // then lazy-loads Burn Plan drawer on open and supports remove + clear all cleanly.
+    await p.goto(origin);
+    await p.waitForSelector("article");
+    await p.locator("article .add").nth(0).click();
+    await p.locator("article .add").nth(1).click();
+    jsRequests.length = 0;
+    await p.goto(origin + "/submit");
+    await p.waitForSelector("section.builder form");
+    assert.equal(await p.locator(".plan > span").innerText(), "2");
+    assert.equal(await p.locator(".plan-bar").innerText(), "Burn Plan (2) · Review & Copy");
+    assert.ok(!jsRequests.some((path) => path.includes("browser-catalog")));
+
+    const planBtn = p.locator(".plan");
+    await planBtn.hover();
+    await planBtn.focus();
+    await planBtn.click();
+    await p.locator("dialog[open]").waitFor();
+    await p.locator("dialog[open] .row").first().waitFor();
+    assert.equal(await p.locator("dialog[open] .row").count(), 2);
+    await p.locator("dialog[open]").getByRole("button", { name: /Remove/ }).first().click();
+    assert.equal(await p.locator("dialog[open] .row").count(), 1);
+    assert.equal(await p.locator(".plan > span").innerText(), "1");
+    await p.locator("dialog[open]").getByText("Clear all").click();
+    await p.locator("dialog[open]").getByRole("link", { name: "Browse playbooks" }).waitFor();
+    assert.equal(await p.locator(".plan > span").innerText(), "0");
+    await p.keyboard.press("Escape");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+  });
+
+  // 12. Cold / offline before hovering: Handoff & Burn Plan show dismissible error + retry without crashing #root.
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    const p = await ctx.newPage();
+    await p.goto(origin);
+    await p.waitForSelector("article");
+    await ctx.setOffline(true);
+
+    await p.evaluate(() => document.querySelector(".handoff button").click());
+    await p.locator("dialog[open]").waitFor();
+    await p.locator('dialog[open] [role="alert"]').waitFor();
+    assert.ok((await p.locator("article").count()) === catalog.length);
+    await p.locator("dialog[open]").getByRole("button", { name: "Try again" }).waitFor();
+    await p.keyboard.press("Escape");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+
+    await p.evaluate(() => document.querySelector(".plan").click());
+    await p.locator("dialog[open]").waitFor();
+    await p.locator('dialog[open] [role="alert"]').waitFor();
+    await ctx.setOffline(false);
+    await p.locator("dialog[open]").getByRole("button", { name: "Try again" }).click();
+    await p.locator("dialog[open]").getByRole("button", { name: "Browse playbooks" }).waitFor();
+    await p.keyboard.press("Escape");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+
+    await p.locator(".handoff button").click();
+    await p.locator("dialog[open] pre").waitFor();
+    await p.keyboard.press("Escape");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+  });
+
+  // 13. Cold /submit with saved plan + unsaved form draft: offline Burn Plan preserves draft and recovers on reconnect.
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    const p = await ctx.newPage();
+    await p.addInitScript(() => {
+      localStorage.setItem("plan", JSON.stringify(["slop-audit"]));
+    });
+    await p.goto(origin + "/submit");
+    await p.waitForSelector("section.builder form");
+    await p.locator("#title").fill("Unsaved offline title");
+    await p.locator("#summary").fill("Unsaved offline summary text.");
+    await ctx.setOffline(true);
+
+    await p.evaluate(() => document.querySelector(".plan").click());
+    await p.locator("dialog[open]").waitFor();
+    await p.locator('dialog[open] [role="alert"]').waitFor();
+    assert.equal(await p.locator("#title").inputValue(), "Unsaved offline title");
+    assert.equal(await p.locator("#summary").inputValue(), "Unsaved offline summary text.");
+
+    await p.keyboard.press("Escape");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+    assert.equal(await p.locator("#title").inputValue(), "Unsaved offline title");
+
+    await ctx.setOffline(false);
+    await p.locator(".plan").click();
+    await p.locator("dialog[open] .row").first().waitFor();
+    assert.equal(await p.locator("dialog[open] .row").count(), 1);
+    await p.keyboard.press("Escape");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+    assert.equal(await p.locator("#title").inputValue(), "Unsaved offline title");
+    assert.equal(await p.locator("#summary").inputValue(), "Unsaved offline summary text.");
+  });
+
+  // 14. Cold /submit with empty Burn Plan open: offline storage update from another tab stays mounted with retry.
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    const p = await ctx.newPage();
+    await p.goto(origin + "/submit");
+    await p.waitForSelector("section.builder form");
+    await p.locator("#title").fill("Draft survives storage offline");
+    await p.locator(".plan").click();
+    await p.locator("dialog[open]").getByRole("link", { name: "Browse playbooks" }).waitFor();
+
+    await ctx.setOffline(true);
+    await p.evaluate(() => {
+      const raw = JSON.stringify(["slop-audit"]);
+      localStorage.setItem("plan", raw);
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: "plan",
+          newValue: raw,
+          storageArea: localStorage,
+        }),
+      );
+    });
+    await p.locator('dialog[open] [role="alert"]').waitFor();
+    assert.equal(await p.locator("#title").inputValue(), "Draft survives storage offline");
+
+    await ctx.setOffline(false);
+    await p.locator("dialog[open]").getByRole("button", { name: "Try again" }).click();
+    await p.locator("dialog[open] .row").first().waitFor();
+    assert.equal(await p.locator("dialog[open] .row").count(), 1);
+    await p.keyboard.press("Escape");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+    assert.equal(await p.locator("#title").inputValue(), "Draft survives storage offline");
+  });
+
+  // 15. Delayed lazy chunk: pressing Escape and opening View Full cancels stale Handoff open.
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    const p = await ctx.newPage();
+    let releaseHandoff;
+    const handoffGate = new Promise((resolve) => {
+      releaseHandoff = resolve;
+    });
+    await p.route("**/assets/Handoff-*.js", async (route) => {
+      await handoffGate;
+      await route.continue();
+    });
+    await p.goto(origin);
+    await p.waitForSelector("article");
+
+    await p.evaluate(() => document.querySelector(".handoff button").click());
+    await p.locator("dialog[open]").waitFor();
+    assert.equal(await p.locator("#dialog-title").innerText(), "Hand to an agent");
+    await p.keyboard.press("Escape");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+
+    await p.locator("article").first().getByText("View Full").click();
+    await p.locator("dialog[open]").waitFor();
+    const expectedTitle = catalog[0].title;
+    assert.equal(await p.locator("#dialog-title").innerText(), expectedTitle);
+
+    releaseHandoff();
+    await p.waitForTimeout(100);
+    assert.equal(await p.locator("#dialog-title").innerText(), expectedTitle);
+    assert.equal(await p.locator("dialog[open]").count(), 1);
+    await p.keyboard.press("Escape");
+    await p.locator("dialog").waitFor({ state: "hidden" });
   });
 
   console.log("Chaos regression suite OK");

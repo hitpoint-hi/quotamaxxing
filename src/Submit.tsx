@@ -6,7 +6,7 @@ import {
   ExternalLink,
   Copy,
 } from "lucide-react";
-import { catalog } from "./catalog.ts";
+import slugs from "./slugs.generated.json" with { type: "json" };
 import { dimensions, toPlaybook, type Submission } from "./schema.ts";
 import { REPO_URL } from "./config.ts";
 import {
@@ -15,10 +15,10 @@ import {
   prepareSubmission,
   slugify,
 } from "./submission.ts";
-import { Card } from "./Card.tsx";
-import { CopyButton, StaleCopyError, copyText } from "./Actions.tsx";
+import { CardView } from "./CardView.tsx";
+import { CopyButton, StaleCopyError, copyText } from "./clipboard.tsx";
 
-const taken = new Set(catalog.map((p) => p.slug));
+const taken = new Set(slugs);
 const options = {
   category: "Category",
   size: "Time / Size",
@@ -298,7 +298,7 @@ export function Submit() {
         </form>
         <aside className="preview">
           <h2>Live card preview</h2>
-          <Card p={toPlaybook(effectiveDraft)} />
+          <CardView p={toPlaybook(effectiveDraft)} />
           <div className={output ? "feedback ready" : "feedback"} role="status">
             {output ? (
               <>

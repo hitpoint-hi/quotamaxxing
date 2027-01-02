@@ -6,11 +6,18 @@ import {
   catalog,
   verifiedSourceCount,
   filter,
+  isSharedThread,
   categories,
   agents,
   sizes,
   modes,
 } from "../src/catalog.ts";
+import {
+  catalog as browserCatalog,
+  filter as browserFilter,
+  isSharedThread as browserIsSharedThread,
+  verifiedSourceCount as browserVerifiedSourceCount,
+} from "../src/browser-catalog.ts";
 import {
   dispatch,
   ordered,
@@ -298,4 +305,44 @@ test("MCP rejects malformed requests and arguments without losing framing", () =
       ...invalidParams.map((_, id) => [id, -32602]),
     ],
   );
+});
+
+test("compact browser catalog preserves every UI field, search result and source stat", () => {
+  assert.equal(browserCatalog.length, catalog.length);
+  assert.equal(browserVerifiedSourceCount, verifiedSourceCount);
+  for (let i = 0; i < catalog.length; i++) {
+    const full = catalog[i];
+    const compact = browserCatalog[i];
+    assert.equal(compact.id, full.id);
+    assert.equal(compact.slug, full.slug);
+    assert.equal(compact.title, full.title);
+    assert.equal(compact.summary, full.summary);
+    assert.equal(compact.prompt, full.prompt);
+    assert.equal(compact.category, full.category);
+    assert.equal(compact.size, full.size);
+    assert.equal(compact.safety, full.safety);
+    assert.equal(compact.agent, full.agent);
+    assert.equal(compact.origin, full.origin);
+    assert.equal(compact.why, full.why);
+    assert.deepEqual(compact.posts, full.posts);
+    assert.deepEqual(compact.excerpts, full.excerpts);
+    for (const post of full.posts) {
+      if (post.url) {
+        assert.equal(browserIsSharedThread(post.url), isSharedThread(post.url));
+      }
+    }
+  }
+  for (const query of [
+    {},
+    { category: categories[0] },
+    { q: "defend" },
+    { q: "@theo slop" },
+    { q: "a11y" },
+    { q: "UI cleanup" },
+  ]) {
+    assert.deepEqual(
+      browserFilter(query).map((p) => p.id),
+      filter(query).map((p) => p.id),
+    );
+  }
 });

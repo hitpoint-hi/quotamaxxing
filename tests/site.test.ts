@@ -210,3 +210,44 @@ test("social card is a 1200 × 630 PNG without EXIF or text chunks", () => {
       /^(eXIf|[itz]TXt)$/,
     );
 });
+
+test("route bundles split / and /submit, defer drawer chunks, and keep CSS ahead of scripts", () => {
+  const initialJs = (htmlFile: string) => {
+    const markup = read(htmlFile);
+    const urls = [
+      ...new Set(
+        [...markup.matchAll(/(?:src|href)="(\/assets\/[^"]+\.js)"/g)].map(
+          (m) => m[1],
+        ),
+      ),
+    ];
+    assert.ok(urls.length > 0, htmlFile);
+    return urls.map((url) => read(url.slice(1))).join("\n");
+  };
+
+  const homeHtml = read("index.html");
+  const submitHtml = read("submit/index.html");
+  assert.ok(
+    homeHtml.indexOf('rel="stylesheet"') <
+      homeHtml.indexOf("application/ld+json"),
+  );
+  assert.ok(
+    homeHtml.indexOf('rel="stylesheet"') <
+      homeHtml.indexOf('<script type="module"'),
+  );
+  assert.ok(
+    submitHtml.indexOf('rel="stylesheet"') <
+      submitHtml.indexOf('<script type="module"'),
+  );
+
+  const homeJs = initialJs("index.html");
+  const submitJs = initialJs("submit/index.html");
+  assert.doesNotMatch(
+    homeJs,
+    /Prepare a GitHub pull request or issue draft|Copy starter prompt|Coordinate this burn plan/,
+  );
+  assert.doesNotMatch(
+    submitJs,
+    /Two-agent slop audit|Invest spare quota now|Copy starter prompt|Coordinate this burn plan/,
+  );
+});

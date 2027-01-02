@@ -3,6 +3,8 @@ dist/
 docs/source-catalog.md
 *.log
 src/catalog.generated.json
+src/catalog-browser.generated.json
+src/slugs.generated.json
 public/playbooks/
 public/llms-full.txt
 public/agent.md

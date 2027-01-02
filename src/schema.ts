@@ -1,71 +1,70 @@
-export const categories = [
-  "Code Cleanup & Slop",
-  "Hardening & Security",
-  "Tests & Regressions",
-  "UI/UX & De-Slop",
-  "Perf, CI & SEO",
-  "Docs & Context Diet",
-  "PoCs & Side Quests",
-  "Overnight & Meta",
-] as const;
-export const sizes = [
-  "15m Quick Win",
-  "1h Deep Audit",
-  "Overnight Swarm",
-] as const;
-export const modes = ["Read-Only Audit", "PR-Producing"] as const;
-export const agents = ["Single Prompt", "Multi-Agent"] as const;
+import {
+  agents,
+  categories,
+  dimensions,
+  modes,
+  origins,
+  sizes,
+  type CompactPlaybook,
+  type Entry,
+  type Playbook,
+} from "./types.ts";
 
-export const dimensions = {
-  category: categories,
-  size: sizes,
-  safety: modes,
-  agent: agents,
-};
-type Fields = {
-  [K in keyof typeof dimensions]: (typeof dimensions)[K][number];
-} & {
-  slug: string;
-  title: string;
-  summary: string;
-  prompt: string;
-};
-type Source = { authorHandle: string; sourceUrl: string };
-type Post = {
-  author: string;
-  url?: string;
-  date: string | null;
-  engagement: string | null;
-};
-type Snapshot = {
-  why: string;
-  refs: string[];
-  posts: (Post & { url: string })[];
-  excerpts: string[];
-  order: number;
-};
-export type Submission = Fields & {
-  authorHandle: string;
-  sourceUrl?: string;
-  origin: "Community";
-  date?: string;
-  engagement?: string;
-};
-export type Entry =
-  | Submission
-  | (Fields &
-      Snapshot &
-      (
-        | ({ origin: "X adaptation" } & Source)
-        | { origin: "Personal HQ Playbook" }
-      ));
-export type Playbook = Entry & {
-  id: string;
-  why?: string;
-  refs: string[];
-  posts: Post[];
-  excerpts: string[];
-};
+export {
+  agents,
+  categories,
+  dimensions,
+  fromCompactPlaybook,
+  modes,
+  origins,
+  sizes,
+  type BrowserPlaybook,
+  type CompactCatalogData,
+  type CompactPlaybook,
+  type CompactPost,
+  type Entry,
+  type Playbook,
+  type Post,
+  type Submission,
+} from "./types.ts";
+
+// Only include Community links reviewed for the catalog's source count.
+const reviewedPosts = /*#__PURE__*/ new Set([
+  "https://x.com/markomarinovic/status/2136861596882231364",
+  "https://x.com/makisuo/status/2137158693229900199",
+  "https://x.com/nachoiacovino/status/2137254353404903558",
+]);
+
+export function countVerifiedSources(items: readonly Playbook[]) {
+  return new Set(
+    items.flatMap((p) =>
+      p.origin === "X adaptation" ||
+      (p.origin === "Community" && p.sourceUrl && reviewedPosts.has(p.sourceUrl))
+        ? [p.sourceUrl]
+        : [],
+    ),
+  ).size;
+}
+
+export function toCompactPlaybook(p: Playbook): CompactPlaybook {
+  const row: CompactPlaybook = [
+    p.slug,
+    p.title,
+    p.summary,
+    p.prompt,
+    categories.indexOf(p.category),
+    sizes.indexOf(p.size),
+    modes.indexOf(p.safety),
+    agents.indexOf(p.agent),
+    origins.indexOf(p.origin),
+    p.posts.map((s) => [s.author, s.url ?? "", s.date ?? "", s.engagement ?? ""]),
+  ];
+  if (p.why || p.excerpts.length) {
+    row.push(p.why ?? "");
+    if (p.excerpts.length) row.push(p.excerpts);
+  }
+  return row;
+}
 
 export function toPlaybook(entry: Entry): Playbook {
   if (entry.origin !== "Community") return { ...entry, id: entry.slug };

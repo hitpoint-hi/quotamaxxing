@@ -81,7 +81,7 @@ test("the plan bar and Clear all are available only with selections", async (t) 
 });
 
 test("shared X threads are identified by post URL independently of author", async (t) => {
-  const { Detail } = await load(t);
+  const { Credit, Detail } = await load(t);
   const shared = catalog.find((p) => p.slug === "ci-signal-audit")!;
   const single = catalog.find((p) => p.slug === "most-stupid-thing")!;
   assert.equal(shared.posts[0].author, single.posts[0].author);
@@ -92,6 +92,23 @@ test("shared X threads are identified by post URL independently of author", asyn
   );
   assert.match(render(shared), /Source.*@nachoiacovino.*from shared X thread.*<pre/s);
   assert.doesNotMatch(render(single), /shared X thread/);
+
+  // Standalone <Credit full /> preserves shared-thread attribution without injected callbacks.
+  const sharedPlaybooks = catalog.filter((p) =>
+    p.posts.some((post) => post.url && isSharedThread(post.url)),
+  );
+  assert.ok(sharedPlaybooks.length >= 14);
+  for (const p of sharedPlaybooks) {
+    assert.match(
+      renderToStaticMarkup(createElement(Credit, { p, full: true })),
+      /from shared X thread/,
+      p.slug,
+    );
+  }
+  assert.doesNotMatch(
+    renderToStaticMarkup(createElement(Credit, { p: single, full: true })),
+    /shared X thread/,
+  );
 });
 
 test("draft exports and saved plans only use allowed data", async (t) => {

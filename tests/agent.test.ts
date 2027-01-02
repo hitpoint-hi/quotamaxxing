@@ -140,8 +140,10 @@ test("a fresh catalog works over stdio and escapes HTML separately from Markdown
     "scripts/mcp.ts",
     "scripts/validate.ts",
     "src/engine.ts",
+    "src/plan-engine.ts",
     "src/config.ts",
     "src/schema.ts",
+    "src/types.ts",
   ])
     copyFileSync(file, join(cwd, file));
   const value = `A & B's "<tag>"`;
