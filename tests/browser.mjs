@@ -574,6 +574,467 @@ try {
     "Keyboard, clipboard, filters, history, drawers, plan, theme, footers, feeds and mobile targets OK",
   );
   assert.deepEqual(errors, []);
+
+  // Chaos-monkey regression suite (deterministic, isolated disposable contexts).
+  async function withContext(options, run) {
+    const ctx = await browser.newContext(options);
+    const ctxErrors = [];
+    ctx.on("page", (p) => {
+      p.on("pageerror", (e) => ctxErrors.push(e.message));
+      p.on("console", (m) => {
+        if (m.type() === "error") ctxErrors.push(m.text());
+      });
+    });
+    try {
+      await run(ctx, ctxErrors);
+      assert.deepEqual(ctxErrors, []);
+    } finally {
+      await ctx.close();
+    }
+  }
+
+  // 1. Two-tab Burn Plan sync, no silent overwrite, and clear sync.
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    const tab1 = await ctx.newPage();
+    const tab2 = await ctx.newPage();
+    await tab1.goto(origin);
+    await tab2.goto(origin);
+    await tab1.waitForSelector("article");
+    await tab2.waitForSelector("article");
+
+    await tab2.locator("article .add").nth(1).click();
+    await tab1.locator(".plan > span").filter({ hasText: /^1$/ }).waitFor();
+    await tab1.locator("article .add").nth(0).click();
+    await tab2.locator(".plan > span").filter({ hasText: /^2$/ }).waitFor();
+    const saved = JSON.parse(await tab1.evaluate(() => localStorage.getItem("plan")));
+    assert.equal(saved.length, 2);
+
+    await tab2.locator(".plan").click();
+    await tab2.getByRole("button", { name: "Clear all" }).click();
+    await tab1.locator(".plan > span").filter({ hasText: /^0$/ }).waitFor();
+    await tab1.locator("article .add").nth(2).click();
+    await tab1.waitForFunction(
+      () => JSON.parse(localStorage.getItem("plan") || "[]").length === 1,
+    );
+  });
+
+  // 2. Two-tab Theme sync (including localStorage.clear across / and /submit) and rapid double-click.
+  await withContext({ viewport: { width: 1280, height: 800 }, colorScheme: "light" }, async (ctx) => {
+    const tab1 = await ctx.newPage();
+    const tab2 = await ctx.newPage();
+    await tab1.goto(origin + "/submit");
+    await tab2.goto(origin);
+    await tab1.waitForSelector(".theme");
+    await tab2.waitForSelector("article");
+
+    await tab2.locator(".theme").click();
+    await tab1.waitForSelector('html[data-theme="dark"]');
+    await tab2.evaluate(() => localStorage.clear());
+    await tab1.waitForSelector('html[data-theme="light"]');
+
+    // tab1 is currently light ("Switch to dark mode"); synchronous double-click before commit
+    // idempotently switches to dark rather than reversing, and a subsequent click switches back to light.
+    await tab1.evaluate(() => {
+      const btn = document.querySelector(".theme");
+      btn.click();
+      btn.click();
+    });
+    await tab1.waitForFunction(
+      () =>
+        document.documentElement.dataset.theme === "dark" &&
+        localStorage.getItem("theme") === "dark",
+    );
+    await tab1.locator(".theme").click();
+    await tab1.waitForFunction(
+      () =>
+        document.documentElement.dataset.theme === "light" &&
+        localStorage.getItem("theme") === "light",
+    );
+
+    // Pre-commit storage event switching to dark before clicking visible "Switch to dark mode" stays dark.
+    await tab1.evaluate(() => {
+      localStorage.setItem("theme", "dark");
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: "theme",
+          newValue: "dark",
+          storageArea: localStorage,
+        }),
+      );
+      document.querySelector(".theme").click();
+    });
+    await tab1.waitForFunction(
+      () =>
+        document.documentElement.dataset.theme === "dark" &&
+        localStorage.getItem("theme") === "dark",
+    );
+  });
+
+  // 3. Rapid synchronous clicks on two different Burn Plan toggles preserve both.
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    const p = await ctx.newPage();
+    await p.goto(origin);
+    await p.waitForSelector("article");
+    await p.evaluate(() => {
+      const adds = document.querySelectorAll("article .add");
+      adds[0].click();
+      adds[1].click();
+    });
+    await p.locator(".plan > span").filter({ hasText: /^2$/ }).waitFor();
+    await p.waitForFunction(
+      () => JSON.parse(localStorage.getItem("plan") || "[]").length === 2,
+    );
+  });
+
+  // 4. Rapid double-click on View Full (single history entry) and Close (single history.back).
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    const p = await ctx.newPage();
+    await p.goto(origin + "/submit");
+    await p.locator("header .submit-link").click();
+    await p.waitForURL(origin + "/");
+    await p.waitForSelector("article");
+
+    const histBefore = await p.evaluate(() => history.length);
+    await p.evaluate(() => {
+      const btn = document.querySelector("article .card-actions button:last-child");
+      btn.click();
+      btn.click();
+    });
+    await p.locator("dialog[open]").waitFor();
+    assert.equal((await p.evaluate(() => history.length)) - histBefore, 1);
+
+    await p.evaluate(() => {
+      const closeBtn = document.querySelector('dialog[open] button[aria-label="Close"]');
+      closeBtn.click();
+      closeBtn.click();
+    });
+    await p.locator("dialog").waitFor({ state: "hidden" });
+    await p.waitForFunction(() => location.pathname === "/" && location.hash === "");
+    assert.equal(p.url(), origin + "/");
+  });
+
+  // 5. /submit rapid double-click (pending + fast 45ms) and stale async race on Copy JSON & open blank file.
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    const p = await ctx.newPage();
+    await p.goto(origin + "/submit");
+    await p.locator("#title").fill("Long chaos test draft");
+    await p.locator("#summary").fill("Summary for chaos regression test.");
+    await p.locator("#prompt").fill("Long draft ".repeat(500));
+    await p.locator("#authorHandle").fill("@tester");
+    await p.getByText("Copy JSON & open blank file").waitFor();
+
+    await p.evaluate(() => {
+      window.__opens = [];
+      window.__resolves = [];
+      window.__execCalls = 0;
+      window.open = (...args) => {
+        window.__opens.push(args);
+        return null;
+      };
+      document.execCommand = () => {
+        window.__execCalls += 1;
+        return true;
+      };
+      navigator.clipboard.writeText = () =>
+        new Promise((resolve) => window.__resolves.push(resolve));
+    });
+
+    const link = p.getByText("Copy JSON & open blank file");
+    await link.click();
+    await link.click();
+    assert.equal(await p.evaluate(() => window.__resolves.length), 1);
+    await p.evaluate(() => window.__resolves.shift()());
+    await p.getByRole("status").filter({ hasText: "JSON copied" }).waitFor();
+    assert.equal(await p.evaluate(() => window.__opens.length), 1);
+
+    // Edit form to invalid before async copy rejects; stale fallback must NOT run.
+    await p.evaluate(() => {
+      window.__opens = [];
+      window.__rejects = [];
+      window.__execCalls = 0;
+      navigator.clipboard.writeText = () =>
+        new Promise((_, reject) => window.__rejects.push(reject));
+    });
+    await p.locator("#title").fill("Long chaos test draft v2");
+    await link.click();
+    await p.locator("#title").fill("");
+    await p.evaluate(async () => {
+      window.__rejects.shift()(new Error("stale reject"));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    assert.equal(await p.evaluate(() => window.__opens.length), 0);
+    assert.equal(await p.evaluate(() => window.__execCalls), 0);
+    assert.equal(await p.getByRole("status").filter({ hasText: "JSON copied" }).count(), 0);
+
+    // Fast real-style clipboard completion + 45ms double-click must open only 1 tab.
+    await p.locator("#title").fill("Long chaos test draft v3");
+    await p.getByText("Copy JSON & open blank file").waitFor();
+    await p.evaluate(() => {
+      window.__opens = [];
+      navigator.clipboard.writeText = () => Promise.resolve();
+    });
+    await link.dblclick({ delay: 45 });
+    await p.getByRole("status").filter({ hasText: "JSON copied" }).waitFor();
+    assert.equal(await p.evaluate(() => window.__opens.length), 1);
+
+    // Starting a new accepted export clears previous "JSON copied" feedback if superseded.
+    await p.evaluate(() => {
+      window.__opens = [];
+      window.__rejectIssue = null;
+      navigator.clipboard.writeText = () =>
+        new Promise((_, reject) => {
+          window.__rejectIssue = reject;
+        });
+    });
+    await p.getByText("Copy JSON & open issue").click();
+    await p.waitForFunction(() => typeof window.__rejectIssue === "function");
+    await p.evaluate(async () => {
+      localStorage.setItem("qm:copy-token", "other-tab-token");
+      window.__rejectIssue(new Error("superseded"));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    assert.equal(await p.getByRole("status").filter({ hasText: "JSON copied" }).count(), 0);
+    assert.equal(await p.getByRole("alert").count(), 0);
+    assert.equal(await p.evaluate(() => window.__opens.length), 0);
+  });
+
+  // 6. CopyButton ignores stale out-of-order rejection and never runs stale execCommand fallback.
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    const p = await ctx.newPage();
+    await p.goto(origin);
+    await p.waitForSelector("article");
+    await p.evaluate(() => {
+      window.__calls = [];
+      window.__execCalls = 0;
+      navigator.clipboard.writeText = () =>
+        new Promise((resolve, reject) => window.__calls.push({ resolve, reject }));
+      document.execCommand = () => {
+        window.__execCalls += 1;
+        return true;
+      };
+    });
+    const firstCard = p.locator("article").first();
+    const copyBtn = firstCard.getByText("Copy Prompt");
+    await copyBtn.click();
+    await copyBtn.click();
+    await p.evaluate(() => window.__calls[1].resolve());
+    await firstCard.getByText("Copied").waitFor();
+    await p.evaluate(async () => {
+      window.__calls[0].reject(new Error("stale"));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    assert.equal(await p.evaluate(() => window.__execCalls), 0);
+    assert.equal(await firstCard.locator(".manual").count(), 0);
+    assert.equal(await firstCard.getByText("Copied").count(), 1);
+  });
+
+  // 7. Oversized paste into search keeps URL reloadable (HTTP 200) and survives drawer open/close.
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    const p = await ctx.newPage();
+    await p.goto(origin);
+    await p.waitForSelector("article");
+    const matchingHuge = "slop " + "audit ".repeat(500);
+    await p.getByRole("searchbox").fill(matchingHuge);
+    const filteredCount = await p.locator("article").count();
+    assert.ok(filteredCount > 0 && filteredCount < catalog.length);
+    await p.locator("article").first().getByText("View Full").click();
+    await p.locator("dialog[open]").waitFor();
+    await p.getByRole("button", { name: "Close" }).click();
+    await p.locator("dialog").waitFor({ state: "hidden" });
+    assert.equal(await p.getByRole("searchbox").inputValue(), matchingHuge);
+    assert.equal(await p.locator("article").count(), filteredCount);
+    await p.getByText("Clear filters").click();
+    assert.equal(await p.locator("article").count(), catalog.length);
+
+    await p.getByLabel("Category", { exact: true }).selectOption("Hardening & Security");
+    const huge = "word ".repeat(6000);
+    await p.getByRole("searchbox").fill(huge);
+    const currentUrl = new URL(p.url());
+    assert.ok(currentUrl.href.length < 2200, `URL bloated to ${currentUrl.href.length}`);
+    assert.equal(currentUrl.searchParams.get("category"), "Hardening & Security");
+    assert.equal(currentUrl.searchParams.get("q"), null);
+    assert.equal(await p.getByRole("searchbox").inputValue(), huge);
+    const resp = await p.reload();
+    assert.equal(resp.status(), 200);
+    await p.waitForSelector("article");
+    await p.getByRole("searchbox").fill("a ".repeat(15000));
+    await p.getByText("Clear filters").click();
+    assert.equal(await p.locator("article").count(), catalog.length);
+  });
+
+  // 9. Stale storage events do not revert newer plan/theme state or clobber unsaved quota-failed state.
+  await withContext({ viewport: { width: 1280, height: 800 }, colorScheme: "light" }, async (ctx) => {
+    const p = await ctx.newPage();
+    await p.goto(origin);
+    await p.waitForSelector("article");
+    await p.locator("article .add").nth(0).click();
+    await p.locator("article .add").nth(1).click();
+    await p.locator(".theme").click();
+    await p.locator(".plan > span").filter({ hasText: /^2$/ }).waitFor();
+    await p.waitForSelector('html[data-theme="dark"]');
+
+    // Dispatch stale storage events carrying outdated newValue while localStorage holds newer values.
+    await p.evaluate(() => {
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: "plan",
+          newValue: JSON.stringify(["slop-audit"]),
+          storageArea: localStorage,
+        }),
+      );
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: "theme",
+          newValue: "light",
+          storageArea: localStorage,
+        }),
+      );
+    });
+    assert.equal(await p.locator(".plan > span").innerText(), "2");
+    assert.equal(await p.locator("html").getAttribute("data-theme"), "dark");
+
+    // Pre-commit storage event + click on visible Remove keeps cleared plan empty (no reversed Add).
+    await p.evaluate(() => {
+      localStorage.setItem("plan", "[]");
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: "plan",
+          newValue: "[]",
+          storageArea: localStorage,
+        }),
+      );
+      document.querySelector("article .add").click();
+    });
+    await p.locator(".plan > span").filter({ hasText: /^0$/ }).waitFor();
+    assert.equal(await p.evaluate(() => localStorage.getItem("plan")), "[]");
+
+    // Pre-commit storage event + click on visible Add keeps added item present (no reversed Remove).
+    const firstId = catalog[0].id;
+    await p.evaluate((id) => {
+      const raw = JSON.stringify([id]);
+      localStorage.setItem("plan", raw);
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: "plan",
+          newValue: raw,
+          storageArea: localStorage,
+        }),
+      );
+      document.querySelector("article .add").click();
+    }, firstId);
+    await p.locator(".plan > span").filter({ hasText: /^1$/ }).waitFor();
+    assert.deepEqual(JSON.parse(await p.evaluate(() => localStorage.getItem("plan"))), [firstId]);
+  });
+
+  // 8. Corrupted theme/plan recovery, QuotaExceededError resilience, and offline -> reconnect.
+  await withContext({ viewport: { width: 1280, height: 800 }, colorScheme: "dark" }, async (ctx) => {
+    const p = await ctx.newPage();
+    await p.addInitScript(() => {
+      localStorage.setItem("theme", "corrupted");
+      localStorage.setItem("plan", "{broken");
+    });
+    await p.goto(origin);
+    await p.waitForSelector("article");
+    assert.equal(await p.locator("html").getAttribute("data-theme"), "dark");
+    assert.equal(await p.locator(".plan > span").innerText(), "0");
+  });
+
+  await withContext({ viewport: { width: 1280, height: 800 }, colorScheme: "light" }, async (ctx) => {
+    const p = await ctx.newPage();
+    await p.addInitScript(() => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException("QuotaExceededError", "QuotaExceededError");
+      };
+    });
+    await p.goto(origin);
+    await p.waitForSelector("article");
+    await p.locator("article .add").nth(0).click();
+    await p.locator("article .add").nth(1).click();
+    await p.locator(".theme").click();
+    await p.locator(".plan > span").filter({ hasText: /^2$/ }).waitFor();
+    await p.waitForSelector('html[data-theme="dark"]');
+
+    // Incoming storage events must not wipe unsaved in-memory state when storage has not changed.
+    await p.evaluate(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: "plan", newValue: null }));
+      window.dispatchEvent(new StorageEvent("storage", { key: "theme", newValue: null }));
+    });
+    await p.locator(".plan > span").filter({ hasText: /^2$/ }).waitFor();
+    assert.equal(await p.locator("html").getAttribute("data-theme"), "dark");
+  });
+
+  // 10. Cross-tab clipboard freshness: Tab A's delayed rejection must not overwrite Tab B's copy.
+  await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
+    await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
+    const tabA = await ctx.newPage();
+    const tabB = await ctx.newPage();
+    await tabA.goto(origin);
+    await tabB.goto(origin);
+    await tabA.waitForSelector("article");
+    await tabB.waitForSelector("article");
+
+    await tabA.evaluate(() => {
+      window.__execA = 0;
+      window.__rejectA = null;
+      navigator.clipboard.writeText = () =>
+        new Promise((_, reject) => {
+          window.__rejectA = reject;
+        });
+      document.execCommand = () => {
+        window.__execA += 1;
+        return true;
+      };
+    });
+
+    await tabA.bringToFront();
+    await tabA.locator("article").nth(0).getByText("Copy Prompt").click();
+    await tabA.waitForFunction(() => typeof window.__rejectA === "function");
+
+    await tabB.bringToFront();
+    await tabB.locator("article").nth(1).getByText("Copy Prompt").click();
+    await tabB.locator("article").nth(1).getByText("Copied").waitFor();
+    assert.equal(
+      await tabB.evaluate(() => navigator.clipboard.readText()),
+      catalog[1].prompt,
+    );
+
+    await tabA.bringToFront();
+    await tabA.evaluate(async () => {
+      window.__rejectA(new Error("late tabA failure"));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    assert.equal(await tabA.evaluate(() => window.__execA), 0);
+    assert.equal(await tabA.locator("article").nth(0).locator(".manual").count(), 0);
+    assert.equal(
+      await tabA.evaluate(() => navigator.clipboard.readText()),
+      catalog[1].prompt,
+    );
+    assert.equal(await tabA.evaluate(() => localStorage.getItem("qm:copy-token")), null);
+  });
+
+  await withContext({ viewport: { width: 1280, height: 800 }, colorScheme: "light" }, async (ctx) => {
+    const p = await ctx.newPage();
+    await p.goto(origin);
+    await p.waitForSelector("article");
+    await ctx.setOffline(true);
+    await p.locator("article .add").nth(0).click();
+    await p.locator(".theme").click();
+    await p.locator("article").first().getByText("View Full").click();
+    await p.locator("dialog[open]").waitFor();
+    await p.getByRole("button", { name: "Close" }).click();
+    await p.locator("dialog").waitFor({ state: "hidden" });
+    await ctx.setOffline(false);
+    await p.reload();
+    await p.waitForSelector("article");
+    assert.equal(await p.locator(".plan > span").innerText(), "1");
+    assert.equal(await p.locator("html").getAttribute("data-theme"), "dark");
+  });
+
+  console.log("Chaos regression suite OK");
 } finally {
   await browser.close();
 }

@@ -21,6 +21,7 @@ import {
   Plan,
   Detail,
   Drawer,
+  invalidateCopies,
 } from "./Actions.tsx";
 import { Card } from "./Card.tsx";
 import { Submit } from "./Submit.tsx";
@@ -37,10 +38,67 @@ function local(key: string) {
 function save(key: string, value: string) {
   try {
     localStorage.setItem(key, value);
+    return true;
   } catch {
     /* Storage may be disabled. */
+    return false;
   }
 }
+export function parseTheme(value: string | null | undefined) {
+  return value === "light" || value === "dark" ? value : null;
+}
+export type StorageSyncState = {
+  lastStored: string | null;
+  unsaved: boolean;
+};
+
+export function resolveStorageSync(
+  eventKey: string | null,
+  targetKey: string,
+  readCurrent: () => string | null,
+  lastStored: string | null,
+  hasUnsavedLocal: boolean,
+): { apply: false } | { apply: true; raw: string | null } {
+  if (eventKey !== null && eventKey !== targetKey) return { apply: false };
+  const current = readCurrent();
+  if (hasUnsavedLocal && current === lastStored) return { apply: false };
+  return { apply: true, raw: current };
+}
+
+export function commitThemeStep(
+  nextDark: boolean,
+  read: () => string | null,
+  write: (value: string) => boolean,
+): { dark: boolean; state: StorageSyncState } {
+  const stored = read();
+  const value = nextDark ? "dark" : "light";
+  if (write(value)) {
+    return { dark: nextDark, state: { lastStored: value, unsaved: false } };
+  }
+  return { dark: nextDark, state: { lastStored: stored, unsaved: true } };
+}
+
+export function reconcileThemeOnSubscribe(
+  state: StorageSyncState,
+  read: () => string | null,
+  mediaMatches: boolean,
+): { apply: false } | { apply: true; dark: boolean; state: StorageSyncState } {
+  const sync = resolveStorageSync(
+    "theme",
+    "theme",
+    read,
+    state.lastStored,
+    state.unsaved,
+  );
+  if (!sync.apply) return { apply: false };
+  const saved = parseTheme(sync.raw);
+  return {
+    apply: true,
+    dark: saved ? saved === "dark" : mediaMatches,
+    state: { lastStored: sync.raw, unsaved: false },
+  };
+}
+
 function Theme() {
   const [media] = useState(() =>
     typeof matchMedia === "function"
@@ -49,27 +107,68 @@ function Theme() {
   );
   const [dark, set] = useState(() => {
     const saved =
-      (typeof document !== "undefined"
-        ? document.documentElement.dataset.theme
-        : undefined) || local("theme");
+      parseTheme(
+        typeof document !== "undefined"
+          ? document.documentElement.dataset.theme
+          : undefined,
+      ) ?? parseTheme(local("theme"));
     return saved ? saved === "dark" : Boolean(media?.matches);
+  });
+  const themeSyncRef = useRef<StorageSyncState>({
+    lastStored: local("theme"),
+    unsaved: false,
   });
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    if (!media) return;
-    const change = () => {
-      if (!local("theme")) set(media.matches);
+  }, [dark]);
+  useEffect(() => {
+    const syncFromStorage = (eventKey: string | null) => {
+      const sync = resolveStorageSync(
+        eventKey,
+        "theme",
+        () => local("theme"),
+        themeSyncRef.current.lastStored,
+        themeSyncRef.current.unsaved,
+      );
+      if (!sync.apply) return;
+      themeSyncRef.current = { lastStored: sync.raw, unsaved: false };
+      const saved = parseTheme(sync.raw);
+      set(saved ? saved === "dark" : Boolean(media?.matches));
     };
-    media.addEventListener("change", change);
-    return () => media.removeEventListener("change", change);
-  }, [dark, media]);
+    const initial = reconcileThemeOnSubscribe(
+      themeSyncRef.current,
+      () => local("theme"),
+      Boolean(media?.matches),
+    );
+    if (initial.apply) {
+      themeSyncRef.current = initial.state;
+      set(initial.dark);
+    }
+    const syncStorage = (e: StorageEvent) => syncFromStorage(e.key);
+    window.addEventListener("storage", syncStorage);
+    const change = () => {
+      if (!themeSyncRef.current.unsaved && !parseTheme(local("theme")))
+        set(Boolean(media?.matches));
+    };
+    media?.addEventListener("change", change);
+    return () => {
+      window.removeEventListener("storage", syncStorage);
+      media?.removeEventListener("change", change);
+    };
+  }, [media]);
   return (
     <button
       className="icon theme"
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       onClick={() => {
-        save("theme", dark ? "light" : "dark");
-        set(!dark);
+        const nextDark = !dark;
+        const outcome = commitThemeStep(
+          nextDark,
+          () => local("theme"),
+          (value) => save("theme", value),
+        );
+        themeSyncRef.current = outcome.state;
+        set(outcome.dark);
       }}
     >
       {dark ? <Sun /> : <Moon />}
@@ -194,22 +293,101 @@ export function restorePlan(saved: string | null): Playbook[] {
   }
 }
 
+export type PlanMutation =
+  | { type: "add"; playbook: Playbook }
+  | { type: "remove"; playbook: Playbook }
+  | { type: "clear" };
+
+export function applyPlanMutation(
+  list: Playbook[],
+  mutation: PlanMutation,
+): Playbook[] {
+  if (mutation.type === "clear") return [];
+  if (mutation.type === "add") {
+    return list.some((row) => row.id === mutation.playbook.id)
+      ? list
+      : [...list, mutation.playbook];
+  }
+  return list.filter((row) => row.id !== mutation.playbook.id);
+}
+
+export function planToggleMutation(
+  renderedList: Playbook[],
+  playbook: Playbook,
+): PlanMutation {
+  return {
+    type: renderedList.some((row) => row.id === playbook.id) ? "remove" : "add",
+    playbook,
+  };
+}
+
+export function commitPlanStep(
+  mutation: PlanMutation,
+  currentList: Playbook[],
+  state: StorageSyncState,
+  read: () => string | null,
+  write: (value: string) => boolean,
+): { list: Playbook[]; state: StorageSyncState } {
+  const stored = read();
+  const base =
+    state.unsaved && stored === state.lastStored
+      ? currentList
+      : restorePlan(stored);
+  const list = applyPlanMutation(base, mutation);
+  const serialized = JSON.stringify(list.map((row) => row.id));
+  if (write(serialized)) {
+    return { list, state: { lastStored: serialized, unsaved: false } };
+  }
+  return { list, state: { lastStored: stored, unsaved: true } };
+}
+
+const MAX_URL_QUERY = 2000;
+export function buildFilterUrl(pathname: string, next: Filters) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(next))
+    if (value) query.set(key, value);
+  if (query.toString().length > MAX_URL_QUERY) query.delete("q");
+  return pathname + (query.size ? "?" + query : "");
+}
+
+export function mergeOmittedQuery(
+  nextFilters: Filters,
+  pathSearch: string,
+  omitted: { key: string; q: string } | null,
+): Filters {
+  if (!omitted || nextFilters.q || pathSearch !== omitted.key)
+    return nextFilters;
+  return { ...nextFilters, q: omitted.q };
+}
+
 export function App() {
   const [{ filters, id }, setUrl] = useState(readUrl);
   const [show, setShow] = useState<"plan" | "handoff" | null>(null);
   const [list, setList] = useState(() => restorePlan(local("plan")));
-  function savePlan(next: Playbook[]) {
-    setList(next);
-    save("plan", JSON.stringify(next.map((row) => row.id)));
+  const listRef = useRef(list);
+  const planSyncRef = useRef<StorageSyncState>({
+    lastStored: local("plan"),
+    unsaved: false,
+  });
+  const closingDetailRef = useRef(false);
+  const omittedQueryRef = useRef<{ key: string; q: string } | null>(null);
+  function commitPlan(mutation: PlanMutation) {
+    const outcome = commitPlanStep(
+      mutation,
+      listRef.current,
+      planSyncRef.current,
+      () => local("plan"),
+      (value) => save("plan", value),
+    );
+    listRef.current = outcome.list;
+    planSyncRef.current = outcome.state;
+    setList(outcome.list);
   }
   const plan = {
-    clear: () => savePlan([]),
+    clear: () => commitPlan({ type: "clear" }),
     list,
     toggle(p: Playbook) {
-      const next = list.includes(p)
-        ? list.filter((row) => row !== p)
-        : [...list, p];
-      savePlan(next);
+      commitPlan(planToggleMutation(list, p));
     },
   };
   const path = location.pathname.replace(/\/(?:index\.html)?$/, "");
@@ -218,9 +396,37 @@ export function App() {
   const current = !submit && catalog.find((p) => p.id === id);
   const matches = filter(filters);
   useEffect(() => {
+    const syncFromStorage = (eventKey: string | null) => {
+      const sync = resolveStorageSync(
+        eventKey,
+        "plan",
+        () => local("plan"),
+        planSyncRef.current.lastStored,
+        planSyncRef.current.unsaved,
+      );
+      if (!sync.apply) return;
+      planSyncRef.current = { lastStored: sync.raw, unsaved: false };
+      const restored = restorePlan(sync.raw);
+      listRef.current = restored;
+      setList(restored);
+    };
+    syncFromStorage("plan");
+    const syncStorage = (e: StorageEvent) => syncFromStorage(e.key);
+    window.addEventListener("storage", syncStorage);
+    return () => window.removeEventListener("storage", syncStorage);
+  }, []);
+  useEffect(() => {
     const sync = () => {
+      closingDetailRef.current = false;
       setShow(null);
-      setUrl(readUrl());
+      const next = readUrl();
+      const merged = mergeOmittedQuery(
+        next.filters,
+        location.pathname + location.search,
+        omittedQueryRef.current,
+      );
+      if (merged === next.filters) omittedQueryRef.current = null;
+      setUrl({ filters: merged, id: next.id });
     };
     window.addEventListener("popstate", sync);
     window.addEventListener("hashchange", sync);
@@ -244,27 +450,48 @@ export function App() {
     )!.content = document.title;
   }, [current, page]);
   function update(next: Filters) {
-    const query = new URLSearchParams();
+    closingDetailRef.current = false;
+    const clean: Filters = {};
     for (const [key, value] of Object.entries(next))
-      if (value) query.set(key, value);
-    history.replaceState(
-      null,
-      "",
-      location.pathname + (query.size ? "?" + query : ""),
-    );
-    setUrl(readUrl());
+      if (value) clean[key as keyof Filters] = value;
+    const url = buildFilterUrl(location.pathname, clean);
+    const omittedQ =
+      !!clean.q && !new URLSearchParams(url.split("?")[1] || "").has("q");
+    try {
+      history.replaceState(null, "", url);
+    } catch {
+      /* History updates may be throttled or restricted. */
+    }
+    omittedQueryRef.current = omittedQ
+      ? { key: location.pathname + location.search, q: clean.q! }
+      : null;
+    setUrl({ filters: clean, id: "" });
   }
   function open(p: Playbook) {
-    history.pushState({ detail: true }, "", "#" + p.id);
-    setUrl(readUrl());
+    closingDetailRef.current = false;
+    const hash = "#" + p.id;
+    if (location.hash !== hash) {
+      try {
+        history.pushState({ detail: true }, "", hash);
+      } catch {
+        /* History updates may be throttled or restricted. */
+      }
+    }
+    setUrl((prev) => ({ filters: prev.filters, id: p.id }));
   }
   function close() {
+    invalidateCopies();
     if (show) {
       setShow(null);
       return;
     }
-    if (history.state?.detail) history.back();
-    else update(filters);
+    if (history.state?.detail && history.length > 1) {
+      if (closingDetailRef.current) return;
+      closingDetailRef.current = true;
+      history.back();
+    } else {
+      update(filters);
+    }
   }
   return (
     <>

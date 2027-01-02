@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   CheckCircle2,
   CircleDot,
@@ -16,7 +16,7 @@ import {
   slugify,
 } from "./submission.ts";
 import { Card } from "./Card.tsx";
-import { CopyButton, copyText } from "./Actions.tsx";
+import { CopyButton, StaleCopyError, copyText } from "./Actions.tsx";
 
 const taken = new Set(catalog.map((p) => p.slug));
 const options = {
@@ -82,6 +82,47 @@ export function prepareDraft(draft: Submission) {
   return { effectiveDraft, ...prepareSubmission(effectiveDraft, taken) };
 }
 
+export const PASTE_COOLDOWN_MS = 800;
+export function isDuplicatePasteLaunch(
+  last: { href: string; json: string; at: number } | null,
+  href: string,
+  json: string,
+  now: number,
+) {
+  return (
+    !!last &&
+    last.href === href &&
+    last.json === json &&
+    now - last.at < PASTE_COOLDOWN_MS
+  );
+}
+
+export async function runPasteCopy(
+  href: string,
+  json: string,
+  copy: (text: string) => Promise<void>,
+  isCurrent: () => boolean,
+  onStart?: () => void,
+): Promise<
+  { status: "stale" } | { status: "done"; result: { href: string; copied: boolean } }
+> {
+  onStart?.();
+  let stale = false;
+  const result = await copyForPaste(href, json, async (text) => {
+    try {
+      await copy(text);
+    } catch (error) {
+      if (error instanceof StaleCopyError) {
+        stale = true;
+        return;
+      }
+      throw error;
+    }
+  });
+  if (stale || !isCurrent()) return { status: "stale" };
+  return { status: "done", result };
+}
+
 export function Submit() {
   const [draft, setDraft] = useState(initial);
   const [manualSlug, setManualSlug] = useState(false);
@@ -90,6 +131,19 @@ export function Submit() {
     href: string;
     copied: boolean;
   }>();
+  const mounted = useRef(true);
+  const pasteToken = useRef(0);
+  const pasting = useRef(false);
+  const lastLaunch = useRef<{ href: string; json: string; at: number } | null>(
+    null,
+  );
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      pasteToken.current += 1;
+    };
+  }, []);
   const { effectiveDraft, errors, output } = prepareDraft(draft);
   const invalidFields = fields.filter((key) => errors[key]);
   const count = invalidFields.length;
@@ -107,8 +161,13 @@ export function Submit() {
       "aria-describedby": invalid ? key + "-error" : undefined,
       onBlur: () => {
         setTouched((prev) => new Set(prev).add(key));
-        if (key === "authorHandle" && effectiveDraft.authorHandle !== draft.authorHandle) {
-          setDraft({ ...draft, authorHandle: effectiveDraft.authorHandle });
+        if (key === "authorHandle") {
+          setDraft((prev) => {
+            const normalized = normalizeHandle(prev.authorHandle);
+            return normalized === prev.authorHandle
+              ? prev
+              : { ...prev, authorHandle: normalized };
+          });
         }
       },
       onChange: (
@@ -117,13 +176,16 @@ export function Submit() {
         >,
       ) => {
         const value = e.target.value;
+        pasteToken.current += 1;
+        pasting.current = false;
+        lastLaunch.current = null;
         setPasteResult(undefined);
         if (key === "slug") setManualSlug(!!value);
-        setDraft({
-          ...draft,
+        setDraft((prev) => ({
+          ...prev,
           [key]: value,
           ...(key === "title" && !manualSlug && { slug: slugify(value) }),
-        });
+        }));
       },
     };
   }
@@ -132,11 +194,31 @@ export function Submit() {
   }
   async function paste(e: React.MouseEvent<HTMLAnchorElement>) {
     e.preventDefault();
-    if (!output) return;
+    if (!output || pasting.current) return;
     const href = e.currentTarget.href;
-    const result = await copyForPaste(href, output.json, copyText);
-    setPasteResult(result);
-    if (result.copied) window.open(href, "_blank", "noopener,noreferrer");
+    const json = output.json;
+    if (isDuplicatePasteLaunch(lastLaunch.current, href, json, Date.now()))
+      return;
+    const token = ++pasteToken.current;
+    pasting.current = true;
+    const isCurrent = () => mounted.current && pasteToken.current === token;
+    try {
+      const outcome = await runPasteCopy(
+        href,
+        json,
+        (text) => copyText(text, isCurrent),
+        isCurrent,
+        () => setPasteResult(undefined),
+      );
+      if (outcome.status !== "done") return;
+      setPasteResult(outcome.result);
+      if (outcome.result.copied) {
+        lastLaunch.current = { href, json, at: Date.now() };
+        window.open(href, "_blank", "noopener,noreferrer");
+      }
+    } finally {
+      if (pasteToken.current === token) pasting.current = false;
+    }
   }
   return (
     <section className="builder">
