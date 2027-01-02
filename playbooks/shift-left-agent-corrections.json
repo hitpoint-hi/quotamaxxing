@@ -1,0 +1,15 @@
+{
+  "slug": "shift-left-agent-corrections",
+  "origin": "Community",
+  "title": "Shift agent corrections left into mechanical checks",
+  "category": "Tests & Regressions",
+  "size": "15m Quick Win",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Right after correcting an agent mistake, turn the fix into the earliest enforceable check, from strict types and lint rules down to tests before touching prompt docs.",
+  "prompt": "Stay read-only first. If the mistake I just corrected is ambiguous, ask me to point to the exact diff or failure before inspecting the code. Record the starting commit.\n\nDiagnose why that mistake could slip past the current toolchain. Push prevention as far left in the development loop as possible by walking this ladder in strict order and picking the earliest level that actually blocks the failure class:\n\n1. Strict types, discriminated unions or schema validation so the invalid state fails at compile time.\n2. A compiler flag, existing lint rule or small custom AST rule that catches the bug in the editor and CI before tests run.\n3. A focused deterministic unit test, integration test or pre-commit check.\n4. One short rule in AGENTS.md or CLAUDE.md, only when mechanical enforcement is impossible. Do not bloat prompt docs with rules a type check or linter can enforce.\n\nShow me the root cause, the chosen ladder rung, why higher rungs cannot cover it and the exact files you plan to change. Wait for my approval before editing anything.\n\nAfter approval, work on a separate local branch. Implement the guardrail and prove it works before finishing: reproduce the original mistake against the new check and confirm the check fails with a clear error, then restore or apply the fix and verify the check and existing suite pass cleanly.\n\nBefore deleting code, have an independent reviewer check its callers. Report the failing-then-passing proof, exact commands run, any gaps the guardrail still misses and rollback steps to the starting commit. Ask before pushing, publishing, merging or deploying.",
+  "authorHandle": "@poteto",
+  "sourceUrl": "https://x.com/poteto/status/2134680206749352047",
+  "date": "2026-12-20",
+  "engagement": "17,886 likes, 6,679 bookmarks, 456 reposts, 1,847,222 views"
+}
