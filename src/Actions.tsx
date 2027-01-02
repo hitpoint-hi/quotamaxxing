@@ -60,15 +60,26 @@ export function CopyButton({
   const [copied, setCopied] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const timeout = useRef<number>(undefined);
-  useEffect(() => () => clearTimeout(timeout.current), []);
+  const request = useRef(0);
+  useEffect(
+    () => () => {
+      request.current += 1;
+      clearTimeout(timeout.current);
+    },
+    [value],
+  );
   async function copy() {
+    const id = ++request.current;
     try {
       await copyText(value);
+      if (request.current !== id) return;
       setCopied(true);
       setBlocked(false);
       clearTimeout(timeout.current);
       timeout.current = window.setTimeout(() => setCopied(false), 1800);
     } catch {
+      if (request.current !== id) return;
+      setCopied(false);
       setBlocked(true);
     }
   }

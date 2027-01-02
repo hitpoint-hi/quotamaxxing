@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   CheckCircle2,
   CircleDot,
@@ -90,6 +90,14 @@ export function Submit() {
     href: string;
     copied: boolean;
   }>();
+  const pasteToken = useRef(0);
+  const pasting = useRef(false);
+  useEffect(
+    () => () => {
+      pasteToken.current += 1;
+    },
+    [],
+  );
   const { effectiveDraft, errors, output } = prepareDraft(draft);
   const invalidFields = fields.filter((key) => errors[key]);
   const count = invalidFields.length;
@@ -107,8 +115,13 @@ export function Submit() {
       "aria-describedby": invalid ? key + "-error" : undefined,
       onBlur: () => {
         setTouched((prev) => new Set(prev).add(key));
-        if (key === "authorHandle" && effectiveDraft.authorHandle !== draft.authorHandle) {
-          setDraft({ ...draft, authorHandle: effectiveDraft.authorHandle });
+        if (key === "authorHandle") {
+          setDraft((prev) => {
+            const normalized = normalizeHandle(prev.authorHandle);
+            return normalized === prev.authorHandle
+              ? prev
+              : { ...prev, authorHandle: normalized };
+          });
         }
       },
       onChange: (
@@ -117,13 +130,15 @@ export function Submit() {
         >,
       ) => {
         const value = e.target.value;
+        pasteToken.current += 1;
+        pasting.current = false;
         setPasteResult(undefined);
         if (key === "slug") setManualSlug(!!value);
-        setDraft({
-          ...draft,
+        setDraft((prev) => ({
+          ...prev,
           [key]: value,
           ...(key === "title" && !manualSlug && { slug: slugify(value) }),
-        });
+        }));
       },
     };
   }
@@ -132,11 +147,18 @@ export function Submit() {
   }
   async function paste(e: React.MouseEvent<HTMLAnchorElement>) {
     e.preventDefault();
-    if (!output) return;
+    if (!output || pasting.current) return;
     const href = e.currentTarget.href;
-    const result = await copyForPaste(href, output.json, copyText);
-    setPasteResult(result);
-    if (result.copied) window.open(href, "_blank", "noopener,noreferrer");
+    const token = ++pasteToken.current;
+    pasting.current = true;
+    try {
+      const result = await copyForPaste(href, output.json, copyText);
+      if (pasteToken.current !== token) return;
+      setPasteResult(result);
+      if (result.copied) window.open(href, "_blank", "noopener,noreferrer");
+    } finally {
+      if (pasteToken.current === token) pasting.current = false;
+    }
   }
   return (
     <section className="builder">

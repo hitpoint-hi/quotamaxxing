@@ -37,9 +37,14 @@ function local(key: string) {
 function save(key: string, value: string) {
   try {
     localStorage.setItem(key, value);
+    return true;
   } catch {
     /* Storage may be disabled. */
+    return false;
   }
+}
+export function parseTheme(value: string | null | undefined) {
+  return value === "light" || value === "dark" ? value : null;
 }
 function Theme() {
   const [media] = useState(() =>
@@ -49,27 +54,42 @@ function Theme() {
   );
   const [dark, set] = useState(() => {
     const saved =
-      (typeof document !== "undefined"
-        ? document.documentElement.dataset.theme
-        : undefined) || local("theme");
+      parseTheme(
+        typeof document !== "undefined"
+          ? document.documentElement.dataset.theme
+          : undefined,
+      ) ?? parseTheme(local("theme"));
     return saved ? saved === "dark" : Boolean(media?.matches);
   });
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    if (!media) return;
-    const change = () => {
-      if (!local("theme")) set(media.matches);
+  }, [dark]);
+  useEffect(() => {
+    const syncStorage = (e: StorageEvent) => {
+      if (e.key !== null && e.key !== "theme") return;
+      const saved = parseTheme(e.key === "theme" ? e.newValue : local("theme"));
+      set(saved ? saved === "dark" : Boolean(media?.matches));
     };
-    media.addEventListener("change", change);
-    return () => media.removeEventListener("change", change);
-  }, [dark, media]);
+    window.addEventListener("storage", syncStorage);
+    const change = () => {
+      if (!parseTheme(local("theme"))) set(Boolean(media?.matches));
+    };
+    media?.addEventListener("change", change);
+    return () => {
+      window.removeEventListener("storage", syncStorage);
+      media?.removeEventListener("change", change);
+    };
+  }, [media]);
   return (
     <button
       className="icon theme"
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       onClick={() => {
-        save("theme", dark ? "light" : "dark");
-        set(!dark);
+        set((prev) => {
+          const next = !prev;
+          save("theme", next ? "dark" : "light");
+          return next;
+        });
       }}
     >
       {dark ? <Sun /> : <Moon />}
@@ -194,22 +214,44 @@ export function restorePlan(saved: string | null): Playbook[] {
   }
 }
 
+export function togglePlan(list: Playbook[], p: Playbook) {
+  return list.some((row) => row.id === p.id)
+    ? list.filter((row) => row.id !== p.id)
+    : [...list, p];
+}
+
+const MAX_URL_QUERY = 2000;
+export function buildFilterUrl(pathname: string, next: Filters) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(next))
+    if (value) query.set(key, value);
+  if (query.toString().length > MAX_URL_QUERY) query.delete("q");
+  return pathname + (query.size ? "?" + query : "");
+}
+
 export function App() {
   const [{ filters, id }, setUrl] = useState(readUrl);
   const [show, setShow] = useState<"plan" | "handoff" | null>(null);
   const [list, setList] = useState(() => restorePlan(local("plan")));
+  const listRef = useRef(list);
+  const lastStoredPlanRef = useRef<string | null>(local("plan"));
+  const closingDetailRef = useRef(false);
   function savePlan(next: Playbook[]) {
+    listRef.current = next;
     setList(next);
-    save("plan", JSON.stringify(next.map((row) => row.id)));
+    const serialized = JSON.stringify(next.map((row) => row.id));
+    if (save("plan", serialized)) lastStoredPlanRef.current = serialized;
   }
   const plan = {
     clear: () => savePlan([]),
     list,
     toggle(p: Playbook) {
-      const next = list.includes(p)
-        ? list.filter((row) => row !== p)
-        : [...list, p];
-      savePlan(next);
+      const stored = local("plan");
+      const base =
+        stored !== lastStoredPlanRef.current
+          ? restorePlan(stored)
+          : listRef.current;
+      savePlan(togglePlan(base, p));
     },
   };
   const path = location.pathname.replace(/\/(?:index\.html)?$/, "");
@@ -218,7 +260,20 @@ export function App() {
   const current = !submit && catalog.find((p) => p.id === id);
   const matches = filter(filters);
   useEffect(() => {
+    const syncStorage = (e: StorageEvent) => {
+      if (e.key !== null && e.key !== "plan") return;
+      const raw = e.key === "plan" ? e.newValue : local("plan");
+      lastStoredPlanRef.current = raw;
+      const restored = restorePlan(raw);
+      listRef.current = restored;
+      setList(restored);
+    };
+    window.addEventListener("storage", syncStorage);
+    return () => window.removeEventListener("storage", syncStorage);
+  }, []);
+  useEffect(() => {
     const sync = () => {
+      closingDetailRef.current = false;
       setShow(null);
       setUrl(readUrl());
     };
@@ -244,27 +299,41 @@ export function App() {
     )!.content = document.title;
   }, [current, page]);
   function update(next: Filters) {
-    const query = new URLSearchParams();
+    closingDetailRef.current = false;
+    const clean: Filters = {};
     for (const [key, value] of Object.entries(next))
-      if (value) query.set(key, value);
-    history.replaceState(
-      null,
-      "",
-      location.pathname + (query.size ? "?" + query : ""),
-    );
-    setUrl(readUrl());
+      if (value) clean[key as keyof Filters] = value;
+    try {
+      history.replaceState(null, "", buildFilterUrl(location.pathname, clean));
+    } catch {
+      /* History updates may be throttled or restricted. */
+    }
+    setUrl({ filters: clean, id: "" });
   }
   function open(p: Playbook) {
-    history.pushState({ detail: true }, "", "#" + p.id);
-    setUrl(readUrl());
+    closingDetailRef.current = false;
+    const hash = "#" + p.id;
+    if (location.hash !== hash) {
+      try {
+        history.pushState({ detail: true }, "", hash);
+      } catch {
+        /* History updates may be throttled or restricted. */
+      }
+    }
+    setUrl((prev) => ({ filters: prev.filters, id: p.id }));
   }
   function close() {
     if (show) {
       setShow(null);
       return;
     }
-    if (history.state?.detail) history.back();
-    else update(filters);
+    if (history.state?.detail && history.length > 1) {
+      if (closingDetailRef.current) return;
+      closingDetailRef.current = true;
+      history.back();
+    } else {
+      update(filters);
+    }
   }
   return (
     <>

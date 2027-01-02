@@ -57,7 +57,7 @@ export function createFilter(catalog: Playbook[]) {
     ] as const,
   }));
   return function filter(filters: Filters) {
-    const terms = filters.q?.toLowerCase().match(/\S+/g) ?? [];
+    const terms = [...new Set(filters.q?.toLowerCase().match(/\S+/g) ?? [])];
     const matches = index.flatMap(({ p, fields }) => {
       if (keys.some((k) => filters[k] && p[k] !== filters[k])) return [];
       let score = 0;
