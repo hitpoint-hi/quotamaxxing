@@ -26,15 +26,24 @@ import {
   type Wrapper,
 } from "./engine.ts";
 
-export async function copyText(text: string) {
+export class StaleCopyError extends Error {}
+let latestCopy = 0;
+
+export async function copyText(
+  text: string,
+  isCurrent: () => boolean = () => true,
+) {
+  const seq = ++latestCopy;
+  const fresh = () => seq === latestCopy && isCurrent();
   if (navigator.clipboard) {
     try {
       await navigator.clipboard.writeText(text);
       return;
     } catch {
-      /* Fall back on HTTP and restricted browsers. */
+      /* Fall back on HTTP and restricted browsers only while still current. */
     }
   }
+  if (!fresh()) throw new StaleCopyError("Copy superseded");
   const el = document.createElement("textarea");
   el.value = text;
   el.className = "clipboard";
@@ -60,7 +69,16 @@ export function CopyButton({
   const [copied, setCopied] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const timeout = useRef<number>(undefined);
+  const mounted = useRef(true);
   const request = useRef(0);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      request.current += 1;
+      clearTimeout(timeout.current);
+    };
+  }, []);
   useEffect(
     () => () => {
       request.current += 1;
@@ -70,15 +88,16 @@ export function CopyButton({
   );
   async function copy() {
     const id = ++request.current;
+    const isCurrent = () => mounted.current && request.current === id;
     try {
-      await copyText(value);
-      if (request.current !== id) return;
+      await copyText(value, isCurrent);
+      if (!isCurrent()) return;
       setCopied(true);
       setBlocked(false);
       clearTimeout(timeout.current);
       timeout.current = window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      if (request.current !== id) return;
+    } catch (error) {
+      if (!isCurrent() || error instanceof StaleCopyError) return;
       setCopied(false);
       setBlocked(true);
     }

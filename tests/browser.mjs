@@ -685,7 +685,7 @@ try {
     assert.equal(p.url(), origin + "/");
   });
 
-  // 5. /submit rapid double-click and stale async race on Copy JSON & open blank file.
+  // 5. /submit rapid double-click (pending + fast 45ms) and stale async race on Copy JSON & open blank file.
   await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
     const p = await ctx.newPage();
     await p.goto(origin + "/submit");
@@ -698,9 +698,14 @@ try {
     await p.evaluate(() => {
       window.__opens = [];
       window.__resolves = [];
+      window.__execCalls = 0;
       window.open = (...args) => {
         window.__opens.push(args);
         return null;
+      };
+      document.execCommand = () => {
+        window.__execCalls += 1;
+        return true;
       };
       navigator.clipboard.writeText = () =>
         new Promise((resolve) => window.__resolves.push(resolve));
@@ -714,32 +719,52 @@ try {
     await p.getByRole("status").filter({ hasText: "JSON copied" }).waitFor();
     assert.equal(await p.evaluate(() => window.__opens.length), 1);
 
-    // Edit form to invalid before async copy finishes; stale completion must be ignored.
+    // Edit form to invalid before async copy rejects; stale fallback must NOT run.
     await p.evaluate(() => {
       window.__opens = [];
-      window.__resolves = [];
+      window.__rejects = [];
+      window.__execCalls = 0;
+      navigator.clipboard.writeText = () =>
+        new Promise((_, reject) => window.__rejects.push(reject));
     });
+    await p.locator("#title").fill("Long chaos test draft v2");
     await link.click();
     await p.locator("#title").fill("");
     await p.evaluate(async () => {
-      window.__resolves.shift()();
+      window.__rejects.shift()(new Error("stale reject"));
       await Promise.resolve();
       await Promise.resolve();
     });
     assert.equal(await p.evaluate(() => window.__opens.length), 0);
+    assert.equal(await p.evaluate(() => window.__execCalls), 0);
     assert.equal(await p.getByRole("status").filter({ hasText: "JSON copied" }).count(), 0);
+
+    // Fast real-style clipboard completion + 45ms double-click must open only 1 tab.
+    await p.locator("#title").fill("Long chaos test draft v3");
+    await p.getByText("Copy JSON & open blank file").waitFor();
+    await p.evaluate(() => {
+      window.__opens = [];
+      navigator.clipboard.writeText = () => Promise.resolve();
+    });
+    await link.dblclick({ delay: 45 });
+    await p.getByRole("status").filter({ hasText: "JSON copied" }).waitFor();
+    assert.equal(await p.evaluate(() => window.__opens.length), 1);
   });
 
-  // 6. CopyButton ignores stale out-of-order async failure after newer success.
+  // 6. CopyButton ignores stale out-of-order rejection and never runs stale execCommand fallback.
   await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
     const p = await ctx.newPage();
     await p.goto(origin);
     await p.waitForSelector("article");
     await p.evaluate(() => {
       window.__calls = [];
+      window.__execCalls = 0;
       navigator.clipboard.writeText = () =>
         new Promise((resolve, reject) => window.__calls.push({ resolve, reject }));
-      document.execCommand = () => false;
+      document.execCommand = () => {
+        window.__execCalls += 1;
+        return true;
+      };
     });
     const firstCard = p.locator("article").first();
     const copyBtn = firstCard.getByText("Copy Prompt");
@@ -752,15 +777,29 @@ try {
       await Promise.resolve();
       await Promise.resolve();
     });
+    assert.equal(await p.evaluate(() => window.__execCalls), 0);
     assert.equal(await firstCard.locator(".manual").count(), 0);
     assert.equal(await firstCard.getByText("Copied").count(), 1);
   });
 
-  // 7. Oversized paste into search input keeps URL reloadable (HTTP 200) and stays responsive.
+  // 7. Oversized paste into search keeps URL reloadable (HTTP 200) and survives drawer open/close.
   await withContext({ viewport: { width: 1280, height: 800 } }, async (ctx) => {
     const p = await ctx.newPage();
     await p.goto(origin);
     await p.waitForSelector("article");
+    const matchingHuge = "slop " + "audit ".repeat(500);
+    await p.getByRole("searchbox").fill(matchingHuge);
+    const filteredCount = await p.locator("article").count();
+    assert.ok(filteredCount > 0 && filteredCount < catalog.length);
+    await p.locator("article").first().getByText("View Full").click();
+    await p.locator("dialog[open]").waitFor();
+    await p.getByRole("button", { name: "Close" }).click();
+    await p.locator("dialog").waitFor({ state: "hidden" });
+    assert.equal(await p.getByRole("searchbox").inputValue(), matchingHuge);
+    assert.equal(await p.locator("article").count(), filteredCount);
+    await p.getByText("Clear filters").click();
+    assert.equal(await p.locator("article").count(), catalog.length);
+
     await p.getByLabel("Category", { exact: true }).selectOption("Hardening & Security");
     const huge = "word ".repeat(6000);
     await p.getByRole("searchbox").fill(huge);
@@ -775,6 +814,38 @@ try {
     await p.getByRole("searchbox").fill("a ".repeat(15000));
     await p.getByText("Clear filters").click();
     assert.equal(await p.locator("article").count(), catalog.length);
+  });
+
+  // 9. Stale storage events do not revert newer plan/theme state or clobber unsaved quota-failed state.
+  await withContext({ viewport: { width: 1280, height: 800 }, colorScheme: "light" }, async (ctx) => {
+    const p = await ctx.newPage();
+    await p.goto(origin);
+    await p.waitForSelector("article");
+    await p.locator("article .add").nth(0).click();
+    await p.locator("article .add").nth(1).click();
+    await p.locator(".theme").click();
+    await p.locator(".plan > span").filter({ hasText: /^2$/ }).waitFor();
+    await p.waitForSelector('html[data-theme="dark"]');
+
+    // Dispatch stale storage events carrying outdated newValue while localStorage holds newer values.
+    await p.evaluate(() => {
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: "plan",
+          newValue: JSON.stringify(["slop-audit"]),
+          storageArea: localStorage,
+        }),
+      );
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: "theme",
+          newValue: "light",
+          storageArea: localStorage,
+        }),
+      );
+    });
+    assert.equal(await p.locator(".plan > span").innerText(), "2");
+    assert.equal(await p.locator("html").getAttribute("data-theme"), "dark");
   });
 
   // 8. Corrupted theme/plan recovery, QuotaExceededError resilience, and offline -> reconnect.
@@ -802,6 +873,14 @@ try {
     await p.locator("article .add").nth(0).click();
     await p.locator("article .add").nth(1).click();
     await p.locator(".theme").click();
+    assert.equal(await p.locator(".plan > span").innerText(), "2");
+    assert.equal(await p.locator("html").getAttribute("data-theme"), "dark");
+
+    // Incoming storage events must not wipe unsaved in-memory state when storage has not changed.
+    await p.evaluate(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: "plan", newValue: null }));
+      window.dispatchEvent(new StorageEvent("storage", { key: "theme", newValue: null }));
+    });
     assert.equal(await p.locator(".plan > span").innerText(), "2");
     assert.equal(await p.locator("html").getAttribute("data-theme"), "dark");
   });

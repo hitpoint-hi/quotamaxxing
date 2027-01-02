@@ -82,6 +82,21 @@ export function prepareDraft(draft: Submission) {
   return { effectiveDraft, ...prepareSubmission(effectiveDraft, taken) };
 }
 
+export const PASTE_COOLDOWN_MS = 800;
+export function isDuplicatePasteLaunch(
+  last: { href: string; json: string; at: number } | null,
+  href: string,
+  json: string,
+  now: number,
+) {
+  return (
+    !!last &&
+    last.href === href &&
+    last.json === json &&
+    now - last.at < PASTE_COOLDOWN_MS
+  );
+}
+
 export function Submit() {
   const [draft, setDraft] = useState(initial);
   const [manualSlug, setManualSlug] = useState(false);
@@ -90,14 +105,19 @@ export function Submit() {
     href: string;
     copied: boolean;
   }>();
+  const mounted = useRef(true);
   const pasteToken = useRef(0);
   const pasting = useRef(false);
-  useEffect(
-    () => () => {
-      pasteToken.current += 1;
-    },
-    [],
+  const lastLaunch = useRef<{ href: string; json: string; at: number } | null>(
+    null,
   );
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      pasteToken.current += 1;
+    };
+  }, []);
   const { effectiveDraft, errors, output } = prepareDraft(draft);
   const invalidFields = fields.filter((key) => errors[key]);
   const count = invalidFields.length;
@@ -132,6 +152,7 @@ export function Submit() {
         const value = e.target.value;
         pasteToken.current += 1;
         pasting.current = false;
+        lastLaunch.current = null;
         setPasteResult(undefined);
         if (key === "slug") setManualSlug(!!value);
         setDraft((prev) => ({
@@ -149,13 +170,22 @@ export function Submit() {
     e.preventDefault();
     if (!output || pasting.current) return;
     const href = e.currentTarget.href;
+    const json = output.json;
+    if (isDuplicatePasteLaunch(lastLaunch.current, href, json, Date.now()))
+      return;
     const token = ++pasteToken.current;
     pasting.current = true;
+    const isCurrent = () => mounted.current && pasteToken.current === token;
     try {
-      const result = await copyForPaste(href, output.json, copyText);
-      if (pasteToken.current !== token) return;
+      const result = await copyForPaste(href, json, (text) =>
+        copyText(text, isCurrent),
+      );
+      if (!isCurrent()) return;
       setPasteResult(result);
-      if (result.copied) window.open(href, "_blank", "noopener,noreferrer");
+      if (result.copied) {
+        lastLaunch.current = { href, json, at: Date.now() };
+        window.open(href, "_blank", "noopener,noreferrer");
+      }
     } finally {
       if (pasteToken.current === token) pasting.current = false;
     }

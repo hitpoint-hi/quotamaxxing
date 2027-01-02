@@ -46,6 +46,18 @@ function save(key: string, value: string) {
 export function parseTheme(value: string | null | undefined) {
   return value === "light" || value === "dark" ? value : null;
 }
+export function resolveStorageSync(
+  eventKey: string | null,
+  targetKey: string,
+  readCurrent: () => string | null,
+  lastStored: string | null,
+  hasUnsavedLocal: boolean,
+): { apply: false } | { apply: true; raw: string | null } {
+  if (eventKey !== null && eventKey !== targetKey) return { apply: false };
+  const current = readCurrent();
+  if (hasUnsavedLocal && current === lastStored) return { apply: false };
+  return { apply: true, raw: current };
+}
 function Theme() {
   const [media] = useState(() =>
     typeof matchMedia === "function"
@@ -61,18 +73,30 @@ function Theme() {
       ) ?? parseTheme(local("theme"));
     return saved ? saved === "dark" : Boolean(media?.matches);
   });
+  const lastStoredThemeRef = useRef<string | null>(local("theme"));
+  const unsavedThemeRef = useRef(false);
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
   }, [dark]);
   useEffect(() => {
     const syncStorage = (e: StorageEvent) => {
-      if (e.key !== null && e.key !== "theme") return;
-      const saved = parseTheme(e.key === "theme" ? e.newValue : local("theme"));
+      const sync = resolveStorageSync(
+        e.key,
+        "theme",
+        () => local("theme"),
+        lastStoredThemeRef.current,
+        unsavedThemeRef.current,
+      );
+      if (!sync.apply) return;
+      lastStoredThemeRef.current = sync.raw;
+      unsavedThemeRef.current = false;
+      const saved = parseTheme(sync.raw);
       set(saved ? saved === "dark" : Boolean(media?.matches));
     };
     window.addEventListener("storage", syncStorage);
     const change = () => {
-      if (!parseTheme(local("theme"))) set(Boolean(media?.matches));
+      if (!unsavedThemeRef.current && !parseTheme(local("theme")))
+        set(Boolean(media?.matches));
     };
     media?.addEventListener("change", change);
     return () => {
@@ -87,7 +111,13 @@ function Theme() {
       onClick={() => {
         set((prev) => {
           const next = !prev;
-          save("theme", next ? "dark" : "light");
+          const value = next ? "dark" : "light";
+          if (save("theme", value)) {
+            lastStoredThemeRef.current = value;
+            unsavedThemeRef.current = false;
+          } else {
+            unsavedThemeRef.current = true;
+          }
           return next;
         });
       }}
@@ -229,18 +259,35 @@ export function buildFilterUrl(pathname: string, next: Filters) {
   return pathname + (query.size ? "?" + query : "");
 }
 
+export function mergeOmittedQuery(
+  nextFilters: Filters,
+  pathSearch: string,
+  omitted: { key: string; q: string } | null,
+): Filters {
+  if (!omitted || nextFilters.q || pathSearch !== omitted.key)
+    return nextFilters;
+  return { ...nextFilters, q: omitted.q };
+}
+
 export function App() {
   const [{ filters, id }, setUrl] = useState(readUrl);
   const [show, setShow] = useState<"plan" | "handoff" | null>(null);
   const [list, setList] = useState(() => restorePlan(local("plan")));
   const listRef = useRef(list);
   const lastStoredPlanRef = useRef<string | null>(local("plan"));
+  const unsavedPlanRef = useRef(false);
   const closingDetailRef = useRef(false);
+  const omittedQueryRef = useRef<{ key: string; q: string } | null>(null);
   function savePlan(next: Playbook[]) {
     listRef.current = next;
     setList(next);
     const serialized = JSON.stringify(next.map((row) => row.id));
-    if (save("plan", serialized)) lastStoredPlanRef.current = serialized;
+    if (save("plan", serialized)) {
+      lastStoredPlanRef.current = serialized;
+      unsavedPlanRef.current = false;
+    } else {
+      unsavedPlanRef.current = true;
+    }
   }
   const plan = {
     clear: () => savePlan([]),
@@ -261,10 +308,17 @@ export function App() {
   const matches = filter(filters);
   useEffect(() => {
     const syncStorage = (e: StorageEvent) => {
-      if (e.key !== null && e.key !== "plan") return;
-      const raw = e.key === "plan" ? e.newValue : local("plan");
-      lastStoredPlanRef.current = raw;
-      const restored = restorePlan(raw);
+      const sync = resolveStorageSync(
+        e.key,
+        "plan",
+        () => local("plan"),
+        lastStoredPlanRef.current,
+        unsavedPlanRef.current,
+      );
+      if (!sync.apply) return;
+      lastStoredPlanRef.current = sync.raw;
+      unsavedPlanRef.current = false;
+      const restored = restorePlan(sync.raw);
       listRef.current = restored;
       setList(restored);
     };
@@ -275,7 +329,14 @@ export function App() {
     const sync = () => {
       closingDetailRef.current = false;
       setShow(null);
-      setUrl(readUrl());
+      const next = readUrl();
+      const merged = mergeOmittedQuery(
+        next.filters,
+        location.pathname + location.search,
+        omittedQueryRef.current,
+      );
+      if (merged === next.filters) omittedQueryRef.current = null;
+      setUrl({ filters: merged, id: next.id });
     };
     window.addEventListener("popstate", sync);
     window.addEventListener("hashchange", sync);
@@ -303,11 +364,17 @@ export function App() {
     const clean: Filters = {};
     for (const [key, value] of Object.entries(next))
       if (value) clean[key as keyof Filters] = value;
+    const url = buildFilterUrl(location.pathname, clean);
+    const omittedQ =
+      !!clean.q && !new URLSearchParams(url.split("?")[1] || "").has("q");
     try {
-      history.replaceState(null, "", buildFilterUrl(location.pathname, clean));
+      history.replaceState(null, "", url);
     } catch {
       /* History updates may be throttled or restricted. */
     }
+    omittedQueryRef.current = omittedQ
+      ? { key: location.pathname + location.search, q: clean.q! }
+      : null;
     setUrl({ filters: clean, id: "" });
   }
   function open(p: Playbook) {
