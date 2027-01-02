@@ -1,0 +1,15 @@
+{
+  "slug": "analytics-opt-out-canary",
+  "origin": "Community",
+  "title": "Check analytics opt-out with a synthetic marker",
+  "category": "Tests & Regressions",
+  "size": "1h Deep Audit",
+  "safety": "Read-Only Audit",
+  "agent": "Single Prompt",
+  "summary": "Put a harmless marker in a synthetic workspace and inspect analytics at a local sink. Verify that the opt-out works through a representative app action and event flush.",
+  "prompt": "Keep the repository read-only. Test an app you own in a local harness with a synthetic workspace and a local analytics sink. Use synthetic files and local stubs for external services. If the existing harness cannot capture analytics safely, report the gap and outline the missing test seam.\n\nRead the documented opt-out behavior. Put a unique harmless marker in a synthetic file outside the task input. Confirm the sink can detect the marker using a separate test event, then reset the capture. Disable analytics in the test instance, perform one ordinary app action through its usual entry point and wait for the harness to finish any queued sends. Check the analytics capture for prohibited events and for the marker. Keep operational requests separate from analytics in the results.\n\nReport the setting, action, capture evidence and pass, fail or inconclusive verdict. Propose a release check that asserts the documented behavior using the same local fixture.",
+  "authorHandle": "@_thinking_reed",
+  "sourceUrl": "https://x.com/_thinking_reed/status/2139108494175306190",
+  "date": "2027-01-01",
+  "engagement": "2 likes, 0 bookmarks, 0 reposts, 113 views"
+}

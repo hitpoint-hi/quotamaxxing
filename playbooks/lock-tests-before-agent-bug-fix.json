@@ -1,0 +1,15 @@
+{
+  "slug": "lock-tests-before-agent-bug-fix",
+  "origin": "Community",
+  "title": "Lock the test suite before an agent fixes a bug",
+  "category": "Hardening & Security",
+  "size": "1h Deep Audit",
+  "safety": "PR-Producing",
+  "agent": "Single Prompt",
+  "summary": "Give the fix agent access to the source files it needs. Keep the test suite and verification tools outside its write scope, then independently check file hashes and test results before accepting the patch.",
+  "prompt": "Start read-only. Pick one known functional bug and identify the source paths the fixer needs, the test and fixture paths to protect, the exact test commands and the time budget. Show the boundary and baseline test result for approval before editing.\n\nAfter approval, work on a local branch in a disposable workspace. Keep the tests, fixtures, runner configuration and verification script read-only to the fixer. Use the existing sandbox and an explicit command allowlist for inspection and focused tests. Keep the baseline file hashes in the verifier outside the fixer's workspace. Give the fixer the failing behavior and limit writes to the approved source paths.\n\nHave the verifier check the changed paths and protected file hashes against the baseline, then rerun the original tests from trusted inputs. If the verifier finds drift or a failing test, treat the patch as unverified. Return the local diff, baseline and final test results, and the paths checked. Leave publishing and merging for separate approval.",
+  "authorHandle": "@vishwanath_tns",
+  "sourceUrl": "https://x.com/vishwanath_tns/status/2139194757637390406",
+  "date": "2027-01-02",
+  "engagement": "18 likes, 6 bookmarks, 3 reposts, 1,711 views"
+}
