@@ -2,13 +2,13 @@ import { ArrowRight } from "lucide-react";
 import { Add, Credit, type Selection } from "./CardParts.tsx";
 import { CardView } from "./CardView.tsx";
 import { CopyButton } from "./clipboard.tsx";
-import type { Playbook } from "./types.ts";
+import type { BrowserPlaybook } from "./types.ts";
 
 export function Card({
   p,
   plan,
   open,
-}: { p: Playbook } & (
+}: { p: BrowserPlaybook } & (
   { plan: Selection; open: () => void } | { plan?: never; open?: never }
 )) {
   return (

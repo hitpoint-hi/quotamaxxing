@@ -1,4 +1,4 @@
-import { categories, modes, type Playbook } from "./types.ts";
+import { categories, modes, type BrowserPlaybook } from "./types.ts";
 
 export const phases = [
   "Context and compute",
@@ -17,16 +17,16 @@ const diet = new Set([
   "context-budget",
   "workflow-review",
 ]);
-export function phase(p: Playbook) {
+export function phase(p: BrowserPlaybook) {
   if (diet.has(p.id)) return 0;
   if (p.safety === modes[0]) return 1;
   if (p.category === categories[1] || p.category === categories[2]) return 2;
   return 3;
 }
-export function ordered(list: Playbook[]) {
+export function ordered<T extends BrowserPlaybook>(list: T[]): T[] {
   return [...new Set(list)].sort((a, b) => phase(a) - phase(b));
 }
-export function dispatch(list: Playbook[]) {
+export function dispatch(list: BrowserPlaybook[]) {
   if (!list.length) return "";
   return [
     "Coordinate this burn plan within the repositories, machines, time and quota I explicitly authorize. Ask for missing limits before starting.",

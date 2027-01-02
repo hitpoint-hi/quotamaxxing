@@ -74,6 +74,18 @@ export const origins = [
   "Personal HQ Playbook",
 ] as const;
 
+export type BrowserPlaybook = Fields & {
+  id: string;
+  origin: (typeof origins)[number];
+  posts: Post[];
+  why?: string;
+  excerpts: string[];
+  authorHandle?: string;
+  sourceUrl?: string;
+  date?: string;
+  engagement?: string;
+};
+
 export type CompactPost = [
   author: string,
   url: string,
@@ -100,7 +112,7 @@ export type CompactCatalogData = {
   items: CompactPlaybook[];
 };
 
-export function fromCompactPlaybook(row: CompactPlaybook): Playbook {
+export function fromCompactPlaybook(row: CompactPlaybook): BrowserPlaybook {
   const [
     slug,
     title,
@@ -122,7 +134,7 @@ export function fromCompactPlaybook(row: CompactPlaybook): Playbook {
     date: date || null,
     engagement: engagement || null,
   }));
-  const base = {
+  const base: BrowserPlaybook = {
     id: slug,
     slug,
     title,
@@ -132,21 +144,18 @@ export function fromCompactPlaybook(row: CompactPlaybook): Playbook {
     size: sizes[sizeIdx],
     safety: modes[safetyIdx],
     agent: agents[agentIdx],
-    refs: [] as string[],
+    origin,
     posts,
     excerpts: excerpts ?? [],
     ...(why ? { why } : {}),
   };
-  if (origin === "Personal HQ Playbook") {
-    return { ...base, origin, order: 0 } as Playbook;
-  }
+  if (origin === "Personal HQ Playbook") return base;
   const primary = posts[0];
   return {
     ...base,
-    origin,
     authorHandle: primary?.author ?? "",
     ...(primary?.url ? { sourceUrl: primary.url } : {}),
     ...(primary?.date ? { date: primary.date } : {}),
     ...(primary?.engagement ? { engagement: primary.engagement } : {}),
-  } as Playbook;
+  };
 }

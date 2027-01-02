@@ -3,11 +3,11 @@ import { ChevronDown } from "lucide-react";
 import { SITE_URL } from "./config.ts";
 import { isSharedThread } from "./browser-catalog.ts";
 import { wrap, wrappers, type Wrapper } from "./engine.ts";
-import type { Playbook } from "./types.ts";
+import type { BrowserPlaybook } from "./types.ts";
 import { Add, Credit, type Selection } from "./CardParts.tsx";
 import { CopyButton } from "./clipboard.tsx";
 
-export function Detail({ p, plan }: { p: Playbook; plan: Selection }) {
+export function Detail({ p, plan }: { p: BrowserPlaybook; plan: Selection }) {
   const [target, setTarget] = useState<Wrapper>(wrappers[0]);
   const value = wrap(p, target);
   const end = useRef<HTMLDivElement>(null);

@@ -18,6 +18,7 @@ export {
   modes,
   origins,
   sizes,
+  type BrowserPlaybook,
   type CompactCatalogData,
   type CompactPlaybook,
   type CompactPost,

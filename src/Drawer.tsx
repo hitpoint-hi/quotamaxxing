@@ -1,5 +1,135 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import {
+  Component,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Layers, X } from "lucide-react";
+
+export type AsyncLoader<T> = {
+  get: () => T | null;
+  load: () => Promise<T>;
+  prefetch: () => void;
+};
+
+export function createLoader<T>(importer: () => Promise<T>): AsyncLoader<T> {
+  let cached: T | null = null;
+  let pending: Promise<T> | null = null;
+  function load() {
+    if (cached) return Promise.resolve(cached);
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      return Promise.reject(new Error("Offline"));
+    }
+    return (pending ??= importer()
+      .then((mod) => {
+        cached = mod;
+        pending = null;
+        return mod;
+      })
+      .catch((err) => {
+        pending = null;
+        throw err;
+      }));
+  }
+  return {
+    get: () => cached,
+    load,
+    prefetch() {
+      if (
+        cached ||
+        (typeof navigator !== "undefined" && navigator.onLine === false)
+      ) {
+        return;
+      }
+      void load().catch(() => {});
+    },
+  };
+}
+
+export class DrawerErrorBoundary extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (this.state.failed) {
+      return (
+        <div className="drawer-body" role="alert">
+          <p>
+            Could not load this panel while offline. Reconnect and try again.
+          </p>
+          <button
+            className="primary"
+            onClick={() => this.setState({ failed: false })}
+          >
+            Try again
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+export function AsyncPanel<T>({
+  loader,
+  render,
+}: {
+  loader: AsyncLoader<T>;
+  render: (mod: T) => ReactNode;
+}) {
+  const [mod, setMod] = useState<T | null>(() => loader.get());
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const cached = loader.get();
+    if (cached) {
+      setMod(cached);
+      setFailed(false);
+      return;
+    }
+    let cancelled = false;
+    setFailed(false);
+    loader
+      .load()
+      .then((loaded) => {
+        if (!cancelled) setMod(loaded);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [loader, attempt]);
+
+  if (mod) return render(mod);
+  if (failed) {
+    return (
+      <div className="drawer-body" role="alert">
+        <p>
+          Could not load this panel while offline. Reconnect and try again.
+        </p>
+        <button
+          className="primary"
+          onClick={() => setAttempt((n) => n + 1)}
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="drawer-body" role="status">
+      <p>Loading…</p>
+    </div>
+  );
+}
 
 export function Drawer({
   title,
@@ -51,7 +181,7 @@ export function Drawer({
             <X />
           </button>
         </header>
-        {children}
+        <DrawerErrorBoundary>{children}</DrawerErrorBoundary>
       </div>
     </dialog>
   );

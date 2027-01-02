@@ -1,7 +1,7 @@
 import {
   dimensions,
   agents,
-  type Playbook,
+  type BrowserPlaybook,
 } from "./types.ts";
 export { dimensions };
 export { phases, phase, ordered, dispatch } from "./plan-engine.ts";
@@ -38,10 +38,10 @@ function matchScore(text: string, term: string, weight: number) {
   return score;
 }
 
-export function createFilter(catalog: Playbook[]) {
+export function createFilter<T extends BrowserPlaybook>(catalog: T[]) {
   let index:
     | Array<{
-        p: Playbook;
+        p: T;
         fields: readonly (readonly [string, number])[];
       }>
     | undefined;
@@ -63,11 +63,13 @@ export function createFilter(catalog: Playbook[]) {
       ] as const,
     })));
   }
-  return function filter(filters: Filters) {
+  return function filter(filters: Filters): T[] {
     const terms = [...new Set(filters.q?.toLowerCase().match(/\S+/g) ?? [])];
     if (!terms.length) {
       return keys.some((k) => filters[k])
-        ? catalog.filter((p) => keys.every((k) => !filters[k] || p[k] === filters[k]))
+        ? catalog.filter((p) =>
+            keys.every((k) => !filters[k] || p[k] === filters[k]),
+          )
         : catalog;
     }
     const matches = getIndex().flatMap(({ p, fields }) => {
@@ -97,7 +99,7 @@ export const wrappers = [
   "T3 Code Orchestrator",
 ] as const;
 export type Wrapper = (typeof wrappers)[number];
-export function wrap(p: Playbook, target: Wrapper) {
+export function wrap(p: BrowserPlaybook, target: Wrapper) {
   switch (target) {
     case wrappers[1]: {
       const task = p.prompt.split("\n\n").slice(1).join("\n\n");
@@ -125,5 +127,3 @@ export function wrap(p: Playbook, target: Wrapper) {
       return p.prompt;
   }
 }
-
-

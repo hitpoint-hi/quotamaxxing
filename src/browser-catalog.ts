@@ -2,12 +2,12 @@ import data from "./catalog-browser.generated.json" with { type: "json" };
 import { createFilter } from "./engine.ts";
 import {
   fromCompactPlaybook,
+  type BrowserPlaybook,
   type CompactCatalogData,
-  type Playbook,
 } from "./types.ts";
 
 const parsed = data as CompactCatalogData;
-export const catalog: Playbook[] = parsed.items.map(fromCompactPlaybook);
+export const catalog: BrowserPlaybook[] = parsed.items.map(fromCompactPlaybook);
 export const filter = createFilter(catalog);
 export const verifiedSourceCount = parsed.verifiedSourceCount;
 

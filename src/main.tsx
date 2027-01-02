@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ChevronDown,
@@ -11,9 +11,9 @@ import {
 } from "lucide-react";
 import { catalog, filter } from "./browser-catalog.ts";
 import { keys, parseFilters, dimensions, type Filters } from "./engine.ts";
-import type { Playbook } from "./types.ts";
+import type { BrowserPlaybook } from "./types.ts";
 import { invalidateCopies } from "./clipboard.tsx";
-import { Drawer } from "./Drawer.tsx";
+import { AsyncPanel, Drawer, createLoader } from "./Drawer.tsx";
 import { Detail } from "./Detail.tsx";
 import { Card } from "./Card.tsx";
 import { pages } from "./pages.ts";
@@ -37,35 +37,8 @@ export {
   type StorageSyncState,
 };
 
-let handoffPromise: Promise<typeof import("./Handoff.tsx")> | null = null;
-function loadHandoff() {
-  return (handoffPromise ??= import("./Handoff.tsx").catch((err) => {
-    handoffPromise = null;
-    throw err;
-  }));
-}
-function prefetchHandoff() {
-  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
-  void loadHandoff().catch(() => {});
-}
-const LazyHandoff = lazy(() =>
-  loadHandoff().then((m) => ({ default: m.Handoff })),
-);
-
-let planPromise: Promise<typeof import("./Plan.tsx")> | null = null;
-function loadPlan() {
-  return (planPromise ??= import("./Plan.tsx").catch((err) => {
-    planPromise = null;
-    throw err;
-  }));
-}
-function prefetchPlan() {
-  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
-  void loadPlan().catch(() => {});
-}
-const LazyPlanDrawer = lazy(() =>
-  loadPlan().then((m) => ({ default: m.PlanDrawer })),
-);
+const handoffLoader = createLoader(() => import("./Handoff.tsx"));
+const planLoader = createLoader(() => import("./Plan.tsx"));
 
 const facets = {
   category: ["Category", LayoutGrid],
@@ -178,7 +151,7 @@ const readUrl = () => ({
   id: location.hash.slice(1),
 });
 
-export function restorePlan(saved: string | null): Playbook[] {
+export function restorePlan(saved: string | null): BrowserPlaybook[] {
   try {
     const ids: unknown = JSON.parse(saved || "[]");
     return Array.isArray(ids)
@@ -190,14 +163,14 @@ export function restorePlan(saved: string | null): Playbook[] {
 }
 
 export type PlanMutation =
-  | { type: "add"; playbook: Playbook }
-  | { type: "remove"; playbook: Playbook }
+  | { type: "add"; playbook: BrowserPlaybook }
+  | { type: "remove"; playbook: BrowserPlaybook }
   | { type: "clear" };
 
 export function applyPlanMutation(
-  list: Playbook[],
+  list: BrowserPlaybook[],
   mutation: PlanMutation,
-): Playbook[] {
+): BrowserPlaybook[] {
   if (mutation.type === "clear") return [];
   if (mutation.type === "add") {
     return list.some((row) => row.id === mutation.playbook.id)
@@ -208,8 +181,8 @@ export function applyPlanMutation(
 }
 
 export function planToggleMutation(
-  renderedList: Playbook[],
-  playbook: Playbook,
+  renderedList: BrowserPlaybook[],
+  playbook: BrowserPlaybook,
 ): PlanMutation {
   return {
     type: renderedList.some((row) => row.id === playbook.id) ? "remove" : "add",
@@ -219,11 +192,11 @@ export function planToggleMutation(
 
 export function commitPlanStep(
   mutation: PlanMutation,
-  currentList: Playbook[],
+  currentList: BrowserPlaybook[],
   state: StorageSyncState,
   read: () => string | null,
   write: (value: string) => boolean,
-): { list: Playbook[]; state: StorageSyncState } {
+): { list: BrowserPlaybook[]; state: StorageSyncState } {
   const stored = read();
   const base =
     state.unsaved && stored === state.lastStored
@@ -282,7 +255,7 @@ export function App() {
   const plan = {
     clear: () => commitPlan({ type: "clear" }),
     list,
-    toggle(p: Playbook) {
+    toggle(p: BrowserPlaybook) {
       commitPlan(planToggleMutation(list, p));
     },
   };
@@ -363,7 +336,7 @@ export function App() {
       : null;
     setUrl({ filters: clean, id: "" });
   }
-  function open(p: Playbook) {
+  function open(p: BrowserPlaybook) {
     closingDetailRef.current = false;
     const hash = "#" + p.id;
     if (location.hash !== hash) {
@@ -395,9 +368,9 @@ export function App() {
         submit={submit}
         planCount={list.length}
         onOpenHandoff={() => setShow("handoff")}
-        onPrefetchHandoff={prefetchHandoff}
+        onPrefetchHandoff={() => handoffLoader.prefetch()}
         onOpenPlan={() => setShow("plan")}
-        onPrefetchPlan={prefetchPlan}
+        onPrefetchPlan={() => planLoader.prefetch()}
       >
         {submit ? null : (
           <>
@@ -426,13 +399,25 @@ export function App() {
         )}
       </Shell>
       {show === "handoff" ? (
-        <Suspense fallback={null}>
-          <LazyHandoff close={close} />
-        </Suspense>
+        <Drawer key="handoff" title="Hand to an agent" close={close}>
+          <AsyncPanel
+            loader={handoffLoader}
+            render={({ HandoffBody }) => <HandoffBody />}
+          />
+        </Drawer>
       ) : show === "plan" ? (
-        <Suspense fallback={null}>
-          <LazyPlanDrawer plan={plan} close={close} submit={submit} />
-        </Suspense>
+        <Drawer
+          key="plan"
+          title={"Burn Plan (" + list.length + ")"}
+          close={close}
+        >
+          <AsyncPanel
+            loader={planLoader}
+            render={({ Plan }) => (
+              <Plan plan={plan} close={close} submit={submit} />
+            )}
+          />
+        </Drawer>
       ) : (
         current && (
           <Drawer key={current.id} title={current.title} close={close}>

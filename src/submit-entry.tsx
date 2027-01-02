@@ -1,8 +1,8 @@
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import slugs from "./slugs.generated.json" with { type: "json" };
 import { invalidateCopies } from "./clipboard.tsx";
-import { Drawer } from "./Drawer.tsx";
+import { AsyncPanel, Drawer, createLoader } from "./Drawer.tsx";
 import { pages } from "./pages.ts";
 import {
   Shell,
@@ -16,21 +16,7 @@ import {
 import { Submit } from "./Submit.tsx";
 
 const validIds = new Set(slugs);
-
-let submitPlanPromise: Promise<typeof import("./SubmitPlan.tsx")> | null = null;
-function loadSubmitPlan() {
-  return (submitPlanPromise ??= import("./SubmitPlan.tsx").catch((err) => {
-    submitPlanPromise = null;
-    throw err;
-  }));
-}
-function prefetchSubmitPlan() {
-  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
-  void loadSubmitPlan().catch(() => {});
-}
-const LazySubmitPlan = lazy(() =>
-  loadSubmitPlan().then((m) => ({ default: m.SubmitPlan })),
-);
+const submitPlanLoader = createLoader(() => import("./SubmitPlan.tsx"));
 
 type PlanIdMutation = { type: "remove"; id: string } | { type: "clear" };
 
@@ -41,7 +27,6 @@ function applyIdMutation(ids: string[], mutation: PlanIdMutation) {
 
 export function SubmitApp() {
   const [showPlan, setShowPlan] = useState(false);
-  const [useFullPlan, setUseFullPlan] = useState(false);
   const [planIds, setPlanIds] = useState(() =>
     restorePlanIds(local("plan"), validIds),
   );
@@ -50,11 +35,6 @@ export function SubmitApp() {
     lastStored: local("plan"),
     unsaved: false,
   });
-
-  function openPlan() {
-    setUseFullPlan(planIds.length > 0);
-    setShowPlan(true);
-  }
 
   function commitPlanIds(mutation: PlanIdMutation) {
     const stored = local("plan");
@@ -121,7 +101,6 @@ export function SubmitApp() {
   function close() {
     invalidateCopies();
     setShowPlan(false);
-    setUseFullPlan(false);
   }
 
   return (
@@ -129,23 +108,28 @@ export function SubmitApp() {
       <Shell
         submit
         planCount={planIds.length}
-        onOpenPlan={openPlan}
-        onPrefetchPlan={planIds.length ? prefetchSubmitPlan : undefined}
+        onOpenPlan={() => setShowPlan(true)}
+        onPrefetchPlan={
+          planIds.length ? () => submitPlanLoader.prefetch() : undefined
+        }
       >
         <Submit />
       </Shell>
-      {showPlan &&
-        (useFullPlan || planIds.length > 0 ? (
-          <Suspense fallback={null}>
-            <LazySubmitPlan
-              ids={planIds}
-              onToggleId={(id) => commitPlanIds({ type: "remove", id })}
-              onClear={() => commitPlanIds({ type: "clear" })}
-              close={close}
+      {showPlan && (
+        <Drawer close={close} title={"Burn Plan (" + planIds.length + ")"}>
+          {planIds.length > 0 ? (
+            <AsyncPanel
+              loader={submitPlanLoader}
+              render={({ SubmitPlanBody }) => (
+                <SubmitPlanBody
+                  ids={planIds}
+                  onToggleId={(id) => commitPlanIds({ type: "remove", id })}
+                  onClear={() => commitPlanIds({ type: "clear" })}
+                  close={close}
+                />
+              )}
             />
-          </Suspense>
-        ) : (
-          <Drawer close={close} title="Burn Plan (0)">
+          ) : (
             <div className="drawer-body">
               <p>
                 Use the + on any playbook to add it here. Your selections become
@@ -160,8 +144,9 @@ export function SubmitApp() {
                 Browse playbooks
               </a>
             </div>
-          </Drawer>
-        ))}
+          )}
+        </Drawer>
+      )}
     </>
   );
 }

@@ -8,11 +8,12 @@ import {
   MessageCircle,
   Plus,
 } from "lucide-react";
-import type { Playbook } from "./types.ts";
+import { isSharedThread as defaultIsSharedThread } from "./browser-catalog.ts";
+import type { BrowserPlaybook } from "./types.ts";
 
 export type Selection = {
-  list: Playbook[];
-  toggle: (p: Playbook) => void;
+  list: BrowserPlaybook[];
+  toggle: (p: BrowserPlaybook) => void;
   clear: () => void;
 };
 
@@ -21,7 +22,7 @@ export function Add({
   plan,
   compact = false,
 }: {
-  p: Playbook;
+  p: BrowserPlaybook;
   plan: Selection;
   compact?: boolean;
 }) {
@@ -44,9 +45,9 @@ export function Add({
 export function Credit({
   p,
   full = false,
-  isSharedThread,
+  isSharedThread = defaultIsSharedThread,
 }: {
-  p: Playbook;
+  p: BrowserPlaybook;
   full?: boolean;
   isSharedThread?: (url: string) => boolean;
 }) {

@@ -14,7 +14,7 @@ import {
   GitPullRequest,
   User,
 } from "lucide-react";
-import { categories, modes, agents, type Playbook } from "./types.ts";
+import { categories, modes, agents, type BrowserPlaybook } from "./types.ts";
 
 const icons = [
   BrushCleaning,
@@ -34,7 +34,7 @@ export function CardView({
   credit,
   actions,
 }: {
-  p: Playbook;
+  p: BrowserPlaybook;
   topAction?: ReactNode;
   titleLink?: () => void;
   credit?: ReactNode;

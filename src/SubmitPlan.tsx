@@ -1,8 +1,8 @@
 import { catalog } from "./browser-catalog.ts";
-import { PlanDrawer } from "./Plan.tsx";
-import type { Playbook } from "./types.ts";
+import { Plan } from "./Plan.tsx";
+import type { BrowserPlaybook } from "./types.ts";
 
-export function SubmitPlan({
+export function SubmitPlanBody({
   ids,
   onToggleId,
   onClear,
@@ -19,10 +19,10 @@ export function SubmitPlan({
     return item ? [item] : [];
   });
   return (
-    <PlanDrawer
+    <Plan
       plan={{
         list,
-        toggle(p: Playbook) {
+        toggle(p: BrowserPlaybook) {
           onToggleId(p.id);
         },
         clear: onClear,

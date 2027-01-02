@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test, { after, before } from "node:test";
 import { createServer, type ViteDevServer } from "vite";
 import { catalog, filter, type Playbook } from "../src/catalog.ts";
+import type { BrowserPlaybook } from "../src/schema.ts";
 import { createFilter } from "../src/engine.ts";
 
 let server: ViteDevServer;
@@ -166,8 +167,8 @@ test("synchronous Burn Plan mutations reconcile authoritative storage across seq
   let sharedPlan: string | null = null;
   let stateA = { lastStored: null as string | null, unsaved: false };
   let stateB = { lastStored: null as string | null, unsaved: false };
-  let listA: Playbook[] = [];
-  let listB: Playbook[] = [];
+  let listA: BrowserPlaybook[] = [];
+  let listB: BrowserPlaybook[] = [];
 
   // Tab A writes [A].
   const resA = commitPlanStep(
@@ -517,4 +518,50 @@ test("isDuplicatePasteLaunch blocks rapid duplicate launches and allows retries 
   assert.equal(isDuplicatePasteLaunch(last, href, json, 1000 + PASTE_COOLDOWN_MS), false);
   assert.equal(isDuplicatePasteLaunch(last, otherHref, json, 1045), false);
   assert.equal(isDuplicatePasteLaunch(last, href, '{"slug":"y"}\n', 1045), false);
+});
+
+test("createLoader retries after offline/network failures and caches resolved modules", async (t) => {
+  const { createLoader } = (await server.ssrLoadModule(
+    "/src/Drawer.tsx",
+  )) as typeof import("../src/Drawer.tsx");
+  const prevNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  t.after(() => {
+    if (prevNavigator)
+      Object.defineProperty(globalThis, "navigator", prevNavigator);
+    else Reflect.deleteProperty(globalThis, "navigator");
+  });
+
+  let calls = 0;
+  let shouldFail = true;
+  const loader = createLoader(async () => {
+    calls += 1;
+    if (shouldFail) throw new Error("network down");
+    return { ok: true };
+  });
+
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: { onLine: false },
+  });
+  await assert.rejects(loader.load(), /Offline/);
+  assert.equal(calls, 0);
+  assert.equal(loader.get(), null);
+
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: { onLine: true },
+  });
+  await assert.rejects(loader.load(), /network down/);
+  assert.equal(calls, 1);
+  assert.equal(loader.get(), null);
+
+  // Subsequent retry succeeds and caches synchronously.
+  shouldFail = false;
+  const [a, b] = await Promise.all([loader.load(), loader.load()]);
+  assert.equal(calls, 2);
+  assert.deepEqual(a, { ok: true });
+  assert.equal(a, b);
+  assert.equal(loader.get(), a);
+  assert.equal(await loader.load(), a);
+  assert.equal(calls, 2);
 });
